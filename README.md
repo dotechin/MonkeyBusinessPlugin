@@ -15,6 +15,7 @@ MonkeyTransferPlugin is an ArchiSteamFarm plugin that transfers eligible Steam C
   - `boosters (bps)`
 - Splits large transfers into safe batches of **256** items per trade
 - Supports a manual whitelist of items that should never be considered for transfer
+- Includes a browser userscript for managing the whitelist from the ASF IPC Commands page
 - Supports persistent shortcuts for ASF and plugin commands and their arguments
 - Sends Steam chat messages and watches replies for keywords or recurring numeric checks
 - `maxedtransfer` moves spare non-foil trading cards from maxed (level 5) badges to another bot
@@ -50,6 +51,7 @@ Use `<command> --help` (or `-h`) for command-specific usage and a compact overvi
 - [Command aliases](docs/command-aliases.md)
 - [Steam message watches](docs/message-watches.md)
 - [Whitelist manager](docs/whitelist.md)
+- [Browser whitelist userscript](userscripts/steam-whitelist.user.js)
 - [Migration from UniqueItemTransferPlugin](docs/migration.md)
 - [Notes](docs/notes.md)
 

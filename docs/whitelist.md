@@ -97,3 +97,17 @@ Entries are stored in `item-whitelist.json` next to the plugin DLL. Each entry m
 ```
 
 When whitelist entries are matched during a transfer, the output includes the number of unique transfer candidates skipped.
+
+## Browser inventory manager
+
+[`steam-whitelist.user.js`](../userscripts/steam-whitelist.user.js) is an optional browser userscript for building the whitelist from your own Steam inventory.
+
+Install it with Tampermonkey or a compatible userscript manager. It adds a fixed **Whitelist** button to `/commands` pages on ASF IPC instances running on localhost or `127.0.0.1` (ports `1242` by default). Open the button to:
+
+- load cards, backgrounds, and emoticons from a public Steam inventory link;
+- filter and page through the inventory;
+- tick items to add or untick existing items to remove;
+- connect `item-whitelist.json` directly with a Chromium-based browser that supports the File System Access API;
+- or use **Load**, **Download**, and **Copy** without direct file access.
+
+The browser tool writes the documented lower-camel-case JSON format used by the plugin and accepts both lower-camel-case and legacy PascalCase whitelist files.

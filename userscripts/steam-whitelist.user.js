@@ -1,0 +1,1892 @@
+// ==UserScript==
+// @name         Steam Whitelist Manager
+// @namespace    steam-whitelist-manager
+// @version      2.4.7
+// @description  Build a JSON whitelist from your own Steam cards, backgrounds and emoticons. Adds a Whitelist button on the ASF IPC Commands page and opens the tool inside that page. It reads the inventory from your Steam inventory link.
+// @match        http://localhost:1242/*
+// @match        http://127.0.0.1:1242/*
+// @match        https://localhost:1242/*
+// @match        https://127.0.0.1:1242/*
+// @icon         https://steamcommunity.com/favicon.ico
+// @icon64       https://steamcommunity.com/favicon.ico
+// @run-at       document-idle
+// @noframes
+// @grant        GM_xmlhttpRequest
+// @connect      steamcommunity.com
+// @connect      store.steampowered.com
+// ==/UserScript==
+
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "swm-whitelist-v1";
+  var ICONS_KEY = "swm-icons-v1";
+  var NAMES_KEY = "swm-appnames-v1";
+  var SETTINGS_KEY = "swm-settings-v1";
+  var SIGNED_OUT_KEY = "swm-signed-out-v1";
+  var signedOutHere = false;
+
+  /* What the panel loads, what it shows first, and how many items go on a page. */
+  var DEFAULT_SETTINGS = {
+    cards: true,
+    backgrounds: true,
+    emoticons: true,
+    order: "backgrounds-first",
+    pageSize: 60,
+    showUntradable: false
+  };
+  var settings = {
+    cards: DEFAULT_SETTINGS.cards,
+    backgrounds: DEFAULT_SETTINGS.backgrounds,
+    emoticons: DEFAULT_SETTINGS.emoticons,
+    order: DEFAULT_SETTINGS.order,
+    pageSize: DEFAULT_SETTINGS.pageSize,
+    showUntradable: DEFAULT_SETTINGS.showUntradable
+  };
+  var GROUP_ORDER = {
+    "backgrounds-first": ["backgrounds", "emoticons", "cards"],
+    "cards-first": ["cards", "backgrounds", "emoticons"],
+    "emoticons-first": ["emoticons", "backgrounds", "cards"]
+  };
+
+  function groupOrder() {
+    return GROUP_ORDER[settings.order] || GROUP_ORDER["backgrounds-first"];
+  }
+
+  function groupEnabled(group) {
+    if (!group) return true;
+    return settings[group] !== false;
+  }
+
+  function groupRank(group) {
+    var place = groupOrder().indexOf(group);
+    return place < 0 ? 9 : place;
+  }
+
+  function loadSettings() {
+    var raw = null;
+    try { raw = localStorage.getItem(SETTINGS_KEY); } catch (error) { raw = null; }
+    if (!raw) return;
+    var saved = null;
+    try { saved = JSON.parse(raw); } catch (error) { saved = null; }
+    if (!saved || typeof saved !== "object") return;
+    ["cards", "backgrounds", "emoticons"].forEach(function (key) {
+      if (typeof saved[key] === "boolean") settings[key] = saved[key];
+    });
+    if (GROUP_ORDER[saved.order]) settings.order = saved.order;
+    if (typeof saved.showUntradable === "boolean") settings.showUntradable = saved.showUntradable;
+    var size = Number(saved.pageSize);
+    if (size >= 12 && size <= 200) settings.pageSize = Math.round(size);
+  }
+
+  function saveSettings() {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (error) { /* ignored */ }
+  }
+
+  /* The tool remembers its own sign-out. The Steam sign-in in the browser stays. */
+  function loadSignedOut() {
+    try { signedOutHere = localStorage.getItem(SIGNED_OUT_KEY) === "1"; } catch (error) { signedOutHere = false; }
+  }
+
+  function saveSignedOut() {
+    try {
+      if (signedOutHere) localStorage.setItem(SIGNED_OUT_KEY, "1");
+      else localStorage.removeItem(SIGNED_OUT_KEY);
+    } catch (error) { /* ignored */ }
+  }
+
+  var STEAM = "https://steamcommunity.com";
+  var STORE = "https://store.steampowered.com";
+
+  /* The button shows only on this ASF-ui page. Change the path here if yours is different. */
+  var COMMANDS_PATH = "/commands";
+
+  /* Only these item types can be picked. */
+  var GROUP_OF_TYPE = {
+    TradingCard: "cards",
+    FoilTradingCard: "cards",
+    ProfileBackground: "backgrounds",
+    Emoticon: "emoticons"
+  };
+  var GROUP_LABEL = { cards: "Cards", backgrounds: "Backgrounds", emoticons: "Emoticons" };
+  var TYPE_LABEL = { TradingCard: "Cards", FoilTradingCard: "Foil card", ProfileBackground: "Background", Emoticon: "Emoticon" };
+
+  /* ---------- button on the ASF IPC Commands page ---------- */
+
+  function isCommandsPage() {
+    var path = location.pathname.replace(/\/+$/, "");
+    if (path.indexOf(COMMANDS_PATH) < 0) return false;
+    return path.slice(path.length - COMMANDS_PATH.length) === COMMANDS_PATH;
+  }
+
+  /* Never put the button on a Steam page, even when its path ends in /commands. */
+  function isAsfPage() {
+    var host = location.hostname;
+    return host !== "steamcommunity.com" && !/\.steamcommunity\.com$/.test(host);
+  }
+
+  /* The button stays 40 px from the right edge and 72 px from the bottom
+     edge of the page. It does not move with the page content. */
+  var LAUNCH_RIGHT = "40px";
+  var LAUNCH_BOTTOM = "72px";
+
+  function placeLauncher(button) {
+    button.style.position = "fixed";
+    button.style.right = LAUNCH_RIGHT;
+    button.style.bottom = LAUNCH_BOTTOM;
+    button.style.left = "auto";
+    button.style.top = "auto";
+    if (button.parentNode !== document.body) document.body.appendChild(button);
+  }
+
+  function addLauncher() {
+    if (document.getElementById("swm-launch") || !document.body) return;
+    var button = document.createElement("button");
+    button.id = "swm-launch";
+    button.type = "button";
+    button.textContent = "Whitelist";
+    button.title = "Open the Steam whitelist manager";
+    button.style.cssText = [
+      "z-index:2147483000", "padding:11px 16px", "border-radius:22px",
+      "border:1px solid #66c0f4", "background:#1b2838", "color:#cfe3f2",
+      "cursor:pointer", "white-space:nowrap", "box-shadow:0 3px 12px rgba(0,0,0,.55)",
+      "font:600 14px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
+    ].join(";");
+    button.addEventListener("click", function () { openPanel(); });
+    document.body.appendChild(button);
+    placeLauncher(button);
+  }
+
+  /* ASF-ui changes the view without a new page load, so watch the address. */
+  function syncLauncher() {
+    var button = document.getElementById("swm-launch");
+    if (!isCommandsPage()) {
+      if (button && button.parentNode) button.parentNode.removeChild(button);
+      return;
+    }
+    if (!button && document.body) addLauncher();
+    /* The page can reset the button style, so put it back in place. */
+    else if (button) placeLauncher(button);
+  }
+
+  /* ---------- the panel ---------- */
+
+  var CSS = [
+    '#swm-overlay{position:fixed;inset:0;z-index:2147483000;overflow:auto;background:rgba(6,11,17,.86);',
+    'padding:26px 16px 70px;color:#e6edf3;text-align:left;',
+    'font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}',
+    '#swm-overlay *,#swm-overlay *::before,#swm-overlay *::after{box-sizing:border-box}',
+    '#swm-shell{max-width:1000px;margin:0 auto;background:#0f1720;border:1px solid #2c3d4d;',
+    'border-radius:12px;box-shadow:0 18px 60px rgba(0,0,0,.6);overflow:hidden}',
+    '#swm-shell .bar{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;',
+    'padding:12px 14px 12px 18px;background:#132030;border-bottom:1px solid #2c3d4d;position:sticky;top:0;z-index:5}',
+    '#swm-shell .bar h1{flex:1 1 auto;min-width:0}',
+    '#swm-shell #swm-file-state{flex:0 1 auto;margin:0;max-width:240px;overflow:hidden;text-overflow:ellipsis;',
+    'white-space:nowrap}',
+    '@media (max-width:560px){#swm-shell #swm-file-state{display:none}}',
+    '#swm-shell main{padding:18px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}',
+    '#swm-shell h1{font-size:19px;margin:0;font-weight:600}',
+    '#swm-shell h2{font-size:16px;margin:0;font-weight:600}',
+    '#swm-shell p{margin:0}',
+    '#swm-shell .muted{color:#93a4b3}',
+    '#swm-shell .card{min-width:0;background:#18222d;border:1px solid #2c3d4d;border-radius:10px;padding:16px}',
+    '#swm-shell .row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}',
+    '#swm-shell .pill{display:inline-block;background:#1f2c39;border:1px solid #2c3d4d;border-radius:999px;',
+    'padding:1px 10px;font-size:13px;color:#93a4b3;margin-left:6px;vertical-align:2px}',
+    '#swm-shell form{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;align-items:end;margin-top:12px}',
+    '#swm-shell label{display:grid;gap:4px;font-size:13px;color:#93a4b3}',
+    '#swm-shell input,#swm-shell select,#swm-shell button,#swm-shell textarea{font:inherit}',
+    '#swm-shell input,#swm-shell select{background:#1f2c39;color:#e6edf3;border:1px solid #2c3d4d;',
+    'border-radius:6px;padding:8px 10px;width:100%;margin:0}',
+    '#swm-shell input:focus,#swm-shell select:focus{outline:2px solid #2a5d7c;border-color:#66c0f4}',
+    '#swm-shell button{background:#1f2c39;color:#e6edf3;border:1px solid #2c3d4d;border-radius:6px;',
+    'padding:8px 14px;cursor:pointer;margin:0}',
+    '#swm-shell button:hover{border-color:#66c0f4;color:#66c0f4}',
+    '#swm-shell button.primary{background:#66c0f4;border-color:#66c0f4;color:#0b1620;font-weight:600}',
+    '#swm-shell button.primary:hover{background:#8ad0f7;color:#0b1620}',
+    '#swm-shell button.danger:hover{border-color:#e06c6c;color:#e06c6c}',
+    '#swm-shell button:disabled{opacity:.6;cursor:default}',
+    '#swm-shell .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}',
+    '#swm-shell .actions button{flex:1 1 130px;width:auto}',
+    '#swm-shell .error{color:#e06c6c;margin:10px 0 0;font-size:13px}',
+    '#swm-shell .ok{color:#7ad17a;margin:10px 0 0;font-size:13px}',
+    '#swm-shell .note{font-size:13px;margin-top:8px}',
+    '#swm-shell .table-scroll{overflow-x:auto}',
+    '#swm-shell table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}',
+    '#swm-shell th,#swm-shell td{text-align:left;padding:8px 10px;border-bottom:1px solid #2c3d4d;vertical-align:middle}',
+    '#swm-shell th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#93a4b3;font-weight:600}',
+    '#swm-shell td.num{font-variant-numeric:tabular-nums;color:#93a4b3}',
+    '#swm-shell tr:last-child td{border-bottom:none}',
+    '#swm-shell .tag{display:inline-block;background:rgba(102,192,244,.12);color:#66c0f4;',
+    'border:1px solid rgba(102,192,244,.3);border-radius:4px;padding:0 6px;font-size:12px}',
+    '#swm-shell .del{padding:4px 10px;font-size:13px}',
+    '#swm-shell .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}',
+    '#swm-shell .item-card{position:relative;display:grid;gap:5px;background:#1f2c39;border:1px solid #2c3d4d;',
+    'border-radius:8px;padding:8px;cursor:pointer;min-width:0}',
+    '#swm-shell .item-card:hover{border-color:#66c0f4}',
+    '#swm-shell .item-card input[type="checkbox"]{position:absolute;top:7px;right:7px;width:auto;margin:0;accent-color:#66c0f4}',
+    '#swm-shell .item-card.in-list{border-color:#3f6b45}',
+    '#swm-shell .item-card.in-list:hover{border-color:#7ad17a}',
+    '#swm-shell .thumb{height:56px;display:flex;align-items:center;justify-content:center}',
+    '#swm-shell .thumb img{max-height:56px;max-width:100%}',
+    '#swm-shell .thumb-sm{width:40px;height:40px;display:flex;align-items:center;justify-content:center;',
+    'background:rgba(255,255,255,.04);border-radius:6px}',
+    '#swm-shell .thumb-sm img{max-width:40px;max-height:40px;border-radius:4px}',
+    '#swm-shell .thumb-sm.empty{border:1px dashed #2c3d4d}',
+    '#swm-shell .item-name{font-size:12px;line-height:1.3;word-break:break-word}',
+    '#swm-shell .item-meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:11px;color:#93a4b3}',
+    '#swm-shell .item-meta .game{color:#8fa3bf;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px}',
+    '#swm-shell .picker-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}',
+    '#swm-shell .picker-tools input,#swm-shell .picker-tools select{width:auto}',
+    '#swm-shell .picker-tools .pick-select{width:170px;max-width:none}',
+    '#swm-shell .picker-tools .pick-btn{width:110px}',
+    '#swm-shell .inline-check{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#93a4b3}',
+    '#swm-shell .inline-check input{width:auto;accent-color:#66c0f4}',
+    '#swm-shell .pager{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:14px}',
+    '#swm-shell .pager button{padding:5px 11px}',
+    '#swm-shell .pager button.current{background:#66c0f4;border-color:#66c0f4;color:#0b1620;font-weight:600}',
+    '#swm-shell .pager .page-label{font-size:13px;color:#93a4b3;margin-right:6px}',
+    '#swm-shell .account{display:flex;align-items:center;gap:12px;flex-wrap:nowrap}',
+    '#swm-shell .account img{width:44px;height:44px;border-radius:6px;border:1px solid #2c3d4d;background:#1f2c39;flex:none}',
+    '#swm-shell .account .who{display:flex;align-items:center;gap:12px;min-width:0;flex:1}',
+    '#swm-shell .account .who>div{min-width:0}',
+    '#swm-shell #swm-account-id{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '#swm-shell .account .name{font-weight:600}',
+    '#swm-shell .account .signout{flex:none}',
+    '#swm-shell .hide{display:none !important}',
+    '#swm-overlay.hide{display:none !important}',
+    '#swm-shell .close-x{width:30px;height:30px;padding:0;display:flex;align-items:center;',
+    'justify-content:center;border-radius:6px;flex:none}',
+    '#swm-shell .close-x svg{display:block}',
+    '#swm-shell .close-x:hover{border-color:#e06c6c;color:#e06c6c}',
+    '#swm-shell .settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));',
+    'gap:14px;margin-top:12px;align-items:start}',
+    '#swm-shell .settings-title{display:block;font-size:13px;color:#93a4b3;margin-bottom:6px}',
+    '#swm-shell .settings-grid .inline-check{display:flex;margin-bottom:5px}',
+    '#swm-shell .settings-grid .inline-check:last-child{margin-bottom:0}'
+  ].join("");
+
+  var MARKUP = [
+    '<div id="swm-overlay" role="dialog" aria-modal="true" aria-label="Steam whitelist manager">',
+    '<div id="swm-shell">',
+
+    '<div class="bar">',
+    '<h1>Steam Whitelist Manager</h1>',
+    '<span id="swm-file-state" class="pill">item-whitelist.json not connected</span>',
+    '<button type="button" id="swm-settings-btn" title="Settings" aria-label="Settings">Settings</button>',
+    '<button type="button" id="swm-close" class="close-x" title="Close" aria-label="Close">',
+    '<svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true">',
+    '<path d="M2.5 2.5 L10.5 10.5 M10.5 2.5 L2.5 10.5" fill="none" stroke="currentColor"',
+    ' stroke-width="1.7" stroke-linecap="round"/>',
+    '</svg>',
+    '</button>',
+    '</div>',
+
+    '<main>',
+
+    '<section class="card hide" id="swm-settings">',
+    '<div class="row">',
+    '<h2>Settings</h2>',
+    '<button type="button" id="swm-settings-done">Done</button>',
+    '</div>',
+    '<div class="settings-grid">',
+    '<div>',
+    '<span class="settings-title">What to load</span>',
+    '<label class="inline-check"><input type="checkbox" id="swm-set-cards"> Cards</label>',
+    '<label class="inline-check"><input type="checkbox" id="swm-set-backgrounds"> Backgrounds</label>',
+    '<label class="inline-check"><input type="checkbox" id="swm-set-emoticons"> Emoticons</label>',
+    '</div>',
+    '<div>',
+    '<span class="settings-title">Show in the list</span>',
+    '<label class="inline-check"><input type="checkbox" id="swm-set-untradable"> Not tradable items</label>',
+    '<label class="inline-check"><input type="checkbox" id="swm-set-listed"> Whitelist only</label>',
+    '</div>',
+    '<label>Show first<select id="swm-set-order">',
+    '<option value="cards-first">Cards</option>',
+    '<option value="backgrounds-first">Background</option>',
+    '<option value="emoticons-first">Emoticons</option>',
+    '</select></label>',
+    '<label>Items per page<input id="swm-set-page" type="number" min="12" max="200" step="12"></label>',
+    '</div>',
+    '<p class="muted note">These choices stay in this browser. They do not change item-whitelist.json.</p>',
+    '</section>',
+
+    '<section class="card">',
+    '<h2>Your Steam inventory</h2>',
+
+    '<div id="swm-account" class="hide">',
+    '<div class="account">',
+    '<div class="who">',
+    '<img id="swm-avatar" alt="">',
+    '<div>',
+    '<div class="name" id="swm-name"></div>',
+    '<div class="muted" id="swm-account-id" style="font-size:13px"></div>',
+    '</div>',
+    '</div>',
+    '<button type="button" id="swm-signout" class="signout" title="Sign out of this tool. Your Steam sign-in stays.">Sign out</button>',
+    '</div>',
+    '</div>',
+
+    '<form id="swm-load-form" autocomplete="off">',
+    '<label style="flex:1 1 340px">Inventory link',
+    '<input id="swm-inv-url" type="text" spellcheck="false" placeholder="https://steamcommunity.com/id/yourname/inventory/" style="min-width:300px">',
+    '</label>',
+    '<button class="primary" type="submit">Load my inventory</button>',
+    '</form>',
+    '<p class="muted note">How to find the link: open Steam, go to your profile, press Inventory, then copy the address at the top of the browser. The tool reads the items from that address. Cards, backgrounds and emoticons are all in your Steam inventory (App ID 753, context ID 6). Your inventory must be public in your privacy settings.</p>',
+
+    '<p id="swm-load-error" class="error hide"></p>',
+    '<p id="swm-load-note" class="ok hide"></p>',
+
+    '<div id="swm-picker" class="hide">',
+    '<div class="picker-tools">',
+    '<span id="swm-picker-count" class="pill">0 items</span>',
+    '<select id="swm-picker-type" class="pick-select"></select>',
+    '<select id="swm-picker-sort" class="pick-select" title="Sort the loaded items">',
+    '<option value="game">Sort by game</option>',
+    '<option value="type">Sort by type</option>',
+    '<option value="name">Sort by name</option>',
+    '</select>',
+    '<button type="button" id="swm-pick-all" class="pick-btn">Tick all</button>',
+    '<button type="button" id="swm-pick-none" class="pick-btn">Untick all</button>',
+    '<button type="button" class="primary pick-btn" id="swm-pick-add">Save</button>',
+    '</div>',
+    '<div id="swm-picker-grid" class="grid"></div>',
+    '<p id="swm-picker-empty" class="muted hide" style="margin-top:12px">No item matches.</p>',
+    '<div id="swm-picker-pager" class="pager hide"></div>',
+    '</div>',
+    '</section>',
+
+    '<section class="card">',
+    '<div class="row">',
+    '<h2>Whitelist <span id="swm-count" class="pill">0 items</span></h2>',
+    '<span id="swm-file-path" class="muted" style="font-size:13px"></span>',
+    '</div>',
+    '<p class="muted note" id="swm-file-help">Press "Connect Whitelist" one time and pick item-whitelist.json in your ASF plugins folder (or make it there). After that the tool loads the file when it opens and saves every change by itself. The items on the whitelist show ticked in your inventory above.</p>',
+    '<div class="actions">',
+    '<button class="primary" id="swm-connect">Connect Whitelist</button>',
+    '<button id="swm-load-btn">Load</button>',
+    '<button id="swm-download">Download</button>',
+    '<input id="swm-load-file" type="file" accept=".json,application/json" class="hide">',
+    '<button id="swm-copy">Copy</button>',
+    '<button class="danger" id="swm-clear">Clear all</button>',
+    '</div>',
+    '<p id="swm-file-error" class="error hide"></p>',
+    '<p id="swm-status" class="ok hide"></p>',
+    '</section>',
+
+    '</main>',
+    '</div>',
+    '</div>'
+  ].join("");
+
+  function buildPanel() {
+    if (!document.body || document.getElementById("swm-overlay")) return;
+
+    var style = document.createElement("style");
+    style.textContent = CSS;
+    document.head.appendChild(style);
+
+    var holder = document.createElement("div");
+    holder.innerHTML = MARKUP;
+    document.body.appendChild(holder.firstChild);
+
+    runApp();
+  }
+
+  function openPanel() {
+    buildPanel();
+    var overlay = document.getElementById("swm-overlay");
+    if (!overlay) return;
+    overlay.classList.remove("hide");
+    document.documentElement.style.overflow = "hidden";
+    var close = document.getElementById("swm-close");
+    if (close) close.focus();
+  }
+
+  function closePanel() {
+    var overlay = document.getElementById("swm-overlay");
+    if (overlay) overlay.classList.add("hide");
+    document.documentElement.style.overflow = "";
+  }
+
+  /* Close from one place, so it works even if the panel code stops early. */
+  document.addEventListener("click", function (event) {
+    var node = event.target;
+    if (!node || !node.closest) return;
+    if (node.closest("#swm-close")) {
+      event.preventDefault();
+      closePanel();
+      return;
+    }
+    /* A click on the dark area around the panel closes it too. */
+    if (node.id === "swm-overlay") closePanel();
+  }, true);
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape") return;
+    var overlay = document.getElementById("swm-overlay");
+    if (overlay && !overlay.classList.contains("hide")) closePanel();
+  });
+
+  /* ---------- Steam requests in the background ---------- */
+
+  var gmRequest = (typeof GM_xmlhttpRequest === "function") ? GM_xmlhttpRequest :
+    (typeof GM !== "undefined" && GM && typeof GM.xmlHttpRequest === "function" ?
+      function (details) { return GM.xmlHttpRequest(details); } : null);
+
+  function steamGet(url) {
+    return new Promise(function (resolve, reject) {
+      if (!gmRequest) {
+        reject(new Error("The browser add-on did not give this script network access. Install the script again and allow steamcommunity.com."));
+        return;
+      }
+      try {
+        gmRequest({
+          method: "GET",
+          url: url,
+          timeout: 45000,
+          headers: {
+            "Accept": "application/json, text/plain, */*",
+            "Cache-Control": "no-cache"
+          },
+          onload: function (reply) {
+            resolve({ status: reply.status, text: reply.responseText || "" });
+          },
+          onerror: function () {
+            reject(new Error("No answer from Steam. Check the internet connection, then try again."));
+          },
+          ontimeout: function () {
+            reject(new Error("Steam did not answer in time. Try again."));
+          }
+        });
+      } catch (error) {
+        reject(new Error("The request to Steam failed. " + (error && error.message ? error.message : "")));
+      }
+    });
+  }
+
+  /* ---------- read Steam from the inventory link ---------- */
+
+  /* Why this way works: a request from the ASF page is made by the add-on,
+     not by the page, so the browser adds your Steam cookies. Steam then
+     answers with your normal inventory. */
+
+  var LINK_KEY = "swm-inv-link-v1";
+  var ACCOUNT_KEY = "swm-account-v1";
+
+  function rememberLink(text) {
+    try { localStorage.setItem(LINK_KEY, String(text || "")); } catch (error) { /* ignored */ }
+  }
+
+  function savedLink() {
+    try { return localStorage.getItem(LINK_KEY) || ""; } catch (error) { return ""; }
+  }
+
+  function saveAccount(info) {
+    try {
+      if (!info || !info.steamid) localStorage.removeItem(ACCOUNT_KEY);
+      else localStorage.setItem(ACCOUNT_KEY, JSON.stringify({
+        steamid: String(info.steamid),
+        name: String(info.name || ""),
+        avatar: String(info.avatar || "")
+      }));
+    } catch (error) { /* ignored */ }
+  }
+
+  function savedAccount() {
+    var raw = null;
+    try { raw = localStorage.getItem(ACCOUNT_KEY); } catch (error) { raw = null; }
+    if (!raw) return null;
+    var data = null;
+    try { data = JSON.parse(raw); } catch (error) { data = null; }
+    if (!data || !/^\d{17}$/.test(String(data.steamid || ""))) return null;
+    return { steamid: String(data.steamid), name: String(data.name || ""), avatar: String(data.avatar || "") };
+  }
+
+  /* These links work:
+     https://steamcommunity.com/id/yourname/inventory/
+     https://steamcommunity.com/profiles/7656119xxxxxxxxxx/inventory/#753_6 */
+  function parseInventoryLink(text) {
+    var raw = String(text || "").trim();
+    if (!raw) return null;
+    if (!/^https?:\/\//i.test(raw)) raw = "https://" + raw.replace(/^\/+/, "");
+    var link = null;
+    try { link = new URL(raw); } catch (error) { return null; }
+    if (!/(^|\.)steamcommunity\.com$/i.test(link.hostname)) return null;
+
+    var parts = link.pathname.split("/").filter(function (part) { return part.length > 0; });
+    var found = { steamid: "", vanity: "", appid: "753", contextid: "6" };
+    if (parts[0] === "profiles" && /^\d{17}$/.test(parts[1] || "")) found.steamid = parts[1];
+    else if (parts[0] === "id" && parts[1]) found.vanity = decodeURIComponent(parts[1]);
+    else if (/^\d{17}$/.test(parts[0] || "")) found.steamid = parts[0];
+    if (!found.steamid && !found.vanity) return null;
+
+    /* The hash of the inventory page holds the item group, for example 753_6. */
+    var group = /(\d{1,10})_(\d{1,10})/.exec(link.hash || "");
+    if (group) {
+      found.appid = group[1];
+      found.contextid = group[2];
+    }
+    return found;
+  }
+
+  function steamReason(status) {
+    if (status === 429) return "Steam asks to slow down. Wait about a minute, then try again.";
+    if (status === 502 || status === 503 || status === 504) return "Steam is busy right now. Try again in a moment.";
+    if (status === 403) return "Steam did not allow the read. Set your inventory to public in your Steam privacy settings.";
+    if (status === 404) return "Steam does not know that link. Check the link, then try again.";
+    if (status === 500) return "Steam answered with error 500. Try again in a moment.";
+    return "Steam answered with error " + status + ". Set your inventory to public, then try again.";
+  }
+
+  /* The profile page of the link gives the account number, the name and the picture. */
+  function readProfile(idOrVanity) {
+    var id = String(idOrVanity || "");
+    var url = /^\d{17}$/.test(id)
+      ? STEAM + "/profiles/" + id + "/?xml=1"
+      : STEAM + "/id/" + encodeURIComponent(id) + "/?xml=1";
+
+    return steamGet(url).then(function (reply) {
+      if (reply.status !== 200) throw new Error(steamReason(reply.status));
+      var text = reply.text || "";
+      var idMatch = /<steamID64>(\d{17})<\/steamID64>/.exec(text);
+      if (!idMatch) {
+        if (/<error>/i.test(text)) throw new Error("Steam does not know that profile link. Check the link, then try again.");
+        /* Some accounts send no profile XML. Read the normal profile page. */
+        return readProfilePage(/^\d{17}$/.test(id) ? STEAM + "/profiles/" + id + "/"
+          : STEAM + "/id/" + encodeURIComponent(id) + "/");
+      }
+      var name = /<steamID><!\[CDATA\[([\s\S]*?)\]\]><\/steamID>/.exec(text);
+      var avatar = /<avatarFull><!\[CDATA\[([\s\S]*?)\]\]><\/avatarFull>/.exec(text);
+      return {
+        steamid: idMatch[1],
+        name: name ? name[1].trim() : "",
+        avatar: avatar ? avatar[1].trim() : ""
+      };
+    });
+  }
+
+  function readProfilePage(url) {
+    return steamGet(url).then(function (reply) {
+      if (reply.status !== 200) throw new Error(steamReason(reply.status));
+      var text = reply.text || "";
+      var idMatch = /"steamid"\s*:\s*"(\d{17})"/.exec(text);
+      if (!idMatch) throw new Error("Steam did not send the profile. Set your profile to public, then try again.");
+      var name = /"personaname"\s*:\s*"([^"]*)"/.exec(text);
+      var avatar = /<meta\s+property="og:image"\s+content="([^"]+)"/i.exec(text);
+      return {
+        steamid: idMatch[1],
+        name: name ? name[1].trim() : "",
+        avatar: avatar ? avatar[1].replace(/&amp;/g, "&") : ""
+      };
+    });
+  }
+
+  /* All the items of one group. Steam sends 2000 items at a time at the most.
+     Steam also asks us to slow down when we ask for many pages fast. So we
+     wait a little between pages, and we try a slow page again by itself. */
+  var INV_PAGE_SIZE = 2000;
+  var INV_MAX_PAGES = 40;
+  var INV_PAGE_WAIT = 600;
+
+  function waitMs(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+
+  function readInventory(steamid, appid, contextid, onProgress) {
+    var assets = [];
+    var descriptions = [];
+    var seen = {};
+    var pages = 0;
+    var total = 0;
+    var stopped = "";
+    var fellBack = false;
+
+    function result() {
+      return {
+        assets: assets,
+        descriptions: descriptions,
+        partial: stopped.length > 0,
+        stopped: stopped,
+        total: total
+      };
+    }
+
+    /* Steam often answers 500 or "slow down" once. Ask again after a wait. */
+    function getPage(url, tries) {
+      var attempt = tries || 0;
+      return steamGet(url).then(function (reply) {
+        var again = reply.status === 429 || reply.status === 500 ||
+          reply.status === 502 || reply.status === 503 || reply.status === 504;
+        if (again && attempt < 3) {
+          var pause = reply.status === 429 ? 5000 : 2000;
+          return waitMs(pause * (attempt + 1)).then(function () {
+            return getPage(url, attempt + 1);
+          });
+        }
+        if (reply.status !== 200) throw new Error(steamReason(reply.status));
+        var data = null;
+        try { data = JSON.parse(reply.text); } catch (error) { data = null; }
+        if (!data || !Array.isArray(data.assets) || !Array.isArray(data.descriptions)) {
+          throw new Error("Steam sent no items. Set your inventory to public, then try again.");
+        }
+        return data;
+      });
+    }
+
+    function addPage(data) {
+      data.assets.forEach(function (asset) {
+        var key = "a" + String(asset.assetid || "") + ":" + String(asset.appid) + ":" + String(asset.classid);
+        if (seen[key]) return;
+        seen[key] = true;
+        assets.push(asset);
+      });
+      data.descriptions.forEach(function (description) {
+        var key = "d" + String(description.appid) + ":" + String(description.classid);
+        if (seen[key]) return;
+        seen[key] = true;
+        descriptions.push(description);
+      });
+    }
+
+    function step(start) {
+      if (pages >= INV_MAX_PAGES) {
+        stopped = "pages";
+        return Promise.resolve(result());
+      }
+      var url = STEAM + "/inventory/" + encodeURIComponent(steamid) + "/" + encodeURIComponent(appid) +
+        "/" + encodeURIComponent(contextid) + "?l=english&count=" + INV_PAGE_SIZE;
+      /* Steam takes the next page only with this name. With "start" it sends
+         the first page again. */
+      if (start) url += "&start_assetid=" + encodeURIComponent(start);
+
+      return getPage(url, 0).then(function (data) {
+        var before = assets.length;
+        addPage(data);
+        pages++;
+        if (typeof data.total_inventory_count === "number") total = data.total_inventory_count;
+        if (onProgress) onProgress(assets.length, total);
+        if (!data.more_items || !data.last_assetid) return result();
+        if (assets.length === before) {
+          /* The same items came again. Try the last item of that page once,
+             then stop, so we never ask in a loop. */
+          var ownLast = data.assets.length ? data.assets[data.assets.length - 1].assetid : "";
+          if (ownLast && String(ownLast) !== String(start || "") && !fellBack) {
+            fellBack = true;
+            return waitMs(INV_PAGE_WAIT).then(function () { return step(ownLast); });
+          }
+          stopped = "same";
+          return result();
+        }
+        return waitMs(INV_PAGE_WAIT).then(function () { return step(data.last_assetid); });
+      });
+    }
+
+    return step("");
+  }
+
+  /* ---------- the app ---------- */
+
+  function runApp() {
+    var el = {
+      close: document.getElementById("swm-close"),
+      settingsBtn: document.getElementById("swm-settings-btn"),
+      settingsCard: document.getElementById("swm-settings"),
+      settingsDone: document.getElementById("swm-settings-done"),
+      setCards: document.getElementById("swm-set-cards"),
+      setBackgrounds: document.getElementById("swm-set-backgrounds"),
+      setEmoticons: document.getElementById("swm-set-emoticons"),
+      setUntradable: document.getElementById("swm-set-untradable"),
+      setOrder: document.getElementById("swm-set-order"),
+      setPage: document.getElementById("swm-set-page"),
+      fileState: document.getElementById("swm-file-state"),
+      filePath: document.getElementById("swm-file-path"),
+      fileHelp: document.getElementById("swm-file-help"),
+      connect: document.getElementById("swm-connect"),
+      download: document.getElementById("swm-download"),
+      account: document.getElementById("swm-account"),
+      signOut: document.getElementById("swm-signout"),
+      avatar: document.getElementById("swm-avatar"),
+      name: document.getElementById("swm-name"),
+      accountId: document.getElementById("swm-account-id"),
+      loadForm: document.getElementById("swm-load-form"),
+      invUrl: document.getElementById("swm-inv-url"),
+      loadError: document.getElementById("swm-load-error"),
+      loadNote: document.getElementById("swm-load-note"),
+      count: document.getElementById("swm-count"),
+      loadBtn: document.getElementById("swm-load-btn"),
+      loadFile: document.getElementById("swm-load-file"),
+      copy: document.getElementById("swm-copy"),
+      clear: document.getElementById("swm-clear"),
+      fileError: document.getElementById("swm-file-error"),
+      status: document.getElementById("swm-status")
+    };
+
+    var picker = {
+      wrap: document.getElementById("swm-picker"),
+      grid: document.getElementById("swm-picker-grid"),
+      count: document.getElementById("swm-picker-count"),
+      type: document.getElementById("swm-picker-type"),
+      sort: document.getElementById("swm-picker-sort"),
+      listed: document.getElementById("swm-set-listed"),
+      pager: document.getElementById("swm-picker-pager"),
+      all: document.getElementById("swm-pick-all"),
+      none: document.getElementById("swm-pick-none"),
+      add: document.getElementById("swm-pick-add"),
+      empty: document.getElementById("swm-picker-empty")
+    };
+
+    var entries = [];
+    var icons = {};
+    var appNames = {};
+    var loaded = [];
+    var tickedKeys = {};
+    var removeKeys = {};
+    var shownItems = [];
+    var page = 1;
+    var listedOnly = false;
+    var steamid = "";
+    var accountid = "";
+
+    function itemLabel(count) {
+      return count === 1 ? "1 item" : count + " items";
+    }
+
+    function isDigits(value) {
+      return /^\d+$/.test(String(value).trim());
+    }
+
+    function numeric(value) {
+      var text = String(value).trim();
+      return isDigits(text) ? Number(text) : text;
+    }
+
+    function keyOf(appid, classid) {
+      return appid + ":" + classid;
+    }
+
+    function entryKey(entry) {
+      return String(entry.RealAppID) + ":" + String(entry.Type) + ":" + String(entry.ClassID);
+    }
+
+    function itemKey(item) {
+      return String(item.RealAppID || item.AppID) + ":" + String(item.Type) + ":" + String(item.ClassID);
+    }
+
+    function validEntry(entry) {
+      return entry && entry.Type && isDigits(entry.RealAppID) && isDigits(entry.ClassID);
+    }
+
+    function iconUrl(raw) {
+      var text = String(raw || "").trim();
+      if (!text) return "";
+      if (/^https?:\/\//i.test(text)) return text;
+      return "https://community.cloudflare.steamstatic.com/economy/image/" + text + "/96fx96f";
+    }
+
+    /* ---------- local storage (mirror of the file) ---------- */
+
+    function saveLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+        localStorage.setItem(ICONS_KEY, JSON.stringify(icons));
+      } catch (error) {
+        /* storage full or blocked: the file still works */
+      }
+    }
+
+    function save() {
+      saveLocal();
+      scheduleSave();
+    }
+
+    function restore() {
+      try {
+        var raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) entries = parsed.filter(validEntry);
+        }
+      } catch (error) {
+        entries = [];
+      }
+      try {
+        var rawIcons = localStorage.getItem(ICONS_KEY);
+        if (rawIcons) {
+          var parsedIcons = JSON.parse(rawIcons);
+          if (parsedIcons && typeof parsedIcons === "object") icons = parsedIcons;
+        }
+      } catch (error) {
+        icons = {};
+      }
+      try {
+        var rawNames = localStorage.getItem(NAMES_KEY);
+        if (rawNames) {
+          var parsedNames = JSON.parse(rawNames);
+          if (parsedNames && typeof parsedNames === "object") appNames = parsedNames;
+        }
+      } catch (error) {
+        appNames = {};
+      }
+    }
+
+    function saveNames() {
+      try {
+        localStorage.setItem(NAMES_KEY, JSON.stringify(appNames));
+      } catch (error) {
+        /* ignored */
+      }
+    }
+
+    function buildJson() {
+      return JSON.stringify({
+        entries: entries.map(function (entry) {
+          return {
+            realAppID: numeric(entry.RealAppID),
+            type: entry.Type,
+            classID: numeric(entry.ClassID),
+            name: entry.Name || undefined
+          };
+        })
+      }, null, 2);
+    }
+
+    function parseWhitelist(text) {
+      var data;
+      try {
+        data = JSON.parse(text);
+      } catch (error) {
+        return { error: "That file is not valid JSON." };
+      }
+      var list = Array.isArray(data) ? data : data && (data.entries || data.Entries);
+      if (!Array.isArray(list)) {
+        return { error: 'The file needs a top-level "entries" array.' };
+      }
+      var parsed = [];
+      for (var i = 0; i < list.length; i++) {
+        var raw = list[i] || {};
+        var entry = {
+          RealAppID: String(raw.realAppID == null ? (raw.RealAppID == null ? "" : raw.RealAppID) : raw.realAppID).trim(),
+          Type: String(raw.type == null ? (raw.Type == null ? "" : raw.Type) : raw.type).trim(),
+          ClassID: String(raw.classID == null ? (raw.ClassID == null ? "" : raw.ClassID) : raw.classID).trim(),
+          Name: String(raw.name == null ? (raw.Name == null ? "" : raw.Name) : raw.name).trim()
+        };
+        if (!validEntry(entry)) {
+          return { error: "Entry " + (i + 1) + " is incomplete. Each entry needs realAppID, type and classID." };
+        }
+        if (!parsed.some(function (other) {
+          return entryKey(other) === entryKey(entry);
+        })) {
+          parsed.push(entry);
+        }
+      }
+      return { entries: parsed };
+    }
+
+    /* ---------- small helpers ---------- */
+
+    function showStatus(message) {
+      el.status.textContent = message;
+      el.status.classList.remove("hide");
+      clearTimeout(showStatus.timer);
+      showStatus.timer = setTimeout(function () {
+        el.status.classList.add("hide");
+      }, 6000);
+    }
+
+    function showError(node, message) {
+      node.textContent = message;
+      node.classList.remove("hide");
+    }
+
+    function hideError(node) {
+      node.textContent = "";
+      node.classList.add("hide");
+    }
+
+    function addEntry(entry) {
+      var exists = entries.some(function (other) {
+        return entryKey(other) === entryKey(entry);
+      });
+      if (exists) return false;
+      entries.push(entry);
+      return true;
+    }
+
+    function inWhitelist(item) {
+      return entries.some(function (entry) { return entryKey(entry) === itemKey(item); });
+    }
+
+    /* ---------- the item-whitelist.json file ---------- */
+
+    var fsSupported = typeof window.showSaveFilePicker === "function";
+    var fileHandle = null;
+    var autoSave = false;
+    var saveTimer = null;
+
+    function idbOpen() {
+      return new Promise(function (resolve, reject) {
+        var request = indexedDB.open("swm-store", 1);
+        request.onupgradeneeded = function () {
+          if (!request.result.objectStoreNames.contains("handles")) {
+            request.result.createObjectStore("handles");
+          }
+        };
+        request.onsuccess = function () { resolve(request.result); };
+        request.onerror = function () { reject(request.error); };
+      });
+    }
+
+    function idbGet(key) {
+      return idbOpen().then(function (db) {
+        return new Promise(function (resolve) {
+          var tx = db.transaction("handles", "readonly");
+          var get = tx.objectStore("handles").get(key);
+          get.onsuccess = function () { resolve(get.result || null); };
+          get.onerror = function () { resolve(null); };
+        });
+      }).catch(function () { return null; });
+    }
+
+    function idbSet(key, value) {
+      return idbOpen().then(function (db) {
+        return new Promise(function (resolve) {
+          var tx = db.transaction("handles", "readwrite");
+          tx.objectStore("handles").put(value, key);
+          tx.oncomplete = function () { resolve(true); };
+          tx.onerror = function () { resolve(false); };
+        });
+      }).catch(function () { return false; });
+    }
+
+    function setFileState(text) {
+      el.fileState.textContent = text;
+    }
+
+    function scheduleSave() {
+      if (!fileHandle || !autoSave) return;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(function () { writeNow(false); }, 700);
+    }
+
+    function writeNow(manual) {
+      if (!fileHandle) {
+        if (manual) showError(el.fileError, "Press Connect Whitelist first.");
+        return Promise.resolve(false);
+      }
+      var text = buildJson();
+      return fileHandle.createWritable()
+        .then(function (stream) {
+          return stream.write(text).then(function () { return stream.close(); });
+        })
+        .then(function () {
+          setFileState("item-whitelist.json saved");
+          hideError(el.fileError);
+          if (manual) showStatus("Saved " + itemLabel(entries.length) + " to item-whitelist.json.");
+          return true;
+        })
+        .catch(function (error) {
+          autoSave = false;
+          setFileState("item-whitelist.json not saved");
+          showError(el.fileError, "Could not write item-whitelist.json. Press Connect Whitelist again. (" +
+            ((error && error.name) || "error") + ")");
+          return false;
+        });
+    }
+
+    function readHandle(handle) {
+      return handle.getFile().then(function (file) { return file.text(); });
+    }
+
+    /* Read the file. It wins over the copy in this browser. */
+    function applyFileText(text) {
+      var clean = String(text || "").trim();
+      if (!clean) return { empty: true };
+      var result = parseWhitelist(clean);
+      if (result.error) return { error: result.error };
+      entries = result.entries;
+      saveLocal();
+      render();
+      focusWhitelisted();
+      return { entries: result.entries };
+    }
+
+    function startAuto(readIt) {
+      autoSave = true;
+      setFileState("item-whitelist.json connected");
+      if (!readIt) return Promise.resolve();
+      return readHandle(fileHandle)
+        .then(function (text) {
+          var result = applyFileText(text);
+          if (result.empty) {
+            var text2 = buildJson();
+            return fileHandle.createWritable().then(function (stream) {
+              return stream.write(text2).then(function () { return stream.close(); });
+            });
+          }
+          if (result.error) {
+            autoSave = false;
+            setFileState("item-whitelist.json not read");
+            showError(el.fileError, result.error + " Nothing was written to the file.");
+          }
+        })
+        .catch(function () {
+          autoSave = false;
+          setFileState("item-whitelist.json not read");
+        });
+    }
+
+    function connectFile() {
+      if (!fsSupported) {
+        showError(el.fileError, "This browser cannot write a file by itself. Use Download and Load instead.");
+        return;
+      }
+      hideError(el.fileError);
+      var pick = window.showSaveFilePicker({
+        suggestedName: "item-whitelist.json",
+        types: [{ description: "JSON file", accept: { "application/json": [".json"] } }]
+      });
+      pick.then(function (handle) {
+        fileHandle = handle;
+        return idbSet("whitelist", handle).then(function () { return readHandle(handle); });
+      }).then(function (text) {
+        var clean = String(text || "").trim();
+        if (!clean) {
+          autoSave = true;
+          return writeNow(false).then(function (ok) {
+            setFileState("item-whitelist.json connected");
+            if (ok) showStatus("Created item-whitelist.json with " + itemLabel(entries.length) + ". It saves by itself now.");
+          });
+        }
+        var result = applyFileText(clean);
+        if (result.error) {
+          autoSave = false;
+          setFileState("item-whitelist.json not read");
+          showError(el.fileError, result.error + " Nothing was written to the file.");
+          return;
+        }
+        if (result.empty) {
+          autoSave = true;
+          return writeNow(false).then(function () {
+            setFileState("item-whitelist.json connected");
+            showStatus("item-whitelist.json is empty. Saved your " + itemLabel(entries.length) + ".");
+          });
+        }
+        autoSave = true;
+        setFileState("item-whitelist.json connected");
+        showStatus("Loaded " + itemLabel(entries.length) + " from item-whitelist.json. It saves by itself now.");
+      }).catch(function (error) {
+        if (error && error.name === "AbortError") return;
+        showError(el.fileError, "Could not open the file. " + ((error && error.message) || ""));
+      });
+    }
+
+    function initFile() {
+      if (!fsSupported) {
+        setFileState("no automatic file");
+        el.fileHelp.textContent = "This browser cannot save a file by itself. Use Download and Load instead.";
+        el.connect.disabled = true;
+        el.filePath.textContent = "";
+        return;
+      }
+      el.filePath.textContent = "ASF folder: plugins/item-whitelist.json";
+      idbGet("whitelist").then(function (handle) {
+        if (!handle) return;
+        fileHandle = handle;
+        return handle.queryPermission({ mode: "readwrite" }).then(function (permission) {
+          if (permission === "granted") return startAuto(true);
+          setFileState("press Connect Whitelist");
+        });
+      }).catch(function () {
+        /* the manual buttons still work */
+      });
+    }
+
+    /* ---------- the whitelist table ---------- */
+
+    function render() {
+      el.count.textContent = itemLabel(entries.length);
+      renderPicker();
+    }
+
+    /* ---------- loaded inventory ---------- */
+
+    /* Read each item type from the Steam tags first, then from the text. */
+    function mapSteamType(description) {
+      var tags = Array.isArray(description.tags) ? description.tags : [];
+      var exact = [];
+      var words = [];
+      for (var i = 0; i < tags.length; i++) {
+        exact.push(String(tags[i].internal_name || "").toLowerCase());
+        exact.push(String(tags[i].localized_tag_name || "").toLowerCase());
+        words.push(tags[i].localized_tag_name || "", tags[i].internal_name || "", tags[i].name || "");
+      }
+
+      if (exact.indexOf("emoticon") >= 0) return "Emoticon";
+      if (exact.indexOf("background") >= 0 || exact.indexOf("profilebackground") >= 0) return "ProfileBackground";
+
+      words.push(description.type || "", description.market_name || "", description.market_hash_name || "");
+      var raw = words.join(" ").toLowerCase();
+
+      if (raw.indexOf("emoticon") >= 0) return "Emoticon";
+      if (raw.indexOf("background") >= 0) return "ProfileBackground";
+      if (raw.indexOf("foil") >= 0) return "FoilTradingCard";
+      if (exact.indexOf("tradingcard") >= 0) return "TradingCard";
+      if (raw.indexOf("card") >= 0) return "TradingCard";
+      return "Other";
+    }
+
+    /* The real app ID is the game the item comes from. Steam sends it as
+       market_fee_app, or in a tag named app_<number>. */
+    function realAppId(description) {
+      var fee = String(description.market_fee_app == null ? "" : description.market_fee_app);
+      if (isDigits(fee) && Number(fee) > 0) return fee;
+      var tags = Array.isArray(description.tags) ? description.tags : [];
+      for (var i = 0; i < tags.length; i++) {
+        var found = /^app_(\d+)$/.exec(String(tags[i].internal_name || ""));
+        if (found) return found[1];
+      }
+      var own = String(description.appid == null ? "" : description.appid);
+      return isDigits(own) ? own : "";
+    }
+
+    /* Steam marks each item as tradable or not. Missing information counts as tradable. */
+    function tradableFlag(description) {
+      var raw = description.tradable;
+      if (raw === undefined || raw === null || raw === "") return true;
+      return String(raw) === "1" || raw === true || String(raw).toLowerCase() === "true";
+    }
+
+    function gameLabel(item) {      return item.AppName || "App " + item.AppID;
+    }
+
+    function byName(a, b) {
+      var an = a.Name.toLowerCase();
+      var bn = b.Name.toLowerCase();
+      if (an === bn) return 0;
+      return an < bn ? -1 : 1;
+    }
+
+    function byType(a, b) {
+      if (a.Type === b.Type) return 0;
+      return a.Type < b.Type ? -1 : 1;
+    }
+
+    /* The group you chose to show first comes before the rest. */
+    function sortItems(items) {
+      var mode = picker.sort.value;
+      items.sort(function (a, b) {
+        var place = groupRank(a.Group) - groupRank(b.Group);
+        if (place !== 0) return place;
+        if (mode === "name") return byName(a, b);
+        if (mode === "type") return byType(a, b) || byName(a, b);
+        var ga = gameLabel(a).toLowerCase();
+        var gb = gameLabel(b).toLowerCase();
+        if (ga !== gb) return ga < gb ? -1 : 1;
+        return byType(a, b) || byName(a, b);
+      });
+    }
+
+    function normalizeInventory(data) {
+      var counts = {};
+      (data.assets || []).forEach(function (asset) {
+        var key = keyOf(String(asset.appid), String(asset.classid));
+        counts[key] = (counts[key] || 0) + 1;
+      });
+
+      var seen = {};
+      var items = [];
+      (data.descriptions || []).forEach(function (description) {
+        var appid = String(description.appid == null ? "" : description.appid);
+        var classid = String(description.classid == null ? "" : description.classid);
+        var name = String(description.name || description.market_hash_name || "").trim();
+        if (!isDigits(appid) || !isDigits(classid) || !name) return;
+        var key = keyOf(appid, classid);
+        if (seen[key]) return;
+        seen[key] = true;
+        var type = mapSteamType(description);
+        items.push({
+          AppID: appid,
+          RealAppID: realAppId(description) || appid,
+          ClassID: classid,
+          Name: name,
+          Type: type,
+          Group: GROUP_OF_TYPE[type] || "",
+          Icon: iconUrl(description.icon_url),
+          AppName: appNames[appid] || "",
+          Count: counts[key] || 0,
+          Tradable: tradableFlag(description)
+        });
+      });
+
+      sortItems(items);
+      return items;
+    }
+
+    /* Game names come from the Steam store. They are cached in this browser. */
+    function loadAppNames(items) {
+      var ids = [];
+      items.forEach(function (item) {
+        if (ids.indexOf(item.AppID) < 0) ids.push(item.AppID);
+      });
+      var missing = ids.filter(function (id) {
+        return !appNames[id];
+      }).slice(0, 30);
+
+      if (appNames["753"] === undefined) {
+        appNames["753"] = "Steam";
+        saveNames();
+      }
+
+      function apply() {
+        items.forEach(function (item) {
+          item.AppName = appNames[item.AppID] || "";
+        });
+      }
+
+      if (!missing.length) {
+        apply();
+        return Promise.resolve();
+      }
+
+      var jobs = missing.map(function (id) {
+        return steamGet(STORE + "/api/appdetails?appids=" + encodeURIComponent(id) + "&l=english&filters=basic")
+          .then(function (reply) {
+            var data = null;
+            try { data = JSON.parse(reply.text); } catch (error) { data = null; }
+            var row = data && data[String(id)];
+            if (row && row.success && row.data && row.data.name) {
+              appNames[id] = id === "753" ? "Steam" : String(row.data.name);
+            } else {
+              appNames[id] = "";
+            }
+          })
+          .catch(function () { appNames[id] = ""; });
+      });
+
+      return Promise.all(jobs).then(function () {
+        saveNames();
+        apply();
+      });
+    }
+
+    /* ---------- picker ---------- */
+
+    function groupCounts() {
+      var counts = {};
+      loaded.forEach(function (item) {
+        if (!item.Group || !groupEnabled(item.Group)) return;
+        counts[item.Group] = (counts[item.Group] || 0) + 1;
+      });
+      return counts;
+    }
+
+    /* The list shows only the three types that can go on the whitelist. */
+    function fillTypeFilter() {
+      var counts = groupCounts();
+      var order = groupOrder();
+      var current = picker.type.value;
+      picker.type.textContent = "";
+
+      var all = document.createElement("option");
+      all.value = "";
+      all.textContent = "All types";
+      picker.type.appendChild(all);
+
+      order.forEach(function (group) {
+        if (!counts[group]) return;
+        var option = document.createElement("option");
+        option.value = group;
+        option.textContent = GROUP_LABEL[group] + " (" + counts[group] + ")";
+        picker.type.appendChild(option);
+      });
+
+      var keep = false;
+      for (var i = 0; i < picker.type.options.length; i++) {
+        if (picker.type.options[i].value === current) keep = true;
+      }
+      picker.type.value = keep ? current : "";
+    }
+
+    function updatePickCount() {
+      var adds = 0;
+      loaded.forEach(function (item) {
+        var key = itemKey(item);
+        if (tickedKeys[key] && !inWhitelist(item)) adds++;
+      });
+      var removes = Object.keys(removeKeys).length;
+      if (!adds && !removes) {
+        picker.add.title = "There is no change to save.";
+        picker.add.disabled = true;
+        return;
+      }
+      picker.add.disabled = false;
+      var parts = [];
+      if (adds) parts.push("add " + itemLabel(adds));
+      if (removes) parts.push("remove " + itemLabel(removes));
+      picker.add.title = "Save: " + parts.join(", ") + ".";
+    }
+
+    function renderPicker() {
+      if (!loaded.length) {
+        picker.wrap.classList.add("hide");
+        return;
+      }
+      picker.wrap.classList.remove("hide");
+
+      var type = picker.type.value;
+      var size = settings.pageSize;
+      var matches = loaded.filter(function (item) {
+        if (!item.Group) return false;                 /* not a card, background or emoticon */
+        if (!groupEnabled(item.Group)) return false;   /* hidden by Settings */
+        if (!settings.showUntradable && item.Tradable === false) return false;
+        if (type && item.Group !== type) return false;
+        if (listedOnly && !inWhitelist(item)) return false;
+        return true;
+      });
+
+      var pages = Math.max(1, Math.ceil(matches.length / size));
+      if (page > pages) page = pages;
+      if (page < 1) page = 1;
+      shownItems = matches.slice((page - 1) * size, page * size);
+
+      picker.grid.textContent = "";
+      shownItems.forEach(function (item) {
+        var key = itemKey(item);
+        var already = inWhitelist(item);
+
+        var card = document.createElement("label");
+        card.className = "item-card" + (already ? " in-list" : "");
+        card.title = item.Name + " | App ID " + item.AppID + " | Class ID " + item.ClassID;
+
+        var box = document.createElement("input");
+        box.type = "checkbox";
+        box.checked = already ? !removeKeys[key] : !!tickedKeys[key];
+        box.addEventListener("change", function () {
+          if (already) {
+            if (box.checked) delete removeKeys[key];
+            else removeKeys[key] = true;
+          } else if (box.checked) {
+            tickedKeys[key] = true;
+          } else {
+            delete tickedKeys[key];
+          }
+          card.classList.toggle("in-list", already ? !removeKeys[key] : inWhitelist(item));
+          updatePickCount();
+        });
+        card.appendChild(box);
+
+        var thumb = document.createElement("div");
+        thumb.className = "thumb";
+        if (item.Icon) {
+          var image = document.createElement("img");
+          image.src = item.Icon;
+          image.alt = "";
+          image.loading = "lazy";
+          image.addEventListener("error", function () { image.remove(); });
+          thumb.appendChild(image);
+        }
+        card.appendChild(thumb);
+
+        var name = document.createElement("div");
+        name.className = "item-name";
+        name.textContent = item.Name;
+        card.appendChild(name);
+
+        var meta = document.createElement("div");
+        meta.className = "item-meta";
+        var tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = TYPE_LABEL[item.Type] || item.Type;
+        meta.appendChild(tag);
+        var game = document.createElement("span");
+        game.className = "game";
+        game.textContent = gameLabel(item);
+        meta.appendChild(game);
+        if (item.Count > 1) {
+          var count = document.createElement("span");
+          count.textContent = "x" + item.Count;
+          meta.appendChild(count);
+        }
+        if (item.Tradable === false) {
+          var noTrade = document.createElement("span");
+          noTrade.textContent = "not tradable";
+          meta.appendChild(noTrade);
+        }
+        if (already) {
+          var mark = document.createElement("span");
+          mark.style.color = "#7ad17a";
+          mark.textContent = "in whitelist";
+          meta.appendChild(mark);
+        }
+        card.appendChild(meta);
+
+        picker.grid.appendChild(card);
+      });
+
+      picker.empty.classList.toggle("hide", matches.length > 0);
+      picker.count.textContent = itemLabel(matches.length);
+      renderPager(pages);
+      updatePickCount();
+    }
+
+    function renderPager(pages) {
+      picker.pager.textContent = "";
+      if (pages <= 1) {
+        picker.pager.classList.add("hide");
+        return;
+      }
+      picker.pager.classList.remove("hide");
+
+      var label = document.createElement("span");
+      label.className = "page-label";
+      label.textContent = "Page " + page + " of " + pages;
+      picker.pager.appendChild(label);
+
+      function addButton(text, target, disabled, current) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.textContent = text;
+        button.disabled = disabled;
+        if (current) button.className = "current";
+        button.addEventListener("click", function () {
+          page = target;
+          renderPicker();
+          picker.wrap.scrollIntoView({ block: "start" });
+        });
+        picker.pager.appendChild(button);
+      }
+
+      addButton("First", 1, page === 1, false);
+      addButton("Prev", page - 1, page === 1, false);
+
+      var start = Math.max(1, page - 2);
+      var end = Math.min(pages, start + 4);
+      start = Math.max(1, end - 4);
+      for (var i = start; i <= end; i++) addButton(String(i), i, i === page, i === page);
+
+      addButton("Next", page + 1, page === pages, false);
+      addButton("Last", pages, page === pages, false);
+    }
+
+    /* Whitelist and inventory together: show the whitelisted items ticked. */
+    function focusWhitelisted() {
+      if (!loaded.length) return 0;
+      var found = loaded.filter(inWhitelist).length;
+      page = 1;
+      renderPicker();
+      if (found) {
+        var note = found === 1
+          ? "Your 1 whitelisted item is ticked in the inventory."
+          : "Your " + found + " whitelisted items are ticked in the inventory.";
+        note += " Untick one, then press Save to remove it.";
+        var missing = entries.length - found;
+        if (missing > 0) note += " " + itemLabel(missing) + " of the whitelist are not in this list (not in this inventory, or hidden by Settings).";
+        el.loadNote.textContent = note;
+        el.loadNote.classList.remove("hide");
+      }
+      return found;
+    }
+
+    /* ---------- your Steam account ---------- */
+
+    /* The name and the picture come from the profile page of the link. */
+    function showAccount(info) {
+      steamid = String(info.steamid || "");
+      var number = Number(steamid) - 76561197960265728;
+      accountid = number > 0 ? String(number) : "";
+      el.account.classList.remove("hide");
+      el.accountId.textContent = "Account " + steamid;
+      if (info.name) el.name.textContent = String(info.name);
+      if (info.avatar) {
+        el.avatar.src = String(info.avatar);
+        el.avatar.alt = el.name.textContent;
+        el.avatar.style.visibility = "visible";
+      }
+    }
+
+    function showSignedOut() {
+      steamid = "";
+      accountid = "";
+      el.account.classList.add("hide");
+      saveAccount(null);
+    }
+
+    /* Sign out of this tool only. The Steam sign-in in this browser stays. */
+    function signOutHere() {
+      signedOutHere = true;
+      saveSignedOut();
+      showSignedOut();
+      loaded = [];
+      shownItems = [];
+      tickedKeys = {};
+      removeKeys = {};
+      page = 1;
+      picker.wrap.classList.add("hide");
+      picker.grid.textContent = "";
+      picker.pager.classList.add("hide");
+      hideError(el.loadError);
+      /* The link belongs to the account we just left, so it goes too. */
+      el.invUrl.value = "";
+      rememberLink("");
+      el.loadNote.textContent = "Signed out of this tool. Your Steam sign-in in this browser did not change. The whitelist stays.";
+      el.loadNote.classList.remove("hide");
+      showStatus("Signed out of this tool.");
+    }
+
+    /* A short report: what the list shows, and what Settings hides. */
+    function loadSummary() {
+      var counts = { cards: 0, backgrounds: 0, emoticons: 0 };
+      var other = 0;
+      loaded.forEach(function (item) {
+        if (item.Group) counts[item.Group]++;
+        else other++;
+      });
+      var shown = [];
+      var hidden = [];
+      groupOrder().forEach(function (group) {
+        if (!counts[group]) return;
+        var text = counts[group] + " " + GROUP_LABEL[group].toLowerCase();
+        if (groupEnabled(group)) shown.push(text);
+        else hidden.push(text);
+      });
+      if (other) hidden.push(other + " other items");
+      if (!settings.showUntradable) {
+        var noTrade = 0;
+        loaded.forEach(function (item) {
+          if (item.Group && groupEnabled(item.Group) && item.Tradable === false) noTrade++;
+        });
+        if (noTrade) hidden.push(noTrade + " not tradable");
+      }
+      if (!shown.length) {
+        return "Loaded " + itemLabel(loaded.length) + " from Steam. Settings turns all three types off, so the list is empty. Turn on a type in Settings.";
+      }
+      var note = "Loaded " + shown.join(", ") + " from Steam.";
+      if (hidden.length) note += " Hidden by Settings: " + hidden.join(", ") + ".";
+      return note + " Tick what you want, then press Save.";
+    }
+
+    function loadMyInventory() {
+      hideError(el.loadError);
+      el.loadNote.classList.add("hide");
+
+      var link = parseInventoryLink(el.invUrl.value);
+      if (!link) {
+        return showError(el.loadError, "Paste your Steam inventory link first. Example: https://steamcommunity.com/id/yourname/inventory/");
+      }
+
+      var appid = link.appid;
+      var contextid = link.contextid;
+
+      var button = el.loadForm.querySelector('button[type="submit"]');
+      var buttonText = button.textContent;
+      button.disabled = true;
+      button.textContent = "Loading...";
+      el.loadNote.textContent = "Reading your inventory from Steam...";
+      el.loadNote.classList.remove("hide");
+      rememberLink(el.invUrl.value.trim());
+
+      readProfile(link.steamid || link.vanity)
+        .catch(function (error) {
+          /* The account number in the link is enough to read the items. */
+          if (link.steamid) return { steamid: link.steamid, name: "", avatar: "" };
+          throw error;
+        })
+        .then(function (who) {
+          signedOutHere = false;
+          saveSignedOut();
+          showAccount(who);
+          saveAccount(who);
+          return readInventory(who.steamid, appid, contextid, function (count, all) {
+            el.loadNote.textContent = "Reading items from Steam... " + count + " so far" +
+              (all ? " of " + all : "") + ". Steam needs a short pause between pages.";
+          });
+        })
+        .then(function (result) {
+          tickedKeys = {};
+          page = 1;
+          loaded = normalizeInventory(result);
+          fillTypeFilter();
+
+          if (!loaded.length) {
+            picker.wrap.classList.add("hide");
+            showError(el.loadError, "This inventory has no items for App ID " + appid + " and context ID " + contextid + ".");
+            return;
+          }
+
+          renderPicker();
+          var shown = focusWhitelisted();
+
+          loadAppNames(loaded).then(function () {
+            sortItems(loaded);
+            renderPicker();
+          });
+
+          if (!shown) {
+            el.loadNote.textContent = loadSummary();
+          }
+          if (result.partial) {
+            var gotCount = result.assets.length;
+            var allCount = result.total || 0;
+            el.loadNote.textContent = "Steam sent only " + gotCount + " items" +
+              (allCount ? " of " + allCount : "") +
+              " and then stopped. It asks the tool to slow down. Wait about a minute, then press Load again.";
+          }
+          el.loadNote.classList.remove("hide");
+        })
+        .catch(function (error) {
+          showError(el.loadError, error.message || "The load failed. Try again.");
+        })
+        .then(function () {
+          button.disabled = false;
+          button.textContent = buttonText;
+        });
+    }
+
+    /* ---------- settings ---------- */
+
+    function fillSettingsBoxes() {
+      el.setCards.checked = settings.cards;
+      el.setBackgrounds.checked = settings.backgrounds;
+      el.setEmoticons.checked = settings.emoticons;
+      el.setUntradable.checked = settings.showUntradable;
+      picker.listed.checked = listedOnly;
+      el.setOrder.value = settings.order;
+      el.setPage.value = String(settings.pageSize);
+    }
+
+    function applySettings() {
+      saveSettings();
+      fillTypeFilter();
+      sortItems(loaded);
+      page = 1;
+      renderPicker();
+      /* Tell the user again what the new choice hides. */
+      if (loaded.length && !picker.listed.checked) el.loadNote.textContent = loadSummary();
+    }
+
+    function toggleSettings(show) {
+      var open = show === undefined ? el.settingsCard.classList.contains("hide") : show;
+      el.settingsCard.classList.toggle("hide", !open);
+      el.settingsBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) {
+        fillSettingsBoxes();
+        el.settingsCard.scrollIntoView({ block: "start" });
+      }
+    }
+
+    /* ---------- wiring ---------- */
+
+    el.settingsBtn.addEventListener("click", function () { toggleSettings(); });
+    el.settingsDone.addEventListener("click", function () { toggleSettings(false); });
+
+    [el.setCards, el.setBackgrounds, el.setEmoticons].forEach(function (box) {
+      box.addEventListener("change", function () {
+        settings.cards = el.setCards.checked;
+        settings.backgrounds = el.setBackgrounds.checked;
+        settings.emoticons = el.setEmoticons.checked;
+        if (!settings.cards && !settings.backgrounds && !settings.emoticons) {
+          box.checked = true;
+          settings[box.id.replace("swm-set-", "")] = true;
+          showStatus("Keep at least one type on.");
+        }
+        applySettings();
+      });
+    });
+
+    el.setUntradable.addEventListener("change", function () {
+      settings.showUntradable = el.setUntradable.checked;
+      applySettings();
+    });
+
+    el.setOrder.addEventListener("change", function () {
+      if (!GROUP_ORDER[el.setOrder.value]) return;
+      settings.order = el.setOrder.value;
+      applySettings();
+    });
+
+    el.setPage.addEventListener("change", function () {
+      var size = Number(el.setPage.value);
+      if (!(size >= 12 && size <= 200)) size = DEFAULT_SETTINGS.pageSize;
+      settings.pageSize = Math.round(size);
+      el.setPage.value = String(settings.pageSize);
+      applySettings();
+    });
+
+    el.signOut.addEventListener("click", function (event) {
+      event.preventDefault();
+      signOutHere();
+    });
+
+    el.loadForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      loadMyInventory();
+    });
+
+    el.connect.addEventListener("click", connectFile);
+
+    el.download.addEventListener("click", function () {
+      var blob = new Blob([buildJson()], { type: "application/json" });
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement("a");
+      link.href = url;
+      link.download = "item-whitelist.json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      showStatus("Downloaded item-whitelist.json with " + itemLabel(entries.length) + ".");
+    });
+
+    el.loadBtn.addEventListener("click", function () {
+      el.loadFile.click();
+    });
+
+    el.loadFile.addEventListener("change", function () {
+      var file = el.loadFile.files && el.loadFile.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        hideError(el.fileError);
+        var result = parseWhitelist(String(reader.result));
+        if (result.error) {
+          showError(el.fileError, result.error);
+        } else {
+          entries = result.entries;
+          save();
+          render();
+          showStatus("Loaded " + itemLabel(entries.length) + " from " + file.name + ".");
+          if (loaded.length) {
+            focusWhitelisted();
+            picker.wrap.scrollIntoView({ block: "start" });
+          }
+        }
+        el.loadFile.value = "";
+      };
+      reader.readAsText(file);
+    });
+
+    el.copy.addEventListener("click", function () {
+      var text = buildJson();
+      function done() { showStatus("JSON copied to the clipboard."); }
+      function fallback() {
+        var area = document.createElement("textarea");
+        area.value = text;
+        document.body.appendChild(area);
+        area.select();
+        try { document.execCommand("copy"); done(); }
+        catch (error) { showError(el.fileError, "Copy failed. Use Download instead."); }
+        area.remove();
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fallback);
+      } else {
+        fallback();
+      }
+    });
+
+    el.clear.addEventListener("click", function () {
+      if (!entries.length) return showStatus("The whitelist is already empty.");
+      if (!window.confirm("Remove all " + entries.length + " items from the whitelist?")) return;
+      entries = [];
+      removeKeys = {};
+      tickedKeys = {};
+      save();
+      render();
+      showStatus("Whitelist cleared.");
+    });
+
+    picker.type.addEventListener("change", function () { page = 1; renderPicker(); });
+    picker.listed.addEventListener("change", function () {
+      listedOnly = picker.listed.checked;
+      page = 1;
+      renderPicker();
+    });
+    picker.sort.addEventListener("change", function () {
+      page = 1;
+      sortItems(loaded);
+      renderPicker();
+    });
+
+    picker.all.addEventListener("click", function () {
+      shownItems.forEach(function (item) {
+        if (!inWhitelist(item)) tickedKeys[itemKey(item)] = true;
+      });
+      renderPicker();
+      showStatus("Ticked " + itemLabel(shownItems.length) + ".");
+    });
+
+    picker.none.addEventListener("click", function () {
+      tickedKeys = {};
+      removeKeys = {};
+      renderPicker();
+    });
+
+    picker.add.addEventListener("click", function () {
+      var added = 0;
+      var removed = 0;
+      var keep = [];
+      entries.forEach(function (entry) {
+        if (removeKeys[entryKey(entry)]) {
+          delete icons[entryKey(entry)];
+          removed++;
+          return;
+        }
+        keep.push(entry);
+      });
+      entries = keep;
+      loaded.forEach(function (item) {
+        var key = itemKey(item);
+        if (!tickedKeys[key]) return;
+        if (inWhitelist(item)) return;
+        if (addEntry({ RealAppID: item.RealAppID || item.AppID, Type: item.Type, ClassID: item.ClassID, Name: item.Name })) {
+          added++;
+          if (item.Icon) icons[key] = item.Icon;
+        }
+      });
+      tickedKeys = {};
+      removeKeys = {};
+      save();
+      /* An empty whitelist would leave an empty list behind the filter. */
+      if (!entries.length && listedOnly) {
+        listedOnly = false;
+        picker.listed.checked = false;
+      }
+      render();
+      var parts = [];
+      if (added) parts.push("added " + itemLabel(added));
+      if (removed) parts.push("removed " + itemLabel(removed));
+      showStatus(parts.length ? "Whitelist " + parts.join(", ") + "." : "Nothing changed.");
+    });
+
+    loadSettings();
+    loadSignedOut();
+    fillSettingsBoxes();
+    el.settingsBtn.setAttribute("aria-expanded", "false");
+    restore();
+    render();
+
+    el.avatar.style.visibility = "hidden";
+
+    initFile();
+
+    /* Keep the last link and account, so one press loads the items again. */
+    var lastLink = savedLink();
+    if (lastLink) el.invUrl.value = lastLink;
+    var lastAccount = signedOutHere ? null : savedAccount();
+    if (lastAccount) showAccount(lastAccount);
+    else showSignedOut();
+    if (signedOutHere) {
+      el.loadNote.textContent = "Signed out of this tool. Your Steam sign-in in this browser did not change.";
+      el.loadNote.classList.remove("hide");
+    }
+  }
+
+  /* ---------- start ---------- */
+
+  syncLauncher();
+  window.addEventListener("popstate", syncLauncher);
+  setInterval(syncLauncher, 700);
+  if (location.hash === "#swm-panel") openPanel();
+})();
