@@ -17,24 +17,6 @@ internal static class CommandHelp {
 				Usage: maxedtransfer BotA BotB or maxedtransfer BotB
 				Send non-foil cards from level 5 badges to another ASF bot, up to 256 per offer. BotA defaults to the bot receiving the command.
 				""",
-			"mktwladd" => """
-				Usage: mktwladd <botname> [modes]
-				Add matching tradable inventory items to the whitelist. Modes: all (default), cards, bgs, ems, boosters (bps).
-				""",
-			"mktwlist" => """
-				Usage: mktwlist [page]
-				mktwlist select <index> | inventory <botname> [modes]
-				Inventory session: mktwlist inventory [show|current|next|prev|toggle <index>|apply|cancel]
-				Interactive browsing in the console; paging and inventory sessions in IPC/chat. Sessions expire after 5 minutes of inactivity.
-				""",
-			"mktwlremove" => """
-				Usage: mktwlremove <index|classID>
-				Remove an entry by its displayed 1-based index, or all entries matching a ClassID.
-				""",
-			"mktwlclear" => """
-				Usage: mktwlclear [--confirm]
-				Show the entry count, or permanently clear the whitelist with --confirm.
-				""",
 			"mktaliasadd" => """
 				Usage: mktaliasadd <alias> <command> [arguments]
 				Create a shortcut for a supported ASF or plugin command. Invocation arguments are appended.
@@ -72,10 +54,6 @@ internal static class CommandHelp {
 			Commands (Master access):
 			mkt | Transfer unique items
 			maxedtransfer | Transfer maxed-badge cards
-			mktwladd | Add whitelist items
-			mktwlist | Browse/manage whitelist
-			mktwlremove | Remove whitelist items
-			mktwlclear | Clear whitelist
 			mktaliasadd | Create alias
 			mktaliaslist | List aliases
 			mktaliasremove | Remove alias

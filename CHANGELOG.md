@@ -10,8 +10,9 @@ All notable changes to MonkeyTransferPlugin will be documented here.
 - Added `userscripts/steam-whitelist.user.js`, a browser inventory manager for ASF's `item-whitelist.json`.
 
 ### Changed
+- Removed the ASF whitelist management commands. Whitelist exclusions remain active; manage `item-whitelist.json` with the browser userscript instead.
 - Renamed the repository and plugin identity from UniqueItemTransferPlugin to MonkeyTransferPlugin. Replace the old DLL when upgrading; existing whitelist and alias files remain compatible.
-- Replaced `unique` with `mkt` and the `uniq` command prefix with `mkt`. Existing saved aliases to renamed transfer and whitelist commands are translated on load; old command names no longer work directly.
+- Replaced `unique` with `mkt` and the `uniq` command prefix with `mkt`. Existing saved transfer aliases are translated on load; aliases targeting removed whitelist commands are ignored.
 
 ## [3.1.0] — 2026-12-03
 
