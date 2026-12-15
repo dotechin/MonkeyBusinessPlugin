@@ -299,7 +299,7 @@
     '<div>',
     '<span class="settings-title">Show in the list</span>',
     '<label class="inline-check"><input type="checkbox" id="swm-set-untradable"> Not tradable items</label>',
-    '<label class="inline-check"><input type="checkbox" id="swm-set-listed"> In whitelist only</label>',
+    '<label class="inline-check"><input type="checkbox" id="swm-set-listed"> Whitelist only</label>',
     '</div>',
     '<label>Show first<select id="swm-set-order">',
     '<option value="cards-first">Cards</option>',
