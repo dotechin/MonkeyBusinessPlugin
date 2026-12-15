@@ -7,7 +7,7 @@ using MonkeyTransferPlugin.Services;
 string directory = Path.Combine(Path.GetTempPath(), $"unique-alias-tests-{Guid.NewGuid():N}");
 Directory.CreateDirectory(directory);
 string path = Path.Combine(directory, "aliases.json");
-bool IsPluginTarget(string command) => command is "mkt" or "mktwladd" or "mktwlist" or "mktwlremove" or "mktwlclear";
+bool IsPluginTarget(string command) => command is "mkt" or "maxedtransfer";
 bool IsTarget(string command) => IsPluginTarget(command) || CommandAliasService.IsAsfCommand(command);
 bool IsReserved(string command) => IsPluginTarget(command) || command == "mktaliasadd";
 CommandAliasService service = new(path, IsTarget, IsReserved);
@@ -30,7 +30,7 @@ try {
 		"Help flags in trailing arguments or message text must not trigger help.");
 
 	string[] pluginCommands = [
-		"mkt", "maxedtransfer", "mktwladd", "mktwlist", "mktwlremove", "mktwlclear",
+		"mkt", "maxedtransfer",
 		"mktaliasadd", "mktaliaslist", "mktaliasremove", "monkeywatch", "monkeywatchrepeat",
 		"monkeywatchlist", "monkeywatchcancel"
 	];
@@ -41,8 +41,9 @@ try {
 			$"Help for {pluginCommand} should include the complete command overview.");
 		Check(Encoding.UTF8.GetByteCount(help) <= 1500, $"Help for {pluginCommand} should remain compact for Steam chat.");
 	}
-	Check(CommandHelp.BuildMessage("mktwlist").Contains("toggle <index>|apply|cancel", StringComparison.Ordinal),
-		"Whitelist list help should include inventory session operations.");
+	foreach (string removedWhitelistCommand in new[] { "mktwladd", "mktwlist", "mktwlremove", "mktwlclear" }) {
+		Expect<ArgumentOutOfRangeException>(() => CommandHelp.BuildMessage(removedWhitelistCommand));
+	}
 	Check(CommandHelp.BuildMessage("mkt").Contains("[gameID] [modes] [--force|-f]", StringComparison.Ordinal),
 		"mkt help should document game ID filtering and the short force flag.");
 	Check(CommandHelp.BuildMessage("maxedtransfer").StartsWith("Usage: maxedtransfer BotA BotB or maxedtransfer BotB", StringComparison.Ordinal),
@@ -96,15 +97,19 @@ try {
 	Check(service.Remove("status"), "Existing colliding aliases must be removable.");
 	File.WriteAllText(path, "{\"mktaliasadd\":[\"mkt\"]}");
 	Check(service.Remove("mktaliasadd"), "Existing aliases colliding with new plugin commands must remain manageable.");
-	File.WriteAllText(path, """{"transfer":["UnIqUe","MAIN","DEPOSIT"],"add":["uniqwladd","MAIN"],"list":["UNIQWLIST"],"remove":["uniqwlremove","2"],"clear":["uniqwlclear","--confirm"],"asf":["status","MAIN"]}""");
+	File.WriteAllText(path, """{"transfer":["UnIqUe","MAIN","DEPOSIT"],"add":["uniqwladd","MAIN"],"list":["UNIQWLIST"],"remove":["uniqwlremove","2"],"clear":["uniqwlclear","--confirm"],"current":["mktwlist"],"asf":["status","MAIN"]}""");
 	Check(service.Expand(["transfer", "cards"])!.SequenceEqual(["mkt", "MAIN", "DEPOSIT", "cards"]), "Legacy transfer alias should migrate on load.");
-	Check(service.Expand(["add"])!.SequenceEqual(["mktwladd", "MAIN"]), "Legacy add alias should migrate.");
-	Check(service.Expand(["list"])!.SequenceEqual(["mktwlist"]), "Legacy list alias should migrate case-insensitively.");
-	Check(service.Expand(["remove"])!.SequenceEqual(["mktwlremove", "2"]), "Legacy remove alias should migrate.");
-	Check(service.Expand(["clear"])!.SequenceEqual(["mktwlclear", "--confirm"]), "Legacy clear alias should migrate.");
+	Check(service.Expand(["add"]) == null && service.Expand(["list"]) == null &&
+		service.Expand(["remove"]) == null && service.Expand(["clear"]) == null && service.Expand(["current"]) == null,
+		"Aliases targeting removed whitelist commands should be ignored.");
+	Check(service.List().ContainsKey("transfer") && service.List().ContainsKey("asf"),
+		"Removed whitelist aliases must not prevent valid aliases from loading.");
 	Check(service.Expand(["asf"])!.SequenceEqual(["status", "MAIN"]), "ASF aliases should remain unchanged.");
 	Check(service.Add("newalias", ["mkt"]), "Adding an alias should save migrated aliases.");
 	Check(new CommandAliasService(path, IsTarget, IsReserved).Expand(["transfer"])!.SequenceEqual(["mkt", "MAIN", "DEPOSIT"]), "Migration should persist when aliases are updated.");
+	Check(!File.ReadAllText(path).Contains("uniqwl", StringComparison.OrdinalIgnoreCase) &&
+		!File.ReadAllText(path).Contains("mktwlist", StringComparison.OrdinalIgnoreCase),
+		"Saving aliases should discard aliases targeting removed whitelist commands.");
 	Check(service.Add("spaces", ["mkt", "Bot Name"]), "Arguments may contain spaces.");
 	Check(service.Expand(["spaces"])!.SequenceEqual(["mkt", "Bot Name"]), "Arguments should be preserved as tokens.");
 	File.WriteAllText(path, "{\"Bad\":[\"mkt\"],\"bad\":[\"mkt\"]}");
@@ -135,6 +140,8 @@ static void TestWhitelistPersistence(string directory) {
 	WhitelistEntry lowerCamelEntry = service.Load().Entries.Single();
 	Check(lowerCamelEntry.RealAppID == 730 && lowerCamelEntry.ClassID == 1234567890 && lowerCamelEntry.Name == "documented",
 		"Documented lower-camel-case whitelist JSON should load.");
+	Check(lowerCamelEntry.ToKey() == new AssetMatchKey(730, ArchiSteamFarm.Steam.Data.EAssetType.TradingCard, 1234567890),
+		"Loaded whitelist keys should retain the transfer matching fields.");
 
 	File.WriteAllText(whitelistPath, """
 		{
@@ -146,12 +153,6 @@ static void TestWhitelistPersistence(string directory) {
 	WhitelistEntry pascalCaseEntry = service.Load().Entries.Single();
 	Check(pascalCaseEntry.RealAppID == 753 && pascalCaseEntry.ClassID == 9876543210 && pascalCaseEntry.Name == "legacy",
 		"Existing PascalCase whitelist JSON should remain compatible.");
-	service.Save(new WhitelistConfiguration { Entries = [pascalCaseEntry] });
-	string savedJson = File.ReadAllText(whitelistPath);
-	Check(savedJson.Contains("\"entries\"") && savedJson.Contains("\"realAppID\"") && savedJson.Contains("\"classID\"") &&
-		service.Load().Entries.Single().ClassID == 9876543210,
-		"Whitelist saves should use the documented format and preserve entries.");
-
 	File.WriteAllText(whitelistPath, """{"Entries":null}""");
 	Check(service.Load().Entries.Count == 0, "A null whitelist entries list should load as an empty configuration.");
 	Check(Directory.GetFiles(directory, "item-whitelist.json.corrupt-*").Length == 1, "A null entries list should be backed up as corrupt.");
@@ -163,17 +164,6 @@ static void TestWhitelistPersistence(string directory) {
 
 	File.WriteAllText(whitelistPath, """{"entries":[]}""");
 	Check(service.Load().Entries.Count == 0, "A valid empty whitelist should remain valid.");
-	service.Save(new WhitelistConfiguration {
-		Entries = [new WhitelistEntry { RealAppID = 440, Type = ArchiSteamFarm.Steam.Data.EAssetType.TradingCard, ClassID = 42 }]
-	});
-	Check(service.RemoveByIndex(1)?.ClassID == 42 && service.Load().Entries.Count == 0,
-		"Whitelist mutations should persist through the atomic write path.");
-
-	string longPath = Path.Combine(directory, new string('w', 230));
-	File.WriteAllText(longPath, "existing whitelist");
-	WhitelistService failingService = new(longPath, loggedExceptions.Add);
-	Expect<IOException>(() => failingService.Save(new WhitelistConfiguration()));
-	Check(File.ReadAllText(longPath) == "existing whitelist", "A failed atomic write must leave the existing whitelist intact.");
 }
 
 static void Check(bool condition, string message) {

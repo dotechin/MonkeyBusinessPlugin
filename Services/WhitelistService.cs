@@ -1,7 +1,5 @@
 using System.Text.Json;
 using ArchiSteamFarm.Core;
-using ArchiSteamFarm.Steam;
-using ArchiSteamFarm.Steam.Data;
 using MonkeyTransferPlugin.Models;
 
 namespace MonkeyTransferPlugin.Services;
@@ -22,284 +20,24 @@ public sealed class WhitelistService {
 
 	public WhitelistConfiguration Load() {
 		lock (whitelistLock) {
-			return LoadUnsafe();
-		}
-	}
-
-	public void Save(WhitelistConfiguration config) {
-		ArgumentNullException.ThrowIfNull(config);
-		ValidateConfiguration(config);
-
-		lock (whitelistLock) {
-			SaveUnsafe(config);
-		}
-	}
-
-	/// <summary>
-	/// Scans the bot's Steam inventory and adds all eligible items to the whitelist.
-	/// Returns (addedCount, skippedCount).
-	/// </summary>
-	public async Task<(int Added, int Skipped)> AddFromInventoryAsync(Bot bot, IReadOnlySet<EAssetType> allowedTypes) {
-		ArgumentNullException.ThrowIfNull(bot);
-		ArgumentNullException.ThrowIfNull(allowedTypes);
-
-		List<WhitelistEntry> inventoryEntries = await LoadEligibleInventoryEntriesAsync(bot, allowedTypes).ConfigureAwait(false);
-
-		if (inventoryEntries.Count == 0) {
-			return (0, 0);
-		}
-
-		int added;
-		int skipped;
-
-		lock (whitelistLock) {
-			WhitelistConfiguration existing = LoadUnsafe();
-			HashSet<AssetMatchKey> existingKeys = [.. existing.Entries.Select(static e => e.ToKey())];
-
-			List<WhitelistEntry> toAdd = inventoryEntries
-				.Where(entry => !existingKeys.Contains(entry.ToKey()))
-				.ToList();
-
-			added = toAdd.Count;
-			skipped = inventoryEntries.Count - added;
-
-			if (added > 0) {
-				existing.Entries.AddRange(toAdd);
-				SaveUnsafe(existing);
-			}
-		}
-
-		return (added, skipped);
-	}
-
-	/// <summary>
-	/// Scans the bot's Steam inventory and returns unique eligible entries.
-	/// </summary>
-	public Task<List<WhitelistEntry>> LoadInventoryEntriesAsync(Bot bot, IReadOnlySet<EAssetType> allowedTypes) {
-		ArgumentNullException.ThrowIfNull(bot);
-		ArgumentNullException.ThrowIfNull(allowedTypes);
-
-		return LoadEligibleInventoryEntriesAsync(bot, allowedTypes);
-	}
-
-	/// <summary>
-	/// Synchronizes whitelist state for provided inventory entries.
-	/// Entries selected in <paramref name="desiredWhitelistKeys"/> will be present in whitelist; deselected entries will be removed.
-	/// </summary>
-	public (int Added, int Removed) SyncInventorySelection(IEnumerable<WhitelistEntry> inventoryEntries, IReadOnlySet<AssetMatchKey> desiredWhitelistKeys) {
-		ArgumentNullException.ThrowIfNull(inventoryEntries);
-		ArgumentNullException.ThrowIfNull(desiredWhitelistKeys);
-
-		lock (whitelistLock) {
-			WhitelistConfiguration existing = LoadUnsafe();
-			Dictionary<AssetMatchKey, WhitelistEntry> inventoryByKey = inventoryEntries
-				.GroupBy(static entry => entry.ToKey())
-				.ToDictionary(static group => group.Key, static group => group.First());
-
-			if (inventoryByKey.Count == 0) {
-				return (0, 0);
+			if (!File.Exists(whitelistPath)) {
+				return new WhitelistConfiguration();
 			}
 
-			HashSet<AssetMatchKey> inventoryKeys = [.. inventoryByKey.Keys];
-			HashSet<AssetMatchKey> existingKeys = [.. existing.Entries.Select(static entry => entry.ToKey())];
-			int added = 0;
+			try {
+				string whitelistJson = File.ReadAllText(whitelistPath);
+				WhitelistConfiguration? config = JsonSerializer.Deserialize<WhitelistConfiguration>(whitelistJson, JsonPersistence.WhitelistJsonOptions);
 
-			foreach ((AssetMatchKey key, WhitelistEntry inventoryEntry) in inventoryByKey) {
-				if (!desiredWhitelistKeys.Contains(key) || existingKeys.Contains(key)) {
-					continue;
-				}
-
-				existing.Entries.Add(inventoryEntry);
-				existingKeys.Add(key);
-				added++;
-			}
-
-			int removed = existing.Entries.RemoveAll(entry => {
-				AssetMatchKey key = entry.ToKey();
-				return inventoryKeys.Contains(key) && !desiredWhitelistKeys.Contains(key);
-			});
-
-			if ((added > 0) || (removed > 0)) {
-				SaveUnsafe(existing);
-			}
-
-			return (added, removed);
-		}
-	}
-
-	/// <summary>
-	/// Removes an entry by 1-based index. Returns the removed entry, or null if not found.
-	/// </summary>
-	public WhitelistEntry? RemoveByIndex(int index) {
-		lock (whitelistLock) {
-			WhitelistConfiguration config = LoadUnsafe();
-			int zeroBasedIndex = index - 1;
-
-			if ((zeroBasedIndex < 0) || (zeroBasedIndex >= config.Entries.Count)) {
-				return null;
-			}
-
-			WhitelistEntry removed = config.Entries[zeroBasedIndex];
-			config.Entries.RemoveAt(zeroBasedIndex);
-			SaveUnsafe(config);
-
-			return removed;
-		}
-	}
-
-	/// <summary>
-	/// Removes multiple entries by 1-based indexes. Returns removed entries in ascending original index order.
-	/// Invalid indexes are ignored.
-	/// </summary>
-	public List<(int Index, WhitelistEntry Entry)> RemoveByIndexes(IEnumerable<int> indexes) {
-		ArgumentNullException.ThrowIfNull(indexes);
-
-		lock (whitelistLock) {
-			WhitelistConfiguration config = LoadUnsafe();
-			List<int> orderedIndexes = indexes
-				.Where(static index => index > 0)
-				.Distinct()
-				.OrderBy(static index => index)
-				.ToList();
-
-			if (orderedIndexes.Count == 0) {
-				return [];
-			}
-
-			List<(int Index, WhitelistEntry Entry)> removedEntries = [];
-
-			for (int i = orderedIndexes.Count - 1; i >= 0; i--) {
-				int zeroBasedIndex = orderedIndexes[i] - 1;
-
-				if ((zeroBasedIndex < 0) || (zeroBasedIndex >= config.Entries.Count)) {
-					continue;
-				}
-
-				WhitelistEntry removed = config.Entries[zeroBasedIndex];
-				config.Entries.RemoveAt(zeroBasedIndex);
-				removedEntries.Add((orderedIndexes[i], removed));
-			}
-
-			if (removedEntries.Count == 0) {
-				return [];
-			}
-
-			SaveUnsafe(config);
-			removedEntries.Reverse();
-
-			return removedEntries;
-		}
-	}
-
-	/// <summary>
-	/// Removes all entries whose ClassID matches. Returns the number removed.
-	/// </summary>
-	public int RemoveByClassID(ulong classID) {
-		lock (whitelistLock) {
-			WhitelistConfiguration config = LoadUnsafe();
-			int removed = config.Entries.RemoveAll(e => e.ClassID == classID);
-
-			if (removed > 0) {
-				SaveUnsafe(config);
-			}
-
-			return removed;
-		}
-	}
-
-	/// <summary>
-	/// Clears all whitelist entries. Returns the count of entries removed.
-	/// </summary>
-	public int Clear() {
-		lock (whitelistLock) {
-			WhitelistConfiguration config = LoadUnsafe();
-			int count = config.Entries.Count;
-
-			if (count > 0) {
-				config.Entries.Clear();
-				SaveUnsafe(config);
-			}
-
-			return count;
-		}
-	}
-
-	private WhitelistConfiguration LoadUnsafe() {
-		if (!File.Exists(whitelistPath)) {
-			return new WhitelistConfiguration();
-		}
-
-		try {
-			string whitelistJson = File.ReadAllText(whitelistPath);
-			WhitelistConfiguration? config = JsonSerializer.Deserialize<WhitelistConfiguration>(whitelistJson, JsonPersistence.WhitelistJsonOptions);
-
-			if (config != null) {
-				if (!HasValidEntries(config)) {
+				if ((config == null) || (config.Entries is null) || config.Entries.Any(static entry => entry is null)) {
 					throw new JsonException("Whitelist configuration must contain a non-null entries list with no null entries.");
 				}
 
 				return config;
+			} catch (Exception exception) {
+				logWarning(exception);
+				JsonPersistence.BackupCorruptFile(whitelistPath);
+				return new WhitelistConfiguration();
 			}
-
-			throw new JsonException("Whitelist configuration deserialized to null.");
-		} catch (Exception exception) {
-			logWarning(exception);
-			JsonPersistence.BackupCorruptFile(whitelistPath);
-			return new WhitelistConfiguration();
 		}
 	}
-
-	private void SaveUnsafe(WhitelistConfiguration config) {
-		ValidateConfiguration(config);
-		JsonPersistence.WriteAtomically(whitelistPath, JsonSerializer.Serialize(config, JsonPersistence.WhitelistJsonOptions));
-	}
-
-	private static void ValidateConfiguration(WhitelistConfiguration config) {
-		if (!HasValidEntries(config)) {
-			throw new ArgumentException("Whitelist configuration must contain a non-null entries list with no null entries.", nameof(config));
-		}
-	}
-
-	private static bool HasValidEntries(WhitelistConfiguration config) =>
-		(config.Entries is not null) && !config.Entries.Any(static entry => entry is null);
-
-	private static async Task<List<WhitelistEntry>> LoadEligibleInventoryEntriesAsync(Bot bot, IReadOnlySet<EAssetType> allowedTypes) {
-		Dictionary<AssetMatchKey, WhitelistEntry> entriesByKey = [];
-
-		await foreach (Asset asset in bot.ArchiHandler.GetMyInventoryAsync(Asset.SteamAppID, Asset.SteamCommunityContextID, tradableOnly: true)) {
-			if (!IsEligibleAsset(asset, allowedTypes)) {
-				continue;
-			}
-
-			AssetMatchKey key = AssetMatchKey.FromAsset(asset);
-
-			if (entriesByKey.ContainsKey(key)) {
-				continue;
-			}
-
-			string? name = asset.Description?.Name ?? asset.Description?.MarketName;
-
-			entriesByKey[key] = new WhitelistEntry {
-				RealAppID = asset.RealAppID,
-				Type = asset.Type,
-				ClassID = asset.ClassID,
-				Name = name
-			};
-		}
-
-		return entriesByKey.Values
-			.OrderBy(static entry => entry.RealAppID)
-			.ThenBy(static entry => entry.Type)
-			.ThenBy(static entry => entry.Name ?? string.Empty, StringComparer.OrdinalIgnoreCase)
-			.ThenBy(static entry => entry.ClassID)
-			.ToList();
-	}
-
-	private static bool IsEligibleAsset(Asset asset, IReadOnlySet<EAssetType> allowedTypes) =>
-		(asset.AppID == Asset.SteamAppID) &&
-		(asset.ContextID == Asset.SteamCommunityContextID) &&
-		asset.Tradable &&
-		!asset.IsSteamPointsShopItem &&
-		(asset.RealAppID != 0) &&
-		allowedTypes.Contains(asset.Type);
 }

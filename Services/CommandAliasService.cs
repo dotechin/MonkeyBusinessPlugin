@@ -30,6 +30,10 @@ internal sealed class CommandAliasService {
 	internal static bool IsValidName(string name) =>
 		!string.IsNullOrEmpty(name) && name.All(static character => char.IsAsciiLetterOrDigit(character) || character == '_');
 
+	private static bool IsRemovedWhitelistCommand(string command) => command.ToLowerInvariant() is
+		"mktwladd" or "mktwlist" or "mktwlremove" or "mktwlclear" or
+		"uniqwladd" or "uniqwlist" or "uniqwlremove" or "uniqwlclear";
+
 	internal static bool IsAsfCommand(string command) => AsfCommands.Contains(command);
 	internal static IReadOnlySet<string> AsfCommandNames => AsfCommands;
 
@@ -101,22 +105,22 @@ internal sealed class CommandAliasService {
 
 		Dictionary<string, string[]> aliases = new(StringComparer.OrdinalIgnoreCase);
 		foreach ((string name, string[]? command) in stored) {
-			if (command is { Length: > 0 } && !string.IsNullOrWhiteSpace(command[0])) {
-				command[0] = command[0].ToLowerInvariant() switch {
-					"unique" => "mkt",
-					"uniqwladd" => "mktwladd",
-					"uniqwlist" => "mktwlist",
-					"uniqwlremove" => "mktwlremove",
-					"uniqwlclear" => "mktwlclear",
-					_ => command[0]
-				};
-			}
-
 			if (!IsValidName(name) ||
 				command == null || command.Length == 0 || string.IsNullOrWhiteSpace(command[0]) ||
-				!isTargetCommand(command[0].ToLowerInvariant()) ||
-				command.Any(static token => string.IsNullOrWhiteSpace(token)) ||
-				!aliases.TryAdd(name, command)) {
+				command.Any(static token => string.IsNullOrWhiteSpace(token))) {
+				throw new JsonException($"Invalid or duplicate alias '{name}'.");
+			}
+
+			if (IsRemovedWhitelistCommand(command[0])) {
+				continue;
+			}
+
+			command[0] = command[0].ToLowerInvariant() switch {
+				"unique" => "mkt",
+				_ => command[0]
+			};
+
+			if (!isTargetCommand(command[0].ToLowerInvariant()) || !aliases.TryAdd(name, command)) {
 				throw new JsonException($"Invalid or duplicate alias '{name}'.");
 			}
 		}
