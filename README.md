@@ -41,6 +41,13 @@ Use `<command> --help` (or `-h`) for command-specific usage and a compact overvi
 
 Whitelist entries are still enforced during transfers, but are now managed with the browser userscript rather than ASF commands. [Install the Steam Whitelist Manager userscript](https://raw.githubusercontent.com/dotechin/MonkeyTransferPlugin/main/userscripts/steam-whitelist.user.js) with Tampermonkey or another compatible userscript manager. Keep `item-whitelist.json` next to the plugin DLL; see the [whitelist migration guide](docs/migration.md#switching-to-the-browser-whitelist-manager).
 
+## Component versions (reference)
+
+| Component | Version | Version metadata |
+|---|---:|---|
+| MonkeyTransferPlugin | `3.3.0` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
+| Steam Whitelist Manager userscript | `2.4.8` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
+
 ## Documentation
 
 - [Main commands](docs/main-commands.md)
