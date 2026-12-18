@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Steam Whitelist Manager
 // @namespace    steam-whitelist-manager
-// @version      2.4.7
+// @version      2.4.8
 // @description  Build a JSON whitelist from your own Steam cards, backgrounds and emoticons. Adds a Whitelist button on the ASF IPC Commands page and opens the tool inside that page. It reads the inventory from your Steam inventory link.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -33,7 +33,8 @@
     emoticons: true,
     order: "backgrounds-first",
     pageSize: 60,
-    showUntradable: false
+    showUntradable: false,
+    wishlistFirst: false
   };
   var settings = {
     cards: DEFAULT_SETTINGS.cards,
@@ -41,7 +42,8 @@
     emoticons: DEFAULT_SETTINGS.emoticons,
     order: DEFAULT_SETTINGS.order,
     pageSize: DEFAULT_SETTINGS.pageSize,
-    showUntradable: DEFAULT_SETTINGS.showUntradable
+    showUntradable: DEFAULT_SETTINGS.showUntradable,
+    wishlistFirst: DEFAULT_SETTINGS.wishlistFirst
   };
   var GROUP_ORDER = {
     "backgrounds-first": ["backgrounds", "emoticons", "cards"],
@@ -73,8 +75,10 @@
     ["cards", "backgrounds", "emoticons"].forEach(function (key) {
       if (typeof saved[key] === "boolean") settings[key] = saved[key];
     });
-    if (GROUP_ORDER[saved.order]) settings.order = saved.order;
+    if (saved.order === "wishlist-first") settings.wishlistFirst = true;
+    else if (GROUP_ORDER[saved.order]) settings.order = saved.order;
     if (typeof saved.showUntradable === "boolean") settings.showUntradable = saved.showUntradable;
+    if (typeof saved.wishlistFirst === "boolean") settings.wishlistFirst = saved.wishlistFirst;
     var size = Number(saved.pageSize);
     if (size >= 12 && size <= 200) settings.pageSize = Math.round(size);
   }
@@ -297,9 +301,10 @@
     '<label class="inline-check"><input type="checkbox" id="swm-set-emoticons"> Emoticons</label>',
     '</div>',
     '<div>',
-    '<span class="settings-title">Show in the list</span>',
+    '<span class="settings-title">Show</span>',
     '<label class="inline-check"><input type="checkbox" id="swm-set-untradable"> Not tradable items</label>',
     '<label class="inline-check"><input type="checkbox" id="swm-set-listed"> Whitelist only</label>',
+    '<label class="inline-check"><input type="checkbox" id="swm-set-wishlist-first"> Wishlist first</label>',
     '</div>',
     '<label>Show first<select id="swm-set-order">',
     '<option value="cards-first">Cards</option>',
@@ -698,6 +703,7 @@
       setBackgrounds: document.getElementById("swm-set-backgrounds"),
       setEmoticons: document.getElementById("swm-set-emoticons"),
       setUntradable: document.getElementById("swm-set-untradable"),
+      setWishlistFirst: document.getElementById("swm-set-wishlist-first"),
       setOrder: document.getElementById("swm-set-order"),
       setPage: document.getElementById("swm-set-page"),
       fileState: document.getElementById("swm-file-state"),
@@ -1107,6 +1113,7 @@
 
     function render() {
       el.count.textContent = itemLabel(entries.length);
+      sortItems(loaded);
       renderPicker();
     }
 
@@ -1177,8 +1184,14 @@
     function sortItems(items) {
       var mode = picker.sort.value;
       items.sort(function (a, b) {
-        var place = groupRank(a.Group) - groupRank(b.Group);
-        if (place !== 0) return place;
+        if (settings.wishlistFirst) {
+          var listedA = inWhitelist(a) ? 0 : 1;
+          var listedB = inWhitelist(b) ? 0 : 1;
+          if (listedA !== listedB) return listedA - listedB;
+        } else {
+          var place = groupRank(a.Group) - groupRank(b.Group);
+          if (place !== 0) return place;
+        }
         if (mode === "name") return byName(a, b);
         if (mode === "type") return byType(a, b) || byName(a, b);
         var ga = gameLabel(a).toLowerCase();
@@ -1651,6 +1664,7 @@
       el.setBackgrounds.checked = settings.backgrounds;
       el.setEmoticons.checked = settings.emoticons;
       el.setUntradable.checked = settings.showUntradable;
+      el.setWishlistFirst.checked = settings.wishlistFirst;
       picker.listed.checked = listedOnly;
       el.setOrder.value = settings.order;
       el.setPage.value = String(settings.pageSize);
@@ -1697,6 +1711,11 @@
 
     el.setUntradable.addEventListener("change", function () {
       settings.showUntradable = el.setUntradable.checked;
+      applySettings();
+    });
+
+    el.setWishlistFirst.addEventListener("change", function () {
+      settings.wishlistFirst = el.setWishlistFirst.checked;
       applySettings();
     });
 
