@@ -1,6 +1,6 @@
-# MonkeyTransferPlugin
+# Monkey Business
 
-MonkeyTransferPlugin is an ArchiSteamFarm plugin that transfers eligible Steam Community items (app **753**, context **6**) from one ASF bot to another.
+Monkey Business is an ArchiSteamFarm plugin (package: `MonkeyTransferPlugin`) that transfers eligible Steam Community items (app **753**, context **6**) between ASF bots.
 
 ## Features
 
@@ -21,11 +21,13 @@ MonkeyTransferPlugin is an ArchiSteamFarm plugin that transfers eligible Steam C
 - `maxedtransfer` moves spare non-foil trading cards from maxed (level 5) badges to another bot
 - Logs inventory and transfer failures through ASF logging
 
-## Monkey Business panel (planned)
+## Monkey Business panel
 
-A unified browser panel is planned for the ASF IPC Commands page, building on the existing whitelist manager userscript. A monkey-head button will open the panel, bringing transfers, maxed transfers, whitelist management, aliases, and message watches together in one interface.
+Install the [Monkey Business userscript](https://raw.githubusercontent.com/dotechin/MonkeyTransferPlugin/main/userscripts/steam-whitelist.user.js) with Tampermonkey or another compatible userscript manager. On the ASF IPC `/commands` page, the monkey-head button opens a panel for unique-item transfers, maxed-badge transfers, message watches, command aliases, and whitelist management.
 
-The panel is intended as an additional way to use the plugin, not a replacement for the classic ASF command workflow documented below. Existing commands will remain available.
+Use **Load bots** to populate the bot selectors. If ASF IPC has a password configured, enter it in the panel; the userscript keeps it only in the open page and does not save it. Transfer actions show a confirmation before creating trade offers.
+
+The panel is an additional way to use the plugin, not a replacement for the classic ASF command workflow documented below. Existing commands remain available.
 
 ## Commands
 
@@ -45,14 +47,14 @@ All plugin commands require **Master** access.
 
 Use `<command> --help` (or `-h`) for command-specific usage and a compact overview. Help flags are recognized only immediately after the command. See the documentation below for behavior, examples, and constraints.
 
-Whitelist entries are still enforced during transfers, but are now managed with the browser userscript rather than ASF commands. [Install the Steam Whitelist Manager userscript](https://raw.githubusercontent.com/dotechin/MonkeyTransferPlugin/main/userscripts/steam-whitelist.user.js) with Tampermonkey or another compatible userscript manager. Keep `item-whitelist.json` next to the plugin DLL; see the [whitelist migration guide](docs/migration.md#switching-to-the-browser-whitelist-manager).
+Whitelist entries are still enforced during transfers, but are managed with the browser userscript rather than ASF commands. Install the [Monkey Business userscript](https://raw.githubusercontent.com/dotechin/MonkeyTransferPlugin/main/userscripts/steam-whitelist.user.js) with Tampermonkey or another compatible userscript manager. Keep `item-whitelist.json` next to the plugin DLL; see the [whitelist migration guide](docs/migration.md#switching-to-the-browser-whitelist-manager).
 
 ## Component versions (reference)
 
 | Component | Version | Version metadata |
 |---|---:|---|
-| MonkeyTransferPlugin | `3.3.0` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
-| Steam Whitelist Manager userscript | `2.4.9` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
+| Monkey Business plugin | `3.3.0` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
+| Monkey Business userscript | `2.5.0` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
 
 ## Documentation
 
@@ -61,7 +63,7 @@ Whitelist entries are still enforced during transfers, but are now managed with 
 - [Command aliases](docs/command-aliases.md)
 - [Steam message watches](docs/message-watches.md)
 - [Transfer whitelist and browser manager](docs/whitelist.md)
-- [Browser whitelist userscript](userscripts/steam-whitelist.user.js)
+- [Monkey Business userscript](userscripts/steam-whitelist.user.js)
 - [Migration from UniqueItemTransferPlugin](docs/migration.md)
 - [Notes](docs/notes.md)
 

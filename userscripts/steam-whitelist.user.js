@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Steam Whitelist Manager
+// @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.4.9
-// @description  Build a JSON whitelist from your own Steam cards, backgrounds and emoticons. Adds a Whitelist button on the ASF IPC Commands page and opens the tool inside that page. It reads the inventory from your Steam inventory link.
+// @version      2.5.0
+// @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
 // @match        https://localhost:1242/*
@@ -150,14 +150,20 @@
     var button = document.createElement("button");
     button.id = "swm-launch";
     button.type = "button";
-    button.textContent = "Whitelist";
-    button.title = "Open the Steam whitelist manager";
+    button.setAttribute("aria-label", "Monkey Business");
+    button.title = "Open Monkey Business";
     button.style.cssText = [
-      "z-index:2147483000", "padding:11px 16px", "border-radius:22px",
+      "z-index:2147483000", "width:54px", "height:54px", "padding:10px", "border-radius:50%",
       "border:1px solid #66c0f4", "background:#1b2838", "color:#cfe3f2",
-      "cursor:pointer", "white-space:nowrap", "box-shadow:0 3px 12px rgba(0,0,0,.55)",
-      "font:600 14px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
+      "cursor:pointer", "box-shadow:0 3px 12px rgba(0,0,0,.55)",
+      "display:flex", "align-items:center", "justify-content:center"
     ].join(";");
+    button.innerHTML = '<svg width="32" height="32" viewBox="0 0 64 64" aria-hidden="true">' +
+      '<path fill="#d8a56d" d="M17 14C8 14 4 22 6 31c1 6 5 10 11 10 1 11 7 18 15 18s14-7 15-18c6 0 10-4 11-10 2-9-2-17-11-17-4-7-10-10-15-10S21 7 17 14Z"/>' +
+      '<path fill="#f3d9b8" d="M20 20c-5 4-7 11-6 19 1 9 8 15 18 15s17-6 18-15c1-8-1-15-6-19-4 3-8 4-12 4s-8-1-12-4Z"/>' +
+      '<ellipse cx="22" cy="31" rx="3" ry="4" fill="#17212b"/><ellipse cx="42" cy="31" rx="3" ry="4" fill="#17212b"/>' +
+      '<path d="M25 43c4 4 10 4 14 0" fill="none" stroke="#573e32" stroke-width="3" stroke-linecap="round"/>' +
+      '<circle cx="8" cy="29" r="5" fill="#f3d9b8"/><circle cx="56" cy="29" r="5" fill="#f3d9b8"/></svg>';
     button.addEventListener("click", function () { openPanel(); });
     document.body.appendChild(button);
     placeLauncher(button);
@@ -189,7 +195,7 @@
     '#swm-shell .bar h1{flex:1 1 auto;min-width:0}',
     '#swm-shell #swm-file-state{flex:0 1 auto;margin:0;max-width:240px;overflow:hidden;text-overflow:ellipsis;',
     'white-space:nowrap}',
-    '@media (max-width:560px){#swm-shell #swm-file-state{display:none}}',
+    '@media (max-width:680px){#swm-shell .mb-auth{flex-basis:100%}#swm-shell .bar{flex-wrap:wrap}}',
     '#swm-shell main{padding:18px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}',
     '#swm-shell h1{font-size:19px;margin:0;font-weight:600}',
     '#swm-shell h2{font-size:16px;margin:0;font-weight:600}',
@@ -269,16 +275,28 @@
     'gap:14px;margin-top:12px;align-items:start}',
     '#swm-shell .settings-title{display:block;font-size:13px;color:#93a4b3;margin-bottom:6px}',
     '#swm-shell .settings-grid .inline-check{display:flex;margin-bottom:5px}',
-    '#swm-shell .settings-grid .inline-check:last-child{margin-bottom:0}'
+    '#swm-shell .settings-grid .inline-check:last-child{margin-bottom:0}',
+    '#swm-shell .mb-tabs{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid #2c3d4d;padding-bottom:12px}',
+    '#swm-shell .mb-tabs button[aria-selected="true"]{background:#66c0f4;border-color:#66c0f4;color:#0b1620;font-weight:600}',
+    '#swm-shell .mb-command-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end;margin-top:12px}',
+    '#swm-shell .mb-command-form .wide{grid-column:1/-1}',
+    '#swm-shell textarea{background:#1f2c39;color:#e6edf3;border:1px solid #2c3d4d;border-radius:6px;padding:8px 10px;width:100%;min-height:70px;resize:vertical}',
+    '#swm-shell .mb-output{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;background:#101820;border:1px solid #2c3d4d;border-radius:6px;padding:10px;margin-top:12px}',
+    '#swm-shell .mb-auth{display:flex;align-items:center;gap:8px;flex:0 1 340px}',
+    '#swm-shell .mb-auth input{min-width:100px}',
+    '#swm-shell .mb-auth button{flex:none}',
+    '#swm-shell .mb-mode-options{display:flex;gap:12px;flex-wrap:wrap}',
+    '#swm-shell .mb-mode-options label{display:flex;align-items:center;gap:5px}',
+    '#swm-shell .mb-mode-options input{width:auto}'
   ].join("");
 
   var MARKUP = [
-    '<div id="swm-overlay" role="dialog" aria-modal="true" aria-label="Steam whitelist manager">',
+    '<div id="swm-overlay" role="dialog" aria-modal="true" aria-label="Monkey Business panel">',
     '<div id="swm-shell">',
 
     '<div class="bar">',
-    '<h1>Steam Whitelist Manager</h1>',
-    '<span id="swm-file-state" class="pill">item-whitelist.json not connected</span>',
+    '<h1>Monkey Business</h1>',
+    '<div class="mb-auth"><input id="mb-ipc-password" type="password" autocomplete="new-password" aria-label="ASF IPC password" placeholder="ASF IPC password (if required)"><button type="button" id="mb-load-bots">Load bots</button></div>',
     '<button type="button" id="swm-settings-btn" title="Settings" aria-label="Settings">Settings</button>',
     '<button type="button" id="swm-close" class="close-x" title="Close" aria-label="Close">',
     '<svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true">',
@@ -287,8 +305,97 @@
     '</svg>',
     '</button>',
     '</div>',
+    '<p id="mb-api-status" class="muted note" role="status"></p>',
 
     '<main>',
+
+    '<nav class="mb-tabs" role="tablist" aria-label="Monkey Business features">',
+    '<button type="button" role="tab" id="mb-tab-transfer" aria-selected="true" aria-controls="mb-panel-transfer">Transfer</button>',
+    '<button type="button" role="tab" id="mb-tab-maxed" aria-selected="false" aria-controls="mb-panel-maxed">Maxed transfer</button>',
+    '<button type="button" role="tab" id="mb-tab-watches" aria-selected="false" aria-controls="mb-panel-watches">Message watches</button>',
+    '<button type="button" role="tab" id="mb-tab-aliases" aria-selected="false" aria-controls="mb-panel-aliases">Aliases</button>',
+    '<button type="button" role="tab" id="mb-tab-whitelist" aria-selected="false" aria-controls="mb-panel-whitelist">Whitelist</button>',
+    '</nav>',
+
+    '<section class="card" role="tabpanel" id="mb-panel-transfer" aria-labelledby="mb-tab-transfer">',
+    '<h2>Transfer unique items</h2>',
+    '<p class="muted note">Choose two connected bots. Transfers create Steam trade offers; review the summary and confirm before sending.</p>',
+    '<form id="mb-transfer-form" class="mb-command-form">',
+    '<label>Source bot<select id="mb-transfer-source" required><option value="">Load bots first</option></select></label>',
+    '<label>Destination bot<select id="mb-transfer-target" required><option value="">Load bots first</option></select></label>',
+    '<label>Game ID (optional)<input id="mb-transfer-game" inputmode="numeric" pattern="[0-9]*" placeholder="e.g. 730"></label>',
+    '<div class="wide"><span class="settings-title">Item types</span><div class="mb-mode-options">',
+    '<label><input type="checkbox" name="mb-mode" value="cards" checked> Cards</label>',
+    '<label><input type="checkbox" name="mb-mode" value="bgs" checked> Backgrounds</label>',
+    '<label><input type="checkbox" name="mb-mode" value="ems" checked> Emoticons</label>',
+    '<label><input type="checkbox" name="mb-mode" value="boosters" checked> Boosters</label>',
+    '</div></div>',
+    '<label class="inline-check"><input id="mb-transfer-force" type="checkbox"> Force (skip ownership check)</label>',
+    '<button type="submit" class="primary">Review transfer</button>',
+    '</form>',
+    '<pre id="mb-transfer-output" class="mb-output hide" aria-live="polite"></pre>',
+    '</section>',
+
+    '<section class="card hide" role="tabpanel" id="mb-panel-maxed" aria-labelledby="mb-tab-maxed">',
+    '<h2>Transfer maxed-badge cards</h2>',
+    '<p class="muted note">Sends spare non-foil cards from level 5 badges. A single offer can contain at most 256 cards.</p>',
+    '<form id="mb-maxed-form" class="mb-command-form">',
+    '<label>Source bot<select id="mb-maxed-source" required><option value="">Load bots first</option></select></label>',
+    '<label>Destination bot<select id="mb-maxed-target" required><option value="">Load bots first</option></select></label>',
+    '<button type="submit" class="primary">Review maxed transfer</button>',
+    '</form>',
+    '<pre id="mb-maxed-output" class="mb-output hide" aria-live="polite"></pre>',
+    '</section>',
+
+    '<section class="card hide" role="tabpanel" id="mb-panel-watches" aria-labelledby="mb-tab-watches">',
+    '<h2>Message watches</h2>',
+    '<p class="muted note">Create keyword or recurring numeric watches, list active watches, and cancel by watch ID.</p>',
+    '<form id="mb-watch-form" class="mb-command-form">',
+    '<label>Sending bot<select id="mb-watch-bot" required><option value="">Load bots first</option></select></label>',
+    '<label>Recipient SteamID64<input id="mb-watch-recipient" inputmode="numeric" pattern="[0-9]{17}" required></label>',
+    '<label>Notify SteamID64<input id="mb-watch-notify" inputmode="numeric" pattern="[0-9]{17}" required></label>',
+    '<label>Watch type<select id="mb-watch-type"><option value="keyword">Keyword reply</option><option value="repeat">Recurring numeric</option></select></label>',
+    '<div id="mb-watch-keyword-fields" class="mb-command-form wide">',
+    '<label>Timeout (minutes)<input id="mb-watch-minutes" type="number" min="1" max="525600" value="60" required></label>',
+    '<label>Keywords (comma-separated)<input id="mb-watch-keywords" required></label>',
+    '</div>',
+    '<div id="mb-watch-repeat-fields" class="mb-command-form wide hide">',
+    '<label>Interval (minutes)<input id="mb-watch-interval" type="number" min="1" max="525600" value="60"></label>',
+    '<label>Reply timeout (minutes)<input id="mb-watch-timeout" type="number" min="1" value="10"></label>',
+    '<label>Regex pattern (must include named group (?&lt;count&gt;...))<input id="mb-watch-pattern" required></label>',
+    '<label>Comparison<select id="mb-watch-comparison"><option>gt</option><option>gte</option><option>eq</option><option>ne</option><option>lt</option><option>lte</option></select></label>',
+    '<label>Threshold<input id="mb-watch-threshold" type="number" step="any" required></label>',
+    '</div>',
+    '<label class="wide">Message<textarea id="mb-watch-message" required></textarea></label>',
+    '<button type="submit" class="primary">Create watch</button>',
+    '</form>',
+    '<div class="actions"><button type="button" id="mb-watch-list">Refresh watches</button><input id="mb-watch-cancel-id" type="text" placeholder="Watch ID"><button type="button" class="danger" id="mb-watch-cancel">Cancel watch</button></div>',
+    '<pre id="mb-watches-output" class="mb-output hide" aria-live="polite"></pre>',
+    '</section>',
+
+    '<section class="card hide" role="tabpanel" id="mb-panel-aliases" aria-labelledby="mb-tab-aliases">',
+    '<h2>Command aliases</h2>',
+    '<p class="muted note">Aliases can target plugin transfer/watch commands or supported ASF commands. Arguments are saved as space-separated tokens.</p>',
+    '<form id="mb-alias-form" class="mb-command-form">',
+    '<label>Alias name<input id="mb-alias-name" pattern="[A-Za-z0-9_]+" required></label>',
+    '<label>Target command<input id="mb-alias-command" placeholder="mkt" required></label>',
+    '<label class="wide">Default arguments<input id="mb-alias-args" placeholder="BOT_A BOT_B cards"></label>',
+    '<button type="submit" class="primary">Create alias</button>',
+    '</form>',
+    '<div class="actions"><button type="button" id="mb-alias-list">Refresh aliases</button><input id="mb-alias-remove-name" type="text" placeholder="Alias name"><button type="button" class="danger" id="mb-alias-remove">Remove alias</button></div>',
+    '<form id="mb-alias-run-form" class="mb-command-form">',
+    '<label>Alias to run<input id="mb-alias-run-name" required></label>',
+    '<label class="wide">Additional arguments<input id="mb-alias-run-args"></label>',
+    '<button type="submit" class="primary">Run alias</button>',
+    '</form>',
+    '<pre id="mb-aliases-output" class="mb-output hide" aria-live="polite"></pre>',
+    '</section>',
+
+    '<section class="hide" role="tabpanel" id="mb-panel-whitelist" aria-labelledby="mb-tab-whitelist">',
+    '<section class="card">',
+    '<h2>Whitelist manager</h2>',
+    '<span id="swm-file-state" class="pill">item-whitelist.json not connected</span>',
+    '</section>',
 
     '<section class="card hide" id="swm-settings">',
     '<div class="row">',
@@ -380,6 +487,8 @@
     '</div>',
     '<p id="swm-file-error" class="error hide"></p>',
     '<p id="swm-status" class="ok hide"></p>',
+    '</section>',
+
     '</section>',
 
     '</main>',
@@ -756,6 +865,114 @@
     var listedOnly = false;
     var steamid = "";
     var accountid = "";
+    var botNames = [];
+
+    function apiPath(endpoint) {
+      var path = location.pathname.replace(/\/+$/, "");
+      var prefix = path.slice(0, path.length - COMMANDS_PATH.length);
+      return prefix.replace(/\/+$/, "") + "/Api/" + endpoint;
+    }
+
+    function apiRequest(endpoint, method, body) {
+      var headers = { "Accept": "application/json" };
+      var password = document.getElementById("mb-ipc-password").value;
+      if (password) headers.Authentication = password;
+      if (body !== undefined) headers["Content-Type"] = "application/json";
+      return fetch(apiPath(endpoint), {
+        method: method,
+        credentials: "same-origin",
+        headers: headers,
+        body: body === undefined ? undefined : JSON.stringify(body)
+      }).then(function (response) {
+        return response.text().then(function (text) {
+          var data = null;
+          try { data = text ? JSON.parse(text) : null; } catch (error) { data = null; }
+          if (!response.ok) {
+            var message = data && (data.Message || data.message);
+            if (response.status === 401) {
+              throw new Error("ASF rejected the request. Enter the correct IPC password above, if one is configured.");
+            }
+            if (response.status === 403) throw new Error("ASF denied the request. Check the IPC password and ASF network access settings.");
+            throw new Error(message || ("ASF returned HTTP " + response.status + "."));
+          }
+          if (!data || data.Success === false || data.success === false) {
+            throw new Error((data && (data.Message || data.message)) || "ASF could not complete the request.");
+          }
+          return data.Result !== undefined ? data.Result : data.result;
+        });
+      }).catch(function (error) {
+        if (error instanceof TypeError) {
+          throw new Error("Could not reach the ASF IPC API. Check the ASF page connection and try again.");
+        }
+        throw error;
+      });
+    }
+
+    function setApiStatus(message, isError) {
+      var status = document.getElementById("mb-api-status");
+      status.textContent = message || "";
+      status.classList.toggle("error", Boolean(isError));
+      status.classList.toggle("muted", !isError);
+    }
+
+    function showCommandOutput(node, message, isError) {
+      node.textContent = message || "";
+      node.classList.remove("hide");
+      node.classList.toggle("error", Boolean(isError));
+      node.classList.toggle("ok", !isError);
+    }
+
+    function loadBots() {
+      setApiStatus("Loading ASF bots...", false);
+      return apiRequest("Bot/%40ALL", "GET").then(function (result) {
+        var bots = result && typeof result === "object" ? Object.keys(result).sort() : [];
+        if (!bots.length) throw new Error("ASF returned no bots.");
+        botNames = bots;
+        ["mb-transfer-source", "mb-transfer-target", "mb-maxed-source", "mb-maxed-target", "mb-watch-bot"].forEach(function (id) {
+          var select = document.getElementById(id);
+          var previous = select.value;
+          select.textContent = "";
+          var placeholder = document.createElement("option");
+          placeholder.value = "";
+          placeholder.textContent = "Choose a bot";
+          select.appendChild(placeholder);
+          bots.forEach(function (name) {
+            var option = document.createElement("option");
+            option.value = name;
+            option.textContent = name;
+            select.appendChild(option);
+          });
+          if (bots.indexOf(previous) >= 0) select.value = previous;
+        });
+        setApiStatus("Loaded " + bots.length + " ASF bot(s).");
+      }).catch(function (error) {
+        setApiStatus(error.message || "Failed to load ASF bots.", true);
+      });
+    }
+
+    function executePluginCommand(requestingBot, command, output, button) {
+      if (!requestingBot) {
+        showCommandOutput(output, "Load bots and choose a bot first.", true);
+        return Promise.resolve();
+      }
+      if (/[\r\n]/.test(command)) {
+        showCommandOutput(output, "Commands cannot contain line breaks.", true);
+        return Promise.resolve();
+      }
+      if (button) button.disabled = true;
+      showCommandOutput(output, "Sending command to ASF...", false);
+      return apiRequest("Command", "POST", { Command: requestingBot + " " + command }).then(function (result) {
+        showCommandOutput(output, typeof result === "string" ? result : JSON.stringify(result, null, 2), false);
+      }).catch(function (error) {
+        showCommandOutput(output, error.message || "ASF command failed.", true);
+      }).then(function () {
+        if (button) button.disabled = false;
+      });
+    }
+
+    function selectedBot(selectId) {
+      return document.getElementById(selectId).value;
+    }
 
     function itemLabel(count) {
       return count === 1 ? "1 item" : count + " items";
@@ -1694,7 +1911,158 @@
 
     /* ---------- wiring ---------- */
 
-    el.settingsBtn.addEventListener("click", function () { toggleSettings(); });
+    document.getElementById("mb-load-bots").addEventListener("click", loadBots);
+
+    document.querySelectorAll(".mb-tabs [role='tab']").forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        document.querySelectorAll(".mb-tabs [role='tab']").forEach(function (other) {
+          var selected = other === tab;
+          other.setAttribute("aria-selected", selected ? "true" : "false");
+          var panel = document.getElementById(other.getAttribute("aria-controls"));
+          if (panel) panel.classList.toggle("hide", !selected);
+        });
+      });
+    });
+
+    document.getElementById("mb-transfer-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      var source = selectedBot("mb-transfer-source");
+      var target = selectedBot("mb-transfer-target");
+      var gameID = document.getElementById("mb-transfer-game").value.trim();
+      var modes = Array.prototype.slice.call(document.querySelectorAll("input[name='mb-mode']:checked")).map(function (box) {
+        return box.value;
+      });
+      var force = document.getElementById("mb-transfer-force").checked;
+      var output = document.getElementById("mb-transfer-output");
+      if (!source || !target) return showCommandOutput(output, "Select both source and destination bots.", true);
+      if (source === target) return showCommandOutput(output, "Source and destination bots must be different.", true);
+      if (gameID && !/^\d+$/.test(gameID)) return showCommandOutput(output, "Game ID must contain digits only.", true);
+      if (!modes.length) return showCommandOutput(output, "Select at least one item type.", true);
+      var command = "mkt " + source + " " + target;
+      if (gameID) command += " " + gameID;
+      command += " " + modes.join(",");
+      if (force) command += " --force";
+      var summary = "Create a trade transfer from " + source + " to " + target +
+        "?\n\nTypes: " + modes.join(", ") + (gameID ? "\nGame ID: " + gameID : "") +
+        (force ? "\nForce mode: destination ownership checks are skipped." : "") +
+        "\n\nASF may send one or more Steam trade offers.";
+      if (!window.confirm(summary)) return;
+      executePluginCommand(source, command, output, event.submitter);
+    });
+
+    document.getElementById("mb-maxed-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      var source = selectedBot("mb-maxed-source");
+      var target = selectedBot("mb-maxed-target");
+      var output = document.getElementById("mb-maxed-output");
+      if (!source || !target) return showCommandOutput(output, "Select both source and destination bots.", true);
+      if (source === target) return showCommandOutput(output, "Source and destination bots must be different.", true);
+      if (!window.confirm("Send non-foil cards from level 5 badges from " + source + " to " + target + "?\n\nThis creates a Steam trade offer.")) return;
+      executePluginCommand(source, "maxedtransfer " + source + " " + target, output, event.submitter);
+    });
+
+    var watchType = document.getElementById("mb-watch-type");
+    var keywordFields = document.getElementById("mb-watch-keyword-fields");
+    var repeatFields = document.getElementById("mb-watch-repeat-fields");
+    function setWatchType() {
+      var recurring = watchType.value === "repeat";
+      keywordFields.classList.toggle("hide", recurring);
+      repeatFields.classList.toggle("hide", !recurring);
+      document.getElementById("mb-watch-minutes").required = !recurring;
+      document.getElementById("mb-watch-keywords").required = !recurring;
+      document.getElementById("mb-watch-interval").required = recurring;
+      document.getElementById("mb-watch-timeout").required = recurring;
+      document.getElementById("mb-watch-pattern").required = recurring;
+      document.getElementById("mb-watch-threshold").required = recurring;
+    }
+    watchType.addEventListener("change", setWatchType);
+    setWatchType();
+
+    document.getElementById("mb-watch-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      var bot = selectedBot("mb-watch-bot");
+      var recipient = document.getElementById("mb-watch-recipient").value.trim();
+      var notify = document.getElementById("mb-watch-notify").value.trim();
+      var message = document.getElementById("mb-watch-message").value.trim();
+      var output = document.getElementById("mb-watches-output");
+      if (!bot) return showCommandOutput(output, "Load bots and choose a sending bot.", true);
+      if (!/^\d{17}$/.test(recipient) || !/^\d{17}$/.test(notify)) {
+        return showCommandOutput(output, "Recipient and notification IDs must be 17-digit SteamID64 values.", true);
+      }
+      if (!message) return showCommandOutput(output, "Enter a message to send.", true);
+      var command;
+      if (watchType.value === "repeat") {
+        var pattern = document.getElementById("mb-watch-pattern").value.trim();
+        var interval = document.getElementById("mb-watch-interval").value;
+        var timeout = document.getElementById("mb-watch-timeout").value;
+        var comparison = document.getElementById("mb-watch-comparison").value;
+        var threshold = document.getElementById("mb-watch-threshold").value;
+        if (/\s/.test(pattern) || !pattern || !/^\d+$/.test(interval) || !/^\d+$/.test(timeout) || !threshold) {
+          return showCommandOutput(output, "Use a no-space regex pattern, valid minute values, and a numeric threshold.", true);
+        }
+        if (Number(timeout) > Number(interval)) return showCommandOutput(output, "Reply timeout cannot exceed the interval.", true);
+        command = "monkeywatchrepeat " + bot + " " + recipient + " " + notify + " " + interval + " " +
+          timeout + " " + pattern + " " + comparison + " " + threshold + " " + message;
+        if (!window.confirm("Create a recurring message watch for " + recipient + " using bot " + bot + "?\n\nThe message will be sent immediately and then at the chosen interval.")) return;
+      } else {
+        var minutes = document.getElementById("mb-watch-minutes").value;
+        var keywords = document.getElementById("mb-watch-keywords").value.trim();
+        if (!/^\d+$/.test(minutes) || Number(minutes) < 1 || Number(minutes) > 525600 || !keywords || /\s/.test(keywords) ||
+            keywords.split(",").some(function (word) { return !word.trim(); })) {
+          return showCommandOutput(output, "Enter a timeout from 1 to 525600 minutes and comma-separated keywords without spaces.", true);
+        }
+        command = "monkeywatch " + bot + " " + recipient + " " + notify + " " + minutes + " " + keywords + " " + message;
+        if (!window.confirm("Send this message to " + recipient + " using bot " + bot + " and watch replies for " + minutes + " minute(s)?")) return;
+      }
+      executePluginCommand(bot, command, output, event.submitter);
+    });
+
+    document.getElementById("mb-watch-list").addEventListener("click", function (event) {
+      executePluginCommand(botNames[0], "monkeywatchlist", document.getElementById("mb-watches-output"), event.currentTarget);
+    });
+    document.getElementById("mb-watch-cancel").addEventListener("click", function (event) {
+      var id = document.getElementById("mb-watch-cancel-id").value.trim();
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+        return showCommandOutput(document.getElementById("mb-watches-output"), "Enter a valid watch ID.", true);
+      }
+      if (!window.confirm("Cancel message watch " + id + "?")) return;
+      executePluginCommand(botNames[0], "monkeywatchcancel " + id, document.getElementById("mb-watches-output"), event.currentTarget);
+    });
+
+    document.getElementById("mb-alias-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      var name = document.getElementById("mb-alias-name").value.trim();
+      var commandName = document.getElementById("mb-alias-command").value.trim();
+      var args = document.getElementById("mb-alias-args").value.trim();
+      var output = document.getElementById("mb-aliases-output");
+      if (!/^[A-Za-z0-9_]+$/.test(name) || !/^[A-Za-z0-9_&%^@]+$/.test(commandName)) {
+        return showCommandOutput(output, "Use a valid alias name and one command name without spaces.", true);
+      }
+      executePluginCommand(botNames[0], "mktaliasadd " + name + " " + commandName + (args ? " " + args : ""), output, event.submitter);
+    });
+    document.getElementById("mb-alias-list").addEventListener("click", function (event) {
+      executePluginCommand(botNames[0], "mktaliaslist", document.getElementById("mb-aliases-output"), event.currentTarget);
+    });
+    document.getElementById("mb-alias-remove").addEventListener("click", function (event) {
+      var name = document.getElementById("mb-alias-remove-name").value.trim();
+      if (!name) return showCommandOutput(document.getElementById("mb-aliases-output"), "Enter an alias name.", true);
+      if (!window.confirm("Remove alias '" + name + "'?")) return;
+      executePluginCommand(botNames[0], "mktaliasremove " + name, document.getElementById("mb-aliases-output"), event.currentTarget);
+    });
+    document.getElementById("mb-alias-run-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      var name = document.getElementById("mb-alias-run-name").value.trim();
+      var args = document.getElementById("mb-alias-run-args").value.trim();
+      if (!/^[A-Za-z0-9_]+$/.test(name)) {
+        return showCommandOutput(document.getElementById("mb-aliases-output"), "Enter a valid alias name.", true);
+      }
+      executePluginCommand(botNames[0], name + (args ? " " + args : ""), document.getElementById("mb-aliases-output"), event.submitter);
+    });
+
+    el.settingsBtn.addEventListener("click", function () {
+      document.getElementById("mb-tab-whitelist").click();
+      toggleSettings();
+    });
     el.settingsDone.addEventListener("click", function () { toggleSettings(false); });
 
     [el.setCards, el.setBackgrounds, el.setEmoticons].forEach(function (box) {
