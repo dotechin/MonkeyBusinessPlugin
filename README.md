@@ -21,6 +21,12 @@ MonkeyTransferPlugin is an ArchiSteamFarm plugin that transfers eligible Steam C
 - `maxedtransfer` moves spare non-foil trading cards from maxed (level 5) badges to another bot
 - Logs inventory and transfer failures through ASF logging
 
+## Monkey Business panel (planned)
+
+A unified browser panel is planned for the ASF IPC Commands page, building on the existing whitelist manager userscript. A monkey-head button will open the panel, bringing transfers, maxed transfers, whitelist management, aliases, and message watches together in one interface.
+
+The panel is intended as an additional way to use the plugin, not a replacement for the classic ASF command workflow documented below. Existing commands will remain available.
+
 ## Commands
 
 All plugin commands require **Master** access.
