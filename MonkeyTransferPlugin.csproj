@@ -10,7 +10,7 @@
     <AssemblyVersion>3.3.0.0</AssemblyVersion>
     <FileVersion>3.3.0.0</FileVersion>
     <Authors>dotechin</Authors>
-    <Description>ASF plugin for transferring only unique Steam Community items between bots.</Description>
+    <Description>Monkey Business ASF plugin for managing Steam Community item transfers between bots.</Description>
     <PackageId>MonkeyTransferPlugin</PackageId>
     <RepositoryUrl>https://github.com/dotechin/MonkeyTransferPlugin</RepositoryUrl>
     <AsfVersion>7.0.0.11</AsfVersion>

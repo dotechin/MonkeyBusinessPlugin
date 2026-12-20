@@ -9,8 +9,8 @@ The `unique` command is now `mkt`. Alias-management commands use the `mktalias` 
 The plugin no longer provides `mktwladd`, `mktwlist`, `mktwlremove`, or `mktwlclear`. Its transfer-time whitelist filtering is unchanged. Existing `item-whitelist.json` files remain supported and should stay next to `MonkeyTransferPlugin.dll`.
 
 1. Back up `item-whitelist.json` before upgrading.
-2. Install the [Steam Whitelist Manager userscript](https://raw.githubusercontent.com/dotechin/MonkeyTransferPlugin/main/userscripts/steam-whitelist.user.js) in Tampermonkey or another compatible userscript manager.
-3. Open the ASF IPC `/commands` page and select **Whitelist** to load and manage inventory entries.
+2. Install the [Monkey Business userscript](https://raw.githubusercontent.com/dotechin/MonkeyTransferPlugin/main/userscripts/steam-whitelist.user.js) in Tampermonkey or another compatible userscript manager.
+3. Open the ASF IPC `/commands` page, open the panel with its monkey-head button, and select **Whitelist** to load and manage inventory entries.
 4. In a Chromium-based browser with File System Access API support, connect directly to the existing `item-whitelist.json`. In other browsers, use **Load** to import the existing file and **Download** or **Copy** to export the updated JSON over the existing file.
 5. Confirm the file remains in the plugin directory. The plugin reads it during transfers; it does not need ASF whitelist management commands enabled.
 

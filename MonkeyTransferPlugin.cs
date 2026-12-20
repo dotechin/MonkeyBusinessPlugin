@@ -13,13 +13,13 @@ namespace MonkeyTransferPlugin;
 [Export(typeof(IPlugin))]
 public sealed class MonkeyTransferPlugin : IPlugin, IBotCommand, IBotSteamClient {
 	[JsonInclude]
-	public string Name => nameof(MonkeyTransferPlugin);
+	public string Name => "Monkey Business";
 
 	[JsonInclude]
 	public Version Version => typeof(MonkeyTransferPlugin).Assembly.GetName().Version ?? new Version(0, 0, 0, 9);
 
 	public Task OnLoaded(CancellationToken cancellationToken = default) {
-		ASF.ArchiLogger.LogGenericInfo($"{nameof(MonkeyTransferPlugin)} v{Version} loaded.");
+		ASF.ArchiLogger.LogGenericInfo($"{Name} v{Version} loaded.");
 		TransferService.Instance.StartWatchScheduler();
 
 		return Task.CompletedTask;
