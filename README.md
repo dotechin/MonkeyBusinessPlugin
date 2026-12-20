@@ -46,7 +46,7 @@ Whitelist entries are still enforced during transfers, but are now managed with 
 | Component | Version | Version metadata |
 |---|---:|---|
 | MonkeyTransferPlugin | `3.3.0` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
-| Steam Whitelist Manager userscript | `2.4.8` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
+| Steam Whitelist Manager userscript | `2.4.9` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
 
 ## Documentation
 

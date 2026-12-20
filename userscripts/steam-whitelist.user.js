@@ -1,12 +1,14 @@
 // ==UserScript==
 // @name         Steam Whitelist Manager
 // @namespace    steam-whitelist-manager
-// @version      2.4.8
+// @version      2.4.9
 // @description  Build a JSON whitelist from your own Steam cards, backgrounds and emoticons. Adds a Whitelist button on the ASF IPC Commands page and opens the tool inside that page. It reads the inventory from your Steam inventory link.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
 // @match        https://localhost:1242/*
 // @match        https://127.0.0.1:1242/*
+// @match        http://100.100.184.61:1242/*
+// @match        https://100.100.184.61:1242/*
 // @icon         https://steamcommunity.com/favicon.ico
 // @icon64       https://steamcommunity.com/favicon.ico
 // @run-at       document-idle

@@ -5,6 +5,7 @@ All notable changes to MonkeyTransferPlugin will be documented here.
 ## Unreleased
 
 ### Added
+- Added the IPC server's Tailscale address to the Steam Whitelist Manager userscript matches.
 - Added Master-only Steam message watches with keyword matching, persistent timeouts, cancellation, console logging and Steam notifications.
 - Added an optional Steam game ID filter to `mkt` and the `-f` shortcut for `--force`.
 - Added `userscripts/steam-whitelist.user.js`, a browser inventory manager for ASF's `item-whitelist.json`.
