@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.5.1
+// @version      2.5.2
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -332,14 +332,14 @@
     '<main>',
 
     '<nav class="mb-tabs" role="tablist" aria-label="Monkey Business features">',
-    '<button type="button" role="tab" id="mb-tab-transfer" aria-selected="true" aria-controls="mb-panel-transfer">Transfer</button>',
+    '<button type="button" role="tab" id="mb-tab-whitelist" aria-selected="true" aria-controls="mb-panel-whitelist">Whitelist</button>',
+    '<button type="button" role="tab" id="mb-tab-transfer" aria-selected="false" aria-controls="mb-panel-transfer">Transfer</button>',
     '<button type="button" role="tab" id="mb-tab-maxed" aria-selected="false" aria-controls="mb-panel-maxed">Maxed transfer</button>',
     '<button type="button" role="tab" id="mb-tab-watches" aria-selected="false" aria-controls="mb-panel-watches">Message watches</button>',
     '<button type="button" role="tab" id="mb-tab-aliases" aria-selected="false" aria-controls="mb-panel-aliases">Aliases</button>',
-    '<button type="button" role="tab" id="mb-tab-whitelist" aria-selected="false" aria-controls="mb-panel-whitelist">Whitelist</button>',
     '</nav>',
 
-    '<section class="card" role="tabpanel" id="mb-panel-transfer" aria-labelledby="mb-tab-transfer">',
+    '<section class="card hide" role="tabpanel" id="mb-panel-transfer" aria-labelledby="mb-tab-transfer">',
     '<h2>Transfer unique items</h2>',
     '<p class="muted note">Choose two connected bots. Transfers create Steam trade offers; review the summary and confirm before sending.</p>',
     '<form id="mb-transfer-form" class="mb-command-form">',
@@ -416,7 +416,7 @@
     '<pre id="mb-aliases-output" class="mb-output hide" aria-live="polite"></pre>',
     '</section>',
 
-    '<section class="hide" role="tabpanel" id="mb-panel-whitelist" aria-labelledby="mb-tab-whitelist">',
+    '<section role="tabpanel" id="mb-panel-whitelist" aria-labelledby="mb-tab-whitelist">',
     '<section class="card">',
     '<h2>Whitelist manager</h2>',
     '<span id="swm-file-state" class="pill">item-whitelist.json not connected</span>',
@@ -897,6 +897,22 @@
     var botNames = [];
     var watchNotifications = [];
     var notificationPollInProgress = false;
+    var ipcAuthenticationRejected = false;
+    var ipcPasswordInput = document.getElementById("mb-ipc-password");
+
+    try {
+      var urlPassword = new URLSearchParams(location.search).get("password");
+      if (urlPassword) ipcPasswordInput.value = urlPassword;
+    } catch (error) {
+      /* Older browsers can still use the password field directly. */
+    }
+
+    ipcPasswordInput.addEventListener("input", function () {
+      ipcAuthenticationRejected = false;
+    });
+    ipcPasswordInput.addEventListener("change", function () {
+      ipcAuthenticationRejected = false;
+    });
     var seenNotificationIds = [];
     var notificationStorageKey = "mb-notification-seen-v1";
 
@@ -915,7 +931,10 @@
 
     function apiRequest(endpoint, method, body) {
       var headers = { "Accept": "application/json" };
-      var password = document.getElementById("mb-ipc-password").value;
+      var password = ipcPasswordInput.value;
+      if (ipcAuthenticationRejected) {
+        return Promise.reject(new Error("ASF rejected the last IPC password. Update the password above before retrying."));
+      }
       if (password) headers.Authentication = password;
       if (body !== undefined) headers["Content-Type"] = "application/json";
       return fetch(apiPath(endpoint), {
@@ -930,7 +949,8 @@
           if (!response.ok) {
             var message = data && (data.Message || data.message);
             if (response.status === 401) {
-              throw new Error("ASF rejected the request. Enter the correct IPC password above, if one is configured.");
+              ipcAuthenticationRejected = true;
+              throw new Error("ASF rejected the request. The panel uses the password from the current ASF page URL or the password entered above. Check it before retrying; repeated failures can temporarily block this IP.");
             }
             if (response.status === 403) throw new Error("ASF denied the request. Check the IPC password and ASF network access settings.");
             throw new Error(message || ("ASF returned HTTP " + response.status + "."));
@@ -1072,12 +1092,29 @@
       if (!isCommandsPage() || !botNames.length || notificationPollInProgress) return Promise.resolve();
       notificationPollInProgress = true;
       return callPluginCommand(botNames[0], "monkeywatchnotifications").then(function (result) {
-        var match = /MBNOTIFICATIONS:([A-Za-z0-9+/=]+)/.exec(result);
-        if (!match) throw new Error("ASF returned an invalid message-watch notification response.");
+        var match = /MBNOTIFICATIONS:\s*([A-Za-z0-9+/=]+)/i.exec(result);
+        if (!match) {
+          var responseText = String(result || "").replace(/\s+/g, " ").trim();
+          var detail = responseText ? responseText.slice(0, 240) : "(empty response)";
+          var hint = /unknown command|not recognized|unsupported command/i.test(responseText)
+            ? " Update MonkeyTransferPlugin to a version that supports panel notifications."
+            : "";
+          throw new Error("Could not read the message-watch notification response from ASF: " + detail + "." + hint);
+        }
         var binary = window.atob(match[1]);
         var bytes = new Uint8Array(binary.length);
         for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-        var events = JSON.parse(new TextDecoder().decode(bytes));
+        var decoded = typeof TextDecoder === "function"
+          ? new TextDecoder().decode(bytes)
+          : decodeURIComponent(Array.prototype.map.call(bytes, function (byte) {
+            return "%" + byte.toString(16).padStart(2, "0");
+          }).join(""));
+        var events;
+        try {
+          events = JSON.parse(decoded);
+        } catch (error) {
+          throw new Error("ASF returned malformed panel notifications. Check that the plugin is up to date.");
+        }
         if (!Array.isArray(events)) throw new Error("ASF returned an invalid message-watch notification list.");
         watchNotifications = events.filter(function (item) {
           return item && typeof item.Id === "string" && item.Id && typeof item.Message === "string";
