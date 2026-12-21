@@ -25,7 +25,7 @@ Monkey Business is an ArchiSteamFarm plugin (package: `MonkeyTransferPlugin`) th
 
 Install the [Monkey Business userscript](https://raw.githubusercontent.com/dotechin/MonkeyTransferPlugin/main/userscripts/steam-whitelist.user.js) with Tampermonkey or another compatible userscript manager. On the ASF IPC `/commands` page, the monkey-head button opens a panel for unique-item transfers, maxed-badge transfers, message watches, command aliases, and whitelist management.
 
-Use **Load bots** to populate the selectors and load the saved alias and active-watch lists from the plugin. The whitelist remains connected to `item-whitelist.json` using the browser's file picker. If ASF IPC has a password configured, the panel uses it from the current `?password=` URL when present; otherwise, enter it in the panel. The userscript does not save the password. Transfer actions show a confirmation before creating trade offers.
+Use **Load bots** to populate the selectors and load the saved alias and active-watch lists from the plugin. The plugin loads `item-whitelist.json` from its ASF plugin folder when the panel opens and saves whitelist changes to that file by itself. Download and Load remain available as backup. If ASF IPC has a password configured, the panel uses it from the current `?password=` URL when present; otherwise, enter it in the panel. The password field is masked and ignores browser password managers. The panel keeps the password only in the current browser tab, so a page reload still works; the password is not written to disk. Transfer actions show a confirmation before creating trade offers.
 
 Panel notifications require the installed plugin DLL to include the `monkeywatchnotifications` command. After updating the plugin, restart ASF; updating the userscript alone cannot add plugin commands. If ASF rejects the IPC password, use the original password rather than a stored hash and avoid repeated attempts.
 
@@ -47,6 +47,8 @@ All plugin commands require **Master** access.
 | Message watches | `monkeywatchlist` | List active watches. |
 | Message watches | `monkeywatchcancel <watch-id>` | Cancel a watch. |
 | Message watches | `monkeywatchnotifications` | List recent panel notifications. |
+| Whitelist | `mktwhitelist` | Return the saved whitelist for the Monkey Business panel. |
+| Whitelist | `mktwhitelistsave <base64-json>` | Replace the saved whitelist. Used by the Monkey Business panel. |
 
 Use `<command> --help` (or `-h`) for command-specific usage and a compact overview. Help flags are recognized only immediately after the command. See the documentation below for behavior, examples, and constraints.
 
@@ -56,8 +58,8 @@ Whitelist entries are still enforced during transfers, but are managed with the 
 
 | Component | Version | Version metadata |
 |---|---:|---|
-| Monkey Business plugin | `3.4.1` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
-| Monkey Business userscript | `2.5.3` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
+| Monkey Business plugin | `3.4.3` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
+| Monkey Business userscript | `2.5.6` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
 
 ## Documentation
 

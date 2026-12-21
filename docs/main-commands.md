@@ -25,7 +25,7 @@ Behavior:
 - No mode list means `all` (cards, backgrounds, emoticons, and booster packs)
 - A game ID (for example, `730` for Counter-Strike 2) filters items to that game; it can appear before or after the mode list
 - `bgs` filters profile backgrounds, `ems` filters emoticons, and `boosters`/`bps` filters booster packs
-- Trade offers are sent immediately; approve them in Steam Guard when ASF reports mobile approval is required
+- Trade offers are sent immediately; if `<bot1>` has a mobile authenticator, mobile trade approvals are confirmed automatically. Otherwise, approve them in Steam Guard when ASF reports mobile approval is required.
 - `--force` or `-f` transfers all eligible source items (still honoring game ID, mode filters, and whitelist), without checking whether the destination already owns matching items
 - Booster packs are transferred without destination ownership checks, including when selected with `all` or another mode; booster packs are not filtered by the whitelist
 

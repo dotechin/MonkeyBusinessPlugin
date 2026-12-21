@@ -2,21 +2,80 @@
 
 All notable changes to MonkeyTransferPlugin will be documented here.
 
-## Unreleased
+## [3.4.3] — 2026-12-21
 
 ### Added
-- Added the Monkey Business IPC panel for transfers, maxed transfers, aliases, and message watches, with the whitelist manager retained as a tab.
-- Added panel-based message-watch notifications stored in `message-watches.json`, while preserving SteamID notifications for classic command use.
-- Added the IPC server's Tailscale address to the Steam Whitelist Manager userscript matches.
-- Added Master-only Steam message watches with keyword matching, persistent timeouts, cancellation, console logging and Steam notifications.
-- Added an optional Steam game ID filter to `mkt` and the `-f` shortcut for `--force`.
-- Added `userscripts/steam-whitelist.user.js`, a browser inventory manager for ASF's `item-whitelist.json`.
+- Added `mktwhitelist` and `mktwhitelistsave`. The Monkey Business panel now loads `item-whitelist.json` from the ASF plugin folder when it opens and saves whitelist changes to that file by itself. Download and Load remain as backup.
+
+### Fixed
+- Panel: the IPC password field no longer opens browser password manager menus over each other. The panel keeps the password only in the current browser tab, so reloading the page does not fail with a password error.
+- Panel: settings checkboxes stay in sync when **Whitelist first** and **Whitelist last** exclude each other, the account name and picture clear when they are missing, a malformed inventory link shows an error instead of stopping, loading a whitelist file clears pending ticks, and recently seen notifications are not marked again before the first notification load.
+- Panel: whitelist entries with large class IDs are saved with all digits, and notification SteamIDs no longer lose digits in the browser.
+- Panel: unsupported panel-notification commands are detected once, with a message that the plugin DLL must be updated and ASF restarted. Whitelist grouping is kept while sorting. The panel opens on **Whitelist**, and notification polling no longer redirects the launcher.
 
 ### Changed
-- Renamed the whitelist sorting option to **Whitelist first**, added **Whitelist last**, and rebranded the plugin UI and launcher as Monkey Business.
-- Removed the ASF whitelist management commands. Whitelist exclusions remain active; manage `item-whitelist.json` with the browser userscript instead.
+- `mkt` now confirms mobile trade approvals automatically when the source bot has a mobile authenticator, as `maxedtransfer` does. Without a mobile authenticator, the trade offers that need approval are listed in the reply.
+
+## [3.4.2] — 2026-12-21
+
+### Fixed
+- The Monkey Business panel now reads the ASF IPC password from the current `?password=` page link when it is present, and it stops sending new requests after ASF rejects the password.
+- Notification responses show clearer error details. Notification markers are now recognized when ASF adds its bot-response prefix.
+
+### Changed
+- The **Whitelist** tab is now first in the panel tab row and opens by default.
+
+## [3.4.1] — 2026-12-21
+
+### Added
+- Added panel-targeted message-watch notifications with an unread badge on the Monkey Business button, stored in `message-watches.json`; classic SteamID notifications remain.
+- The panel now loads aliases and watches through plugin commands and shows maxed-transfer surplus clearly.
+
+### Changed
+- Renamed the wishlist sorting option to **Whitelist first**, added **Whitelist last**, and used a compact two-column settings layout.
+- The launcher now uses the supplied monkey icon as an icon-only button. Updated related documentation.
+
+## [3.4.0] — 2026-12-20
+
+### Added
+- Added the Monkey Business IPC panel for transfers, maxed transfers, aliases, and message watches, with the whitelist manager retained as a tab. Rebranded the plugin UI, whitelist userscript, and launcher as Monkey Business.
+- Added `userscripts/steam-whitelist.user.js`, a browser inventory manager for ASF's `item-whitelist.json`.
+- Added a persistent **Wishlist first** sorting option to the userscript settings.
+- Added the IPC server's Tailscale address to the userscript matches.
+
+### Changed
+- Removed the ASF whitelist management commands (`mktwladd`, `mktwlist`, `mktwlremove`, `mktwlclear`). Whitelist exclusions remain active; the plugin reads `item-whitelist.json` only, and aliases targeting removed commands are ignored.
+- Documented migration to the browser userscript and added component versions to the README.
+
+## [3.3.0] — 2026-12-12
+
+### Added
+- Added an optional Steam game ID filter to `mkt` and the `-f` shortcut for `--force`.
+- Added command-specific chat help with `<command> --help` or `-h`.
+
+### Changed
+- Split the README into reference documents under `docs/` and documented plugin commands in the README.
+
+## [3.2.1] — 2026-12-07
+
+### Fixed
+- Watch messages now send without ASF's `/me` message prefix.
+
+### Changed
+- Whitelist loading accepts documented camelCase and legacy PascalCase JSON, validates entries, and saves changes atomically.
+- Help flags are recognized only immediately after the command, and the ASF alias command list is pinned to the ASF reference version.
+- Added regression tests for whitelist compatibility and corruption recovery, atomic-write failure, help parsing, and the pinned command set.
+
+## [3.2.0] — 2026-12-04
+
+### Added
+- Added Master-only Steam message watches with keyword matching, persistent timeouts, cancellation, console logging, and Steam notifications.
+- Added recurring numeric watches.
+
+### Changed
 - Renamed the repository and plugin identity from UniqueItemTransferPlugin to MonkeyTransferPlugin. Replace the old DLL when upgrading; existing whitelist and alias files remain compatible.
-- Replaced `unique` with `mkt` and the `uniq` command prefix with `mkt`. Existing saved transfer aliases are translated on load; aliases targeting removed whitelist commands are ignored.
+- Replaced `unique` with `mkt` and the `uniq` command prefix with `mkt`. Existing saved aliases are translated on load; aliases targeting removed whitelist commands are ignored.
+- Improved command help headings.
 
 ## [3.1.0] — 2026-12-03
 

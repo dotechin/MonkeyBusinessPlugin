@@ -19,3 +19,5 @@ jobs:
         run: dotnet restore MonkeyTransferPlugin.csproj
       - name: Build
         run: dotnet build MonkeyTransferPlugin.csproj -c Release --no-restore
+      - name: Test
+        run: dotnet run --project Tests/CommandAliases.Tests.csproj -c Release

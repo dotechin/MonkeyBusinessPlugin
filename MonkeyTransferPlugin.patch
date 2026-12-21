@@ -1,0 +1,697 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 7030f50..181c2fb 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -19,3 +19,5 @@ jobs:
+         run: dotnet restore MonkeyTransferPlugin.csproj
+       - name: Build
+         run: dotnet build MonkeyTransferPlugin.csproj -c Release --no-restore
++      - name: Test
++        run: dotnet run --project Tests/CommandAliases.Tests.csproj -c Release
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 5ccbd88..16e3f83 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -2,21 +2,80 @@
+ 
+ All notable changes to MonkeyTransferPlugin will be documented here.
+ 
+-## Unreleased
++## [3.4.3] — 2026-12-21
+ 
+ ### Added
+-- Added the Monkey Business IPC panel for transfers, maxed transfers, aliases, and message watches, with the whitelist manager retained as a tab.
+-- Added panel-based message-watch notifications stored in `message-watches.json`, while preserving SteamID notifications for classic command use.
+-- Added the IPC server's Tailscale address to the Steam Whitelist Manager userscript matches.
+-- Added Master-only Steam message watches with keyword matching, persistent timeouts, cancellation, console logging and Steam notifications.
+-- Added an optional Steam game ID filter to `mkt` and the `-f` shortcut for `--force`.
++- Added `mktwhitelist` and `mktwhitelistsave`. The Monkey Business panel now loads `item-whitelist.json` from the ASF plugin folder when it opens and saves whitelist changes to that file by itself. Download and Load remain as backup.
++
++### Fixed
++- Panel: the IPC password field no longer opens browser password manager menus over each other. The panel keeps the password only in the current browser tab, so reloading the page does not fail with a password error.
++- Panel: settings checkboxes stay in sync when **Whitelist first** and **Whitelist last** exclude each other, the account name and picture clear when they are missing, a malformed inventory link shows an error instead of stopping, loading a whitelist file clears pending ticks, and recently seen notifications are not marked again before the first notification load.
++- Panel: whitelist entries with large class IDs are saved with all digits, and notification SteamIDs no longer lose digits in the browser.
++- Panel: unsupported panel-notification commands are detected once, with a message that the plugin DLL must be updated and ASF restarted. Whitelist grouping is kept while sorting. The panel opens on **Whitelist**, and notification polling no longer redirects the launcher.
++
++### Changed
++- `mkt` now confirms mobile trade approvals automatically when the source bot has a mobile authenticator, as `maxedtransfer` does. Without a mobile authenticator, the trade offers that need approval are listed in the reply.
++
++## [3.4.2] — 2026-12-21
++
++### Fixed
++- The Monkey Business panel now reads the ASF IPC password from the current `?password=` page link when it is present, and it stops sending new requests after ASF rejects the password.
++- Notification responses show clearer error details. Notification markers are now recognized when ASF adds its bot-response prefix.
++
++### Changed
++- The **Whitelist** tab is now first in the panel tab row and opens by default.
++
++## [3.4.1] — 2026-12-21
++
++### Added
++- Added panel-targeted message-watch notifications with an unread badge on the Monkey Business button, stored in `message-watches.json`; classic SteamID notifications remain.
++- The panel now loads aliases and watches through plugin commands and shows maxed-transfer surplus clearly.
++
++### Changed
++- Renamed the wishlist sorting option to **Whitelist first**, added **Whitelist last**, and used a compact two-column settings layout.
++- The launcher now uses the supplied monkey icon as an icon-only button. Updated related documentation.
++
++## [3.4.0] — 2026-12-20
++
++### Added
++- Added the Monkey Business IPC panel for transfers, maxed transfers, aliases, and message watches, with the whitelist manager retained as a tab. Rebranded the plugin UI, whitelist userscript, and launcher as Monkey Business.
+ - Added `userscripts/steam-whitelist.user.js`, a browser inventory manager for ASF's `item-whitelist.json`.
++- Added a persistent **Wishlist first** sorting option to the userscript settings.
++- Added the IPC server's Tailscale address to the userscript matches.
++
++### Changed
++- Removed the ASF whitelist management commands (`mktwladd`, `mktwlist`, `mktwlremove`, `mktwlclear`). Whitelist exclusions remain active; the plugin reads `item-whitelist.json` only, and aliases targeting removed commands are ignored.
++- Documented migration to the browser userscript and added component versions to the README.
++
++## [3.3.0] — 2026-12-12
++
++### Added
++- Added an optional Steam game ID filter to `mkt` and the `-f` shortcut for `--force`.
++- Added command-specific chat help with `<command> --help` or `-h`.
++
++### Changed
++- Split the README into reference documents under `docs/` and documented plugin commands in the README.
++
++## [3.2.1] — 2026-12-07
++
++### Fixed
++- Watch messages now send without ASF's `/me` message prefix.
++
++### Changed
++- Whitelist loading accepts documented camelCase and legacy PascalCase JSON, validates entries, and saves changes atomically.
++- Help flags are recognized only immediately after the command, and the ASF alias command list is pinned to the ASF reference version.
++- Added regression tests for whitelist compatibility and corruption recovery, atomic-write failure, help parsing, and the pinned command set.
++
++## [3.2.0] — 2026-12-04
++
++### Added
++- Added Master-only Steam message watches with keyword matching, persistent timeouts, cancellation, console logging, and Steam notifications.
++- Added recurring numeric watches.
+ 
+ ### Changed
+-- Renamed the whitelist sorting option to **Whitelist first**, added **Whitelist last**, and rebranded the plugin UI and launcher as Monkey Business.
+-- Removed the ASF whitelist management commands. Whitelist exclusions remain active; manage `item-whitelist.json` with the browser userscript instead.
+ - Renamed the repository and plugin identity from UniqueItemTransferPlugin to MonkeyTransferPlugin. Replace the old DLL when upgrading; existing whitelist and alias files remain compatible.
+-- Replaced `unique` with `mkt` and the `uniq` command prefix with `mkt`. Existing saved transfer aliases are translated on load; aliases targeting removed whitelist commands are ignored.
++- Replaced `unique` with `mkt` and the `uniq` command prefix with `mkt`. Existing saved aliases are translated on load; aliases targeting removed whitelist commands are ignored.
++- Improved command help headings.
+ 
+ ## [3.1.0] — 2026-12-03
+ 
+diff --git a/README.md b/README.md
+index 1652581..2c85aed 100644
+--- a/README.md
++++ b/README.md
+@@ -25,7 +25,7 @@ Monkey Business is an ArchiSteamFarm plugin (package: `MonkeyTransferPlugin`) th
+ 
+ Install the [Monkey Business userscript](https://raw.githubusercontent.com/dotechin/MonkeyTransferPlugin/main/userscripts/steam-whitelist.user.js) with Tampermonkey or another compatible userscript manager. On the ASF IPC `/commands` page, the monkey-head button opens a panel for unique-item transfers, maxed-badge transfers, message watches, command aliases, and whitelist management.
+ 
+-Use **Load bots** to populate the selectors and load the saved alias and active-watch lists from the plugin. The whitelist remains connected to `item-whitelist.json` using the browser's file picker. If ASF IPC has a password configured, the panel uses it from the current `?password=` URL when present; otherwise, enter it in the panel. The userscript does not save the password. Transfer actions show a confirmation before creating trade offers.
++Use **Load bots** to populate the selectors and load the saved alias and active-watch lists from the plugin. The plugin loads `item-whitelist.json` from its ASF plugin folder when the panel opens and saves whitelist changes to that file by itself. Download and Load remain available as backup. If ASF IPC has a password configured, the panel uses it from the current `?password=` URL when present; otherwise, enter it in the panel. The password field is masked and ignores browser password managers. The panel keeps the password only in the current browser tab, so a page reload still works; the password is not written to disk. Transfer actions show a confirmation before creating trade offers.
+ 
+ Panel notifications require the installed plugin DLL to include the `monkeywatchnotifications` command. After updating the plugin, restart ASF; updating the userscript alone cannot add plugin commands. If ASF rejects the IPC password, use the original password rather than a stored hash and avoid repeated attempts.
+ 
+@@ -47,6 +47,8 @@ All plugin commands require **Master** access.
+ | Message watches | `monkeywatchlist` | List active watches. |
+ | Message watches | `monkeywatchcancel <watch-id>` | Cancel a watch. |
+ | Message watches | `monkeywatchnotifications` | List recent panel notifications. |
++| Whitelist | `mktwhitelist` | Return the saved whitelist for the Monkey Business panel. |
++| Whitelist | `mktwhitelistsave <base64-json>` | Replace the saved whitelist. Used by the Monkey Business panel. |
+ 
+ Use `<command> --help` (or `-h`) for command-specific usage and a compact overview. Help flags are recognized only immediately after the command. See the documentation below for behavior, examples, and constraints.
+ 
+@@ -56,8 +58,8 @@ Whitelist entries are still enforced during transfers, but are managed with the
+ 
+ | Component | Version | Version metadata |
+ |---|---:|---|
+-| Monkey Business plugin | `3.4.1` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
+-| Monkey Business userscript | `2.5.3` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
++| Monkey Business plugin | `3.4.3` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
++| Monkey Business userscript | `2.5.6` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
+ 
+ ## Documentation
+ 
+diff --git a/Services/CommandHelp.cs b/Services/CommandHelp.cs
+index 83a879c..bcdb98b 100644
+--- a/Services/CommandHelp.cs
++++ b/Services/CommandHelp.cs
+@@ -49,6 +49,14 @@ internal static class CommandHelp {
+ 				Usage: monkeywatchnotifications
+ 				Return recent panel-targeted watch notifications for the Monkey Business button.
+ 				""",
++			"mktwhitelist" => """
++				Usage: mktwhitelist
++				Return the saved item whitelist for the Monkey Business panel.
++				""",
++			"mktwhitelistsave" => """
++				Usage: mktwhitelistsave <base64-json>
++				Replace the saved item whitelist. Used by the Monkey Business panel.
++				""",
+ 			_ => throw new ArgumentOutOfRangeException(nameof(command), command, "Unknown plugin command.")
+ 		};
+ 
+@@ -66,6 +74,8 @@ internal static class CommandHelp {
+ 			monkeywatchlist | List watches
+ 			monkeywatchcancel | Cancel watch
+ 			monkeywatchnotifications | List panel notifications
++			mktwhitelist | Load whitelist
++			mktwhitelistsave | Save whitelist
+ 
+ 			Use <command> --help for details.
+ 			""";
+diff --git a/Services/TransferService.cs b/Services/TransferService.cs
+index ba94d65..02d338b 100644
+--- a/Services/TransferService.cs
++++ b/Services/TransferService.cs
+@@ -19,6 +19,8 @@ public sealed class TransferService {
+ 	private const string WatchListCommand = "monkeywatchlist";
+ 	private const string WatchCancelCommand = "monkeywatchcancel";
+ 	private const string WatchNotificationsCommand = "monkeywatchnotifications";
++	private const string WhitelistCommand = "mktwhitelist";
++	private const string WhitelistSaveCommand = "mktwhitelistsave";
+ 	public static TransferService Instance { get; } = new();
+ 
+ 	private readonly BatchingService batchingService = new();
+@@ -73,6 +75,7 @@ public sealed class TransferService {
+ 			AliasAddCommand or AliasListCommand or AliasRemoveCommand => HandleAliasCommand(bot, access, command, args),
+ 			WatchCommand or WatchRepeatCommand or WatchListCommand or WatchCancelCommand or WatchNotificationsCommand => await HandleWatchCommandAsync(bot, access, command, args, cancellationToken).ConfigureAwait(false),
+ 			MaxedTransferService.MaxedTransferCommand => await MaxedTransferService.Instance.HandleMaxedTransferAsync(bot, access, args).ConfigureAwait(false),
++			WhitelistCommand or WhitelistSaveCommand => HandleWhitelistCommand(bot, access, command, args),
+ 			_ => null
+ 		};
+ 	}
+@@ -184,14 +187,26 @@ public sealed class TransferService {
+ 			}
+ 		}
+ 
+-		return requestingBot.Commands.FormatBotResponse($"Transfer {request.TransferId} completed successfully: {request.TotalItemCount} items in {completedBatchCount} batch(es). Trade offers: {(tradeOfferIds.Count > 0 ? string.Join(", ", tradeOfferIds) : "created without retrievable IDs")}{BuildMobileApprovalSummarySuffix(mobileApprovalOfferIds)}{BuildWhitelistSummarySuffix(request)}");
++		string confirmationSuffix = BuildMobileApprovalSummarySuffix(mobileApprovalOfferIds);
++
++		if ((mobileApprovalOfferIds.Count > 0) && sourceBot.HasMobileAuthenticator) {
++			try {
++				(bool confirmed, _, string message) = await sourceBot.Actions.HandleTwoFactorAuthenticationConfirmations(true, EMobileConfirmationType.Trade, mobileApprovalOfferIds, true).ConfigureAwait(false);
++				confirmationSuffix = confirmed ? " Trade confirmed." : $" Trade confirmation failed: {message}";
++			} catch (Exception exception) {
++				sourceBot.ArchiLogger.LogGenericWarningException(exception);
++				confirmationSuffix = $" Trade confirmation failed: {exception.Message}";
++			}
++		}
++
++		return requestingBot.Commands.FormatBotResponse($"Transfer {request.TransferId} completed successfully: {request.TotalItemCount} items in {completedBatchCount} batch(es). Trade offers: {(tradeOfferIds.Count > 0 ? string.Join(", ", tradeOfferIds) : "created without retrievable IDs")}{confirmationSuffix}{BuildWhitelistSummarySuffix(request)}");
+ 	}
+ 
+ 	private static bool IsPluginTargetCommand(string command) => command is UniqueCommand or MaxedTransferService.MaxedTransferCommand;
+ 
+ 	private static bool IsTargetCommand(string command) => IsPluginTargetCommand(command) || command is WatchCommand or WatchRepeatCommand or WatchListCommand or WatchCancelCommand or WatchNotificationsCommand || CommandAliasService.IsAsfCommand(command);
+ 
+-	private static bool IsKnownCommand(string command) => IsPluginTargetCommand(command) || command is AliasAddCommand or AliasListCommand or AliasRemoveCommand or WatchCommand or WatchRepeatCommand or WatchListCommand or WatchCancelCommand or WatchNotificationsCommand;
++	private static bool IsKnownCommand(string command) => IsPluginTargetCommand(command) || command is AliasAddCommand or AliasListCommand or AliasRemoveCommand or WatchCommand or WatchRepeatCommand or WatchListCommand or WatchCancelCommand or WatchNotificationsCommand or WhitelistCommand or WhitelistSaveCommand;
+ 
+ 	internal void StartWatchScheduler() => _ = WatchSchedulerAsync();
+ 
+@@ -272,7 +287,16 @@ public sealed class TransferService {
+ 					return bot.Commands.FormatBotResponse($"Usage: {WatchNotificationsCommand}");
+ 				}
+ 				List<MessageWatchNotification> notifications = await watchService.ListNotificationsAsync().ConfigureAwait(false);
+-				string payload = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(notifications)));
++				// Send SteamIDs as strings so browsers do not round 64-bit numbers.
++				var panelNotifications = notifications.Select(static notification => new {
++					notification.Id,
++					notification.WatchId,
++					notification.CreatedAt,
++					notification.BotName,
++					SenderSteamID = notification.SenderSteamID.ToString(CultureInfo.InvariantCulture),
++					notification.Message
++				});
++				string payload = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(panelNotifications)));
+ 				return bot.Commands.FormatBotResponse($"MBNOTIFICATIONS:{payload}");
+ 			}
+ 
+@@ -360,6 +384,45 @@ public sealed class TransferService {
+ 		}
+ 	}
+ 
++	private string? HandleWhitelistCommand(Bot bot, EBotUserAccess access, string command, IReadOnlyList<string> args) {
++		if (access < EBotUserAccess.Master) {
++			return access > EBotUserAccess.None ? bot.Commands.FormatBotResponse($"Access denied. {command} requires Master access.") : null;
++		}
++
++		try {
++			if (command == WhitelistCommand) {
++				if (args.Count != 1) {
++					return bot.Commands.FormatBotResponse($"Usage: {WhitelistCommand}");
++				}
++				string json = JsonSerializer.Serialize(whitelistService.Load(), JsonPersistence.WhitelistJsonOptions);
++				string payload = Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
++				return bot.Commands.FormatBotResponse($"MBWHITELIST:{payload}");
++			}
++
++			if ((args.Count != 2) || string.IsNullOrWhiteSpace(args[1])) {
++				return bot.Commands.FormatBotResponse($"Usage: {WhitelistSaveCommand} <base64-json>");
++			}
++
++			byte[] bytes;
++			try {
++				bytes = Convert.FromBase64String(args[1]);
++			} catch (FormatException) {
++				return bot.Commands.FormatBotResponse("The whitelist data is not valid base64.");
++			}
++
++			WhitelistConfiguration? configuration = JsonSerializer.Deserialize<WhitelistConfiguration>(Encoding.UTF8.GetString(bytes), JsonPersistence.WhitelistJsonOptions);
++			if ((configuration?.Entries == null) || configuration.Entries.Any(static entry => entry is null)) {
++				return bot.Commands.FormatBotResponse("The whitelist data is not valid.");
++			}
++
++			whitelistService.Save(configuration);
++			return bot.Commands.FormatBotResponse($"Whitelist saved with {configuration.Entries.Count} entries.");
++		} catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException or ArgumentException) {
++			bot.ArchiLogger.LogGenericWarningException(exception);
++			return bot.Commands.FormatBotResponse($"Whitelist command failed: {exception.Message}");
++		}
++	}
++
+ 	private string? HandleAliasCommand(Bot bot, EBotUserAccess access, string command, string[] args) {
+ 		if (access < EBotUserAccess.Master) {
+ 			return access > EBotUserAccess.None ? bot.Commands.FormatBotResponse($"Access denied. {command} requires Master access.") : null;
+diff --git a/Services/WhitelistService.cs b/Services/WhitelistService.cs
+index ed010e5..f767829 100644
+--- a/Services/WhitelistService.cs
++++ b/Services/WhitelistService.cs
+@@ -18,6 +18,14 @@ public sealed class WhitelistService {
+ 		this.logWarning = logWarning;
+ 	}
+ 
++	public void Save(WhitelistConfiguration configuration) {
++		ArgumentNullException.ThrowIfNull(configuration);
++
++		lock (whitelistLock) {
++			JsonPersistence.WriteAtomically(whitelistPath, JsonSerializer.Serialize(configuration, JsonPersistence.WhitelistJsonOptions));
++		}
++	}
++
+ 	public WhitelistConfiguration Load() {
+ 		lock (whitelistLock) {
+ 			if (!File.Exists(whitelistPath)) {
+diff --git a/Tests/Program.cs b/Tests/Program.cs
+index da220f2..0353f21 100644
+--- a/Tests/Program.cs
++++ b/Tests/Program.cs
+@@ -32,7 +32,7 @@ try {
+ 	string[] pluginCommands = [
+ 		"mkt", "maxedtransfer",
+ 		"mktaliasadd", "mktaliaslist", "mktaliasremove", "monkeywatch", "monkeywatchrepeat",
+-		"monkeywatchlist", "monkeywatchcancel", "monkeywatchnotifications"
++		"monkeywatchlist", "monkeywatchcancel", "monkeywatchnotifications", "mktwhitelist", "mktwhitelistsave"
+ 	];
+ 	foreach (string pluginCommand in pluginCommands) {
+ 		string help = CommandHelp.BuildMessage(pluginCommand.ToUpperInvariant());
+diff --git a/docs/main-commands.md b/docs/main-commands.md
+index 8aa1379..f68c845 100644
+--- a/docs/main-commands.md
++++ b/docs/main-commands.md
+@@ -25,7 +25,7 @@ Behavior:
+ - No mode list means `all` (cards, backgrounds, emoticons, and booster packs)
+ - A game ID (for example, `730` for Counter-Strike 2) filters items to that game; it can appear before or after the mode list
+ - `bgs` filters profile backgrounds, `ems` filters emoticons, and `boosters`/`bps` filters booster packs
+-- Trade offers are sent immediately; approve them in Steam Guard when ASF reports mobile approval is required
++- Trade offers are sent immediately; if `<bot1>` has a mobile authenticator, mobile trade approvals are confirmed automatically. Otherwise, approve them in Steam Guard when ASF reports mobile approval is required.
+ - `--force` or `-f` transfers all eligible source items (still honoring game ID, mode filters, and whitelist), without checking whether the destination already owns matching items
+ - Booster packs are transferred without destination ownership checks, including when selected with `all` or another mode; booster packs are not filtered by the whitelist
+ 
+diff --git a/docs/whitelist.md b/docs/whitelist.md
+index 9549059..cb417aa 100644
+--- a/docs/whitelist.md
++++ b/docs/whitelist.md
+@@ -2,11 +2,11 @@
+ 
+ The plugin continues to honor `item-whitelist.json` during transfers. Matching non-booster items are skipped before transfer batches are built, including when `--force` is used. Booster packs are not filtered by the whitelist. Entries match on `realAppID`, `type`, and `classID`.
+ 
+-The ASF whitelist commands (`mktwladd`, `mktwlist`, `mktwlremove`, and `mktwlclear`) have been removed. Manage the file with the Monkey Business browser userscript:
++The old ASF whitelist commands (`mktwladd`, `mktwlist`, `mktwlremove`, and `mktwlclear`) have been removed. Use the Monkey Business panel in the browser userscript. It loads `item-whitelist.json` from the ASF plugin folder when it opens and saves changes to the file by itself through the plugin. Download and Load remain as backup.
+ 
+ [Install the Monkey Business userscript](https://raw.githubusercontent.com/dotechin/MonkeyTransferPlugin/main/userscripts/steam-whitelist.user.js)
+ 
+-Install the link with Tampermonkey or another compatible userscript manager. Open ASF IPC `/commands` and use the monkey-head button to open the panel, then choose **Whitelist** to load your public Steam inventory and select entries. In Chromium-based browsers that support the File System Access API, connect the userscript directly to `item-whitelist.json` in the ASF plugins folder. Otherwise, use **Load**, **Download**, or **Copy** to transfer the JSON manually.
++Install the link with Tampermonkey or another compatible userscript manager. Open ASF IPC `/commands` and use the monkey-head button to open the panel, then choose **Whitelist** to load your public Steam inventory and select entries. The plugin reads the saved whitelist when the panel opens. To use a newer plugin, restart ASF after you replace the DLL. **Download**, **Load**, and **Copy** still work as backup.
+ 
+ The userscript writes the plugin's lower-camel-case JSON format and accepts existing lower-camel-case and PascalCase files. Keep `item-whitelist.json` next to the plugin DLL; the plugin reads it at transfer time and preserves corrupt-file backup behavior.
+ 
+diff --git a/userscripts/steam-whitelist.user.js b/userscripts/steam-whitelist.user.js
+index 73138fe..a3207d4 100644
+--- a/userscripts/steam-whitelist.user.js
++++ b/userscripts/steam-whitelist.user.js
+@@ -1,7 +1,7 @@
+ // ==UserScript==
+ // @name         Monkey Business
+ // @namespace    steam-whitelist-manager
+-// @version      2.5.3
++// @version      2.5.6
+ // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
+ // @match        http://localhost:1242/*
+ // @match        http://127.0.0.1:1242/*
+@@ -26,6 +26,7 @@
+   var NAMES_KEY = "swm-appnames-v1";
+   var SETTINGS_KEY = "swm-settings-v1";
+   var SIGNED_OUT_KEY = "swm-signed-out-v1";
++  var IPC_PASSWORD_SESSION_KEY = "swm-ipc-password-v1";
+   var signedOutHere = false;
+ 
+   /* What the panel loads, what it shows first, and how many items go on a page. */
+@@ -300,6 +301,7 @@
+     '#swm-shell .mb-output{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;background:#101820;border:1px solid #2c3d4d;border-radius:6px;padding:10px;margin-top:12px}',
+     '#swm-shell .mb-auth{display:flex;align-items:center;gap:8px;flex:0 1 340px}',
+     '#swm-shell .mb-auth input{min-width:100px}',
++    '#swm-shell .mb-secret{-webkit-text-security:disc;text-security:disc}',
+     '#swm-shell .mb-auth button{flex:none}',
+     '#swm-shell .mb-mode-options{display:flex;gap:12px;flex-wrap:wrap}',
+     '#swm-shell .mb-mode-options label{display:flex;align-items:center;gap:5px}',
+@@ -313,7 +315,7 @@
+ 
+     '<div class="bar">',
+     '<h1>Monkey Business</h1>',
+-    '<div class="mb-auth"><input id="mb-ipc-password" type="password" autocomplete="off" name="monkey-business-ipc-credential" spellcheck="false" data-lpignore="true" data-bwignore="true" data-1p-ignore="true" aria-label="ASF IPC password" placeholder="ASF IPC password (if required)"><button type="button" id="mb-load-bots">Load bots</button></div>',
++    '<div class="mb-auth"><input id="mb-ipc-password" type="text" class="mb-secret" autocomplete="off" autocapitalize="off" autocorrect="off" name="mb-ipc-credential" spellcheck="false" data-lpignore="true" data-lpignore64="true" data-bwignore="true" data-1p-ignore="true" data-form-type="other" aria-label="ASF IPC credential" placeholder="ASF IPC password (if required)"><button type="button" id="mb-load-bots">Load bots</button></div>',
+     '<button type="button" id="swm-settings-btn" title="Settings" aria-label="Settings">Settings</button>',
+     '<button type="button" id="swm-close" class="close-x" title="Close" aria-label="Close">',
+     '<svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true">',
+@@ -659,7 +661,9 @@
+     var parts = link.pathname.split("/").filter(function (part) { return part.length > 0; });
+     var found = { steamid: "", vanity: "", appid: "753", contextid: "6" };
+     if (parts[0] === "profiles" && /^\d{17}$/.test(parts[1] || "")) found.steamid = parts[1];
+-    else if (parts[0] === "id" && parts[1]) found.vanity = decodeURIComponent(parts[1]);
++    else if (parts[0] === "id" && parts[1]) {
++      try { found.vanity = decodeURIComponent(parts[1]); } catch (error) { return null; }
++    }
+     else if (/^\d{17}$/.test(parts[0] || "")) found.steamid = parts[0];
+     if (!found.steamid && !found.vanity) return null;
+ 
+@@ -898,11 +902,36 @@
+     var ipcAuthenticationRejected = false;
+     var ipcPasswordInput = document.getElementById("mb-ipc-password");
+ 
+-    try {
+-      var urlPassword = new URLSearchParams(location.search).get("password");
+-      if (urlPassword) ipcPasswordInput.value = urlPassword;
+-    } catch (error) {
+-      /* Older browsers can still use the password field directly. */
++    function readUrlPassword() {
++      try {
++        return new URLSearchParams(location.search).get("password") || "";
++      } catch (error) {
++        return "";
++      }
++    }
++
++    function storeSessionPassword(password) {
++      try {
++        if (password) sessionStorage.setItem(IPC_PASSWORD_SESSION_KEY, password);
++        else sessionStorage.removeItem(IPC_PASSWORD_SESSION_KEY);
++      } catch (error) {
++        /* The panel still works without tab storage. */
++      }
++    }
++
++    function readSessionPassword() {
++      try {
++        return sessionStorage.getItem(IPC_PASSWORD_SESSION_KEY) || "";
++      } catch (error) {
++        return "";
++      }
++    }
++
++    var urlPassword = readUrlPassword();
++    if (urlPassword) ipcPasswordInput.value = urlPassword;
++    else {
++      var sessionPassword = readSessionPassword();
++      if (sessionPassword) ipcPasswordInput.value = sessionPassword;
+     }
+ 
+     ipcPasswordInput.addEventListener("input", function () {
+@@ -927,6 +956,24 @@
+       return prefix.replace(/\/+$/, "") + "/Api/" + endpoint;
+     }
+ 
++    function encodeBase64Text(text) {
++      var bytes = new TextEncoder().encode(String(text || ""));
++      var binary = "";
++      for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
++      return window.btoa(binary);
++    }
++
++    function decodeBase64Text(value) {
++      var binary = window.atob(value);
++      var bytes = new Uint8Array(binary.length);
++      for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
++      return typeof TextDecoder === "function"
++        ? new TextDecoder().decode(bytes)
++        : decodeURIComponent(Array.prototype.map.call(bytes, function (byte) {
++          return "%" + byte.toString(16).padStart(2, "0");
++        }).join(""));
++    }
++
+     function apiRequest(endpoint, method, body) {
+       var headers = { "Accept": "application/json" };
+       var password = ipcPasswordInput.value;
+@@ -948,6 +995,7 @@
+             var message = data && (data.Message || data.message);
+             if (response.status === 401) {
+               ipcAuthenticationRejected = true;
++              storeSessionPassword("");
+               throw new Error("ASF rejected the IPC password. Use the original password (not a stored hash), from the current ASF page URL or the field above. Check it before retrying; repeated failures can temporarily block this IP.");
+             }
+             if (response.status === 403) throw new Error("ASF denied the request. Check the IPC password and ASF network access settings.");
+@@ -956,6 +1004,7 @@
+           if (!data || data.Success === false || data.success === false) {
+             throw new Error((data && (data.Message || data.message)) || "ASF could not complete the request.");
+           }
++          storeSessionPassword(password);
+           return data.Result !== undefined ? data.Result : data.result;
+         });
+       }).catch(function (error) {
+@@ -1004,6 +1053,7 @@
+         });
+         setApiStatus("Loaded " + bots.length + " ASF bot(s).");
+         refreshPluginConfiguration();
++        loadWhitelistFromPlugin();
+         pollWatchNotifications();
+       }).catch(function (error) {
+         setApiStatus(error.message || "Failed to load ASF bots.", true);
+@@ -1048,6 +1098,10 @@
+     }
+ 
+     function markNotificationsSeen() {
++      if (!watchNotifications.length) {
++        updateNotificationButton();
++        return;
++      }
+       seenNotificationIds = watchNotifications.map(function (item) { return item.Id; }).filter(Boolean).slice(-100);
+       try { localStorage.setItem(notificationStorageKey, JSON.stringify(seenNotificationIds)); } catch (error) { /* ignored */ }
+       updateNotificationButton();
+@@ -1106,14 +1160,7 @@
+           var detail = responseText ? responseText.slice(0, 240) : "(empty response)";
+           throw new Error("Could not read the message-watch notification response from ASF: " + detail + ".");
+         }
+-        var binary = window.atob(match[1]);
+-        var bytes = new Uint8Array(binary.length);
+-        for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+-        var decoded = typeof TextDecoder === "function"
+-          ? new TextDecoder().decode(bytes)
+-          : decodeURIComponent(Array.prototype.map.call(bytes, function (byte) {
+-            return "%" + byte.toString(16).padStart(2, "0");
+-          }).join(""));
++        var decoded = decodeBase64Text(match[1]);
+         var events;
+         try {
+           events = JSON.parse(decoded);
+@@ -1186,7 +1233,8 @@
+ 
+     function save() {
+       saveLocal();
+-      scheduleSave();
++      if (pluginWhitelistAvailable) schedulePluginSave();
++      else scheduleSave();
+     }
+ 
+     function restore() {
+@@ -1227,17 +1275,28 @@
+       }
+     }
+ 
++    /* Write IDs as exact JSON integers, so large class IDs do not lose digits. */
++    function jsonInteger(value) {
++      var text = String(value == null ? "" : value).trim();
++      if (!/^\d+$/.test(text)) return null;
++      return text.replace(/^0+(?=\d)/, "");
++    }
++
+     function buildJson() {
+-      return JSON.stringify({
+-        entries: entries.map(function (entry) {
+-          return {
+-            realAppID: numeric(entry.RealAppID),
+-            type: entry.Type,
+-            classID: numeric(entry.ClassID),
+-            name: entry.Name || undefined
+-          };
+-        })
+-      }, null, 2);
++      if (!entries.length) return "{\n  \"entries\": []\n}";
++      var rows = entries.map(function (entry) {
++        var realAppID = jsonInteger(entry.RealAppID);
++        var classID = jsonInteger(entry.ClassID);
++        if (realAppID === null || classID === null) return null;
++        var fields = [
++          "      \"realAppID\": " + realAppID,
++          "      \"type\": " + JSON.stringify(entry.Type),
++          "      \"classID\": " + classID
++        ];
++        if (entry.Name) fields.push("      \"name\": " + JSON.stringify(entry.Name));
++        return "    {\n" + fields.join(",\n") + "\n    }";
++      }).filter(Boolean);
++      return "{\n  \"entries\": [\n" + rows.join(",\n") + "\n  ]\n}";
+     }
+ 
+     function parseWhitelist(text) {
+@@ -1312,6 +1371,8 @@
+     var fileHandle = null;
+     var autoSave = false;
+     var saveTimer = null;
++    var pluginWhitelistAvailable = null;
++    var pluginSaveTimer = null;
+ 
+     function idbOpen() {
+       return new Promise(function (resolve, reject) {
+@@ -1358,6 +1419,62 @@
+       saveTimer = setTimeout(function () { writeNow(false); }, 700);
+     }
+ 
++    /* The plugin owns item-whitelist.json in the ASF plugin folder. */
++    function schedulePluginSave() {
++      clearTimeout(pluginSaveTimer);
++      pluginSaveTimer = setTimeout(saveWhitelistToPlugin, 400);
++    }
++
++    function saveWhitelistToPlugin() {
++      if (!pluginWhitelistAvailable || !botNames.length) return Promise.resolve(false);
++      var payload = encodeBase64Text(buildJson());
++      return callPluginCommand(botNames[0], "mktwhitelistsave " + payload).then(function () {
++        setFileState("item-whitelist.json saved");
++        hideError(el.fileError);
++        return true;
++      }).catch(function (error) {
++        setFileState("item-whitelist.json not saved");
++        showError(el.fileError, "Could not save item-whitelist.json in the ASF plugin folder: " + (error.message || "ASF error"));
++        return false;
++      });
++    }
++
++    function loadWhitelistFromPlugin() {
++      if (!botNames.length) return Promise.resolve(false);
++      return callPluginCommand(botNames[0], "mktwhitelist").then(function (result) {
++        var match = /MBWHITELIST:\s*([A-Za-z0-9+/=]+)/i.exec(String(result || ""));
++        if (!match) {
++          var text = String(result || "").replace(/\s+/g, " ").trim();
++          if (/unknown command|not recognized|unsupported command/i.test(text)) {
++            pluginWhitelistAvailable = false;
++            setFileState("item-whitelist.json not connected");
++            return false;
++          }
++          throw new Error(text ? text.slice(0, 200) : "ASF gave an empty response.");
++        }
++        var parsed = parseWhitelist(decodeBase64Text(match[1]));
++        if (parsed.error) throw new Error(parsed.error);
++        pluginWhitelistAvailable = true;
++        autoSave = false;
++        fileHandle = null;
++        clearTimeout(saveTimer);
++        clearTimeout(pluginSaveTimer);
++        el.connect.classList.add("hide");
++        setFileState("item-whitelist.json managed by ASF");
++        el.fileHelp.textContent = "The plugin reads item-whitelist.json from the ASF plugin folder and saves each change by itself. The items on the whitelist show ticked in your inventory above. Download and Load remain as backup.";
++        entries = parsed.entries;
++        saveLocal();
++        render();
++        focusWhitelisted();
++        return true;
++      }).catch(function (error) {
++        if (pluginWhitelistAvailable === null) pluginWhitelistAvailable = false;
++        setFileState("item-whitelist.json not loaded from ASF");
++        showError(el.fileError, "Could not load item-whitelist.json from the ASF plugin folder: " + (error.message || "ASF error"));
++        return false;
++      });
++    }
++
+     function writeNow(manual) {
+       if (!fileHandle) {
+         if (manual) showError(el.fileError, "Press Connect Whitelist first.");
+@@ -1389,6 +1506,7 @@
+ 
+     /* Read the file. It wins over the copy in this browser. */
+     function applyFileText(text) {
++      if (pluginWhitelistAvailable) return { skipped: true };
+       var clean = String(text || "").trim();
+       if (!clean) return { empty: true };
+       var result = parseWhitelist(clean);
+@@ -1401,6 +1519,7 @@
+     }
+ 
+     function startAuto(readIt) {
++      if (pluginWhitelistAvailable) return Promise.resolve();
+       autoSave = true;
+       setFileState("item-whitelist.json connected");
+       if (!readIt) return Promise.resolve();
+@@ -1426,6 +1545,7 @@
+     }
+ 
+     function connectFile() {
++      if (pluginWhitelistAvailable) return;
+       if (!fsSupported) {
+         showError(el.fileError, "This browser cannot write a file by itself. Use Download and Load instead.");
+         return;
+@@ -1480,7 +1600,7 @@
+       }
+       el.filePath.textContent = "ASF folder: plugins/item-whitelist.json";
+       idbGet("whitelist").then(function (handle) {
+-        if (!handle) return;
++        if (!handle || pluginWhitelistAvailable) return;
+         fileHandle = handle;
+         return handle.queryPermission({ mode: "readwrite" }).then(function (permission) {
+           if (permission === "granted") return startAuto(true);
+@@ -1891,11 +2011,15 @@
+       accountid = number > 0 ? String(number) : "";
+       el.account.classList.remove("hide");
+       el.accountId.textContent = "Account " + steamid;
+-      if (info.name) el.name.textContent = String(info.name);
++      el.name.textContent = info.name ? String(info.name) : "";
+       if (info.avatar) {
+         el.avatar.src = String(info.avatar);
+         el.avatar.alt = el.name.textContent;
+         el.avatar.style.visibility = "visible";
++      } else {
++        el.avatar.removeAttribute("src");
++        el.avatar.alt = "";
++        el.avatar.style.visibility = "hidden";
+       }
+     }
+ 
+@@ -2053,6 +2177,7 @@
+ 
+     function applySettings() {
+       saveSettings();
++      fillSettingsBoxes();
+       fillTypeFilter();
+       sortItems(loaded);
+       page = 1;
+@@ -2321,6 +2446,8 @@
+           showError(el.fileError, result.error);
+         } else {
+           entries = result.entries;
++          tickedKeys = {};
++          removeKeys = {};
+           save();
+           render();
+           showStatus("Loaded " + itemLabel(entries.length) + " from " + file.name + ".");

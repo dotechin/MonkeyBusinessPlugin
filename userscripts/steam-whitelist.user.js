@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.5.3
+// @version      2.5.6
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -26,6 +26,7 @@
   var NAMES_KEY = "swm-appnames-v1";
   var SETTINGS_KEY = "swm-settings-v1";
   var SIGNED_OUT_KEY = "swm-signed-out-v1";
+  var IPC_PASSWORD_SESSION_KEY = "swm-ipc-password-v1";
   var signedOutHere = false;
 
   /* What the panel loads, what it shows first, and how many items go on a page. */
@@ -300,6 +301,7 @@
     '#swm-shell .mb-output{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;background:#101820;border:1px solid #2c3d4d;border-radius:6px;padding:10px;margin-top:12px}',
     '#swm-shell .mb-auth{display:flex;align-items:center;gap:8px;flex:0 1 340px}',
     '#swm-shell .mb-auth input{min-width:100px}',
+    '#swm-shell .mb-secret{-webkit-text-security:disc;text-security:disc}',
     '#swm-shell .mb-auth button{flex:none}',
     '#swm-shell .mb-mode-options{display:flex;gap:12px;flex-wrap:wrap}',
     '#swm-shell .mb-mode-options label{display:flex;align-items:center;gap:5px}',
@@ -313,7 +315,7 @@
 
     '<div class="bar">',
     '<h1>Monkey Business</h1>',
-    '<div class="mb-auth"><input id="mb-ipc-password" type="password" autocomplete="off" name="monkey-business-ipc-credential" spellcheck="false" data-lpignore="true" data-bwignore="true" data-1p-ignore="true" aria-label="ASF IPC password" placeholder="ASF IPC password (if required)"><button type="button" id="mb-load-bots">Load bots</button></div>',
+    '<div class="mb-auth"><input id="mb-ipc-password" type="text" class="mb-secret" autocomplete="off" autocapitalize="off" autocorrect="off" name="mb-ipc-credential" spellcheck="false" data-lpignore="true" data-lpignore64="true" data-bwignore="true" data-1p-ignore="true" data-form-type="other" aria-label="ASF IPC credential" placeholder="ASF IPC password (if required)"><button type="button" id="mb-load-bots">Load bots</button></div>',
     '<button type="button" id="swm-settings-btn" title="Settings" aria-label="Settings">Settings</button>',
     '<button type="button" id="swm-close" class="close-x" title="Close" aria-label="Close">',
     '<svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true">',
@@ -659,7 +661,9 @@
     var parts = link.pathname.split("/").filter(function (part) { return part.length > 0; });
     var found = { steamid: "", vanity: "", appid: "753", contextid: "6" };
     if (parts[0] === "profiles" && /^\d{17}$/.test(parts[1] || "")) found.steamid = parts[1];
-    else if (parts[0] === "id" && parts[1]) found.vanity = decodeURIComponent(parts[1]);
+    else if (parts[0] === "id" && parts[1]) {
+      try { found.vanity = decodeURIComponent(parts[1]); } catch (error) { return null; }
+    }
     else if (/^\d{17}$/.test(parts[0] || "")) found.steamid = parts[0];
     if (!found.steamid && !found.vanity) return null;
 
@@ -898,11 +902,36 @@
     var ipcAuthenticationRejected = false;
     var ipcPasswordInput = document.getElementById("mb-ipc-password");
 
-    try {
-      var urlPassword = new URLSearchParams(location.search).get("password");
-      if (urlPassword) ipcPasswordInput.value = urlPassword;
-    } catch (error) {
-      /* Older browsers can still use the password field directly. */
+    function readUrlPassword() {
+      try {
+        return new URLSearchParams(location.search).get("password") || "";
+      } catch (error) {
+        return "";
+      }
+    }
+
+    function storeSessionPassword(password) {
+      try {
+        if (password) sessionStorage.setItem(IPC_PASSWORD_SESSION_KEY, password);
+        else sessionStorage.removeItem(IPC_PASSWORD_SESSION_KEY);
+      } catch (error) {
+        /* The panel still works without tab storage. */
+      }
+    }
+
+    function readSessionPassword() {
+      try {
+        return sessionStorage.getItem(IPC_PASSWORD_SESSION_KEY) || "";
+      } catch (error) {
+        return "";
+      }
+    }
+
+    var urlPassword = readUrlPassword();
+    if (urlPassword) ipcPasswordInput.value = urlPassword;
+    else {
+      var sessionPassword = readSessionPassword();
+      if (sessionPassword) ipcPasswordInput.value = sessionPassword;
     }
 
     ipcPasswordInput.addEventListener("input", function () {
@@ -927,6 +956,24 @@
       return prefix.replace(/\/+$/, "") + "/Api/" + endpoint;
     }
 
+    function encodeBase64Text(text) {
+      var bytes = new TextEncoder().encode(String(text || ""));
+      var binary = "";
+      for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      return window.btoa(binary);
+    }
+
+    function decodeBase64Text(value) {
+      var binary = window.atob(value);
+      var bytes = new Uint8Array(binary.length);
+      for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return typeof TextDecoder === "function"
+        ? new TextDecoder().decode(bytes)
+        : decodeURIComponent(Array.prototype.map.call(bytes, function (byte) {
+          return "%" + byte.toString(16).padStart(2, "0");
+        }).join(""));
+    }
+
     function apiRequest(endpoint, method, body) {
       var headers = { "Accept": "application/json" };
       var password = ipcPasswordInput.value;
@@ -948,6 +995,7 @@
             var message = data && (data.Message || data.message);
             if (response.status === 401) {
               ipcAuthenticationRejected = true;
+              storeSessionPassword("");
               throw new Error("ASF rejected the IPC password. Use the original password (not a stored hash), from the current ASF page URL or the field above. Check it before retrying; repeated failures can temporarily block this IP.");
             }
             if (response.status === 403) throw new Error("ASF denied the request. Check the IPC password and ASF network access settings.");
@@ -956,6 +1004,7 @@
           if (!data || data.Success === false || data.success === false) {
             throw new Error((data && (data.Message || data.message)) || "ASF could not complete the request.");
           }
+          storeSessionPassword(password);
           return data.Result !== undefined ? data.Result : data.result;
         });
       }).catch(function (error) {
@@ -1004,6 +1053,7 @@
         });
         setApiStatus("Loaded " + bots.length + " ASF bot(s).");
         refreshPluginConfiguration();
+        loadWhitelistFromPlugin();
         pollWatchNotifications();
       }).catch(function (error) {
         setApiStatus(error.message || "Failed to load ASF bots.", true);
@@ -1048,6 +1098,10 @@
     }
 
     function markNotificationsSeen() {
+      if (!watchNotifications.length) {
+        updateNotificationButton();
+        return;
+      }
       seenNotificationIds = watchNotifications.map(function (item) { return item.Id; }).filter(Boolean).slice(-100);
       try { localStorage.setItem(notificationStorageKey, JSON.stringify(seenNotificationIds)); } catch (error) { /* ignored */ }
       updateNotificationButton();
@@ -1106,14 +1160,7 @@
           var detail = responseText ? responseText.slice(0, 240) : "(empty response)";
           throw new Error("Could not read the message-watch notification response from ASF: " + detail + ".");
         }
-        var binary = window.atob(match[1]);
-        var bytes = new Uint8Array(binary.length);
-        for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-        var decoded = typeof TextDecoder === "function"
-          ? new TextDecoder().decode(bytes)
-          : decodeURIComponent(Array.prototype.map.call(bytes, function (byte) {
-            return "%" + byte.toString(16).padStart(2, "0");
-          }).join(""));
+        var decoded = decodeBase64Text(match[1]);
         var events;
         try {
           events = JSON.parse(decoded);
@@ -1186,7 +1233,8 @@
 
     function save() {
       saveLocal();
-      scheduleSave();
+      if (pluginWhitelistAvailable) schedulePluginSave();
+      else scheduleSave();
     }
 
     function restore() {
@@ -1227,17 +1275,28 @@
       }
     }
 
+    /* Write IDs as exact JSON integers, so large class IDs do not lose digits. */
+    function jsonInteger(value) {
+      var text = String(value == null ? "" : value).trim();
+      if (!/^\d+$/.test(text)) return null;
+      return text.replace(/^0+(?=\d)/, "");
+    }
+
     function buildJson() {
-      return JSON.stringify({
-        entries: entries.map(function (entry) {
-          return {
-            realAppID: numeric(entry.RealAppID),
-            type: entry.Type,
-            classID: numeric(entry.ClassID),
-            name: entry.Name || undefined
-          };
-        })
-      }, null, 2);
+      if (!entries.length) return "{\n  \"entries\": []\n}";
+      var rows = entries.map(function (entry) {
+        var realAppID = jsonInteger(entry.RealAppID);
+        var classID = jsonInteger(entry.ClassID);
+        if (realAppID === null || classID === null) return null;
+        var fields = [
+          "      \"realAppID\": " + realAppID,
+          "      \"type\": " + JSON.stringify(entry.Type),
+          "      \"classID\": " + classID
+        ];
+        if (entry.Name) fields.push("      \"name\": " + JSON.stringify(entry.Name));
+        return "    {\n" + fields.join(",\n") + "\n    }";
+      }).filter(Boolean);
+      return "{\n  \"entries\": [\n" + rows.join(",\n") + "\n  ]\n}";
     }
 
     function parseWhitelist(text) {
@@ -1312,6 +1371,8 @@
     var fileHandle = null;
     var autoSave = false;
     var saveTimer = null;
+    var pluginWhitelistAvailable = null;
+    var pluginSaveTimer = null;
 
     function idbOpen() {
       return new Promise(function (resolve, reject) {
@@ -1358,6 +1419,62 @@
       saveTimer = setTimeout(function () { writeNow(false); }, 700);
     }
 
+    /* The plugin owns item-whitelist.json in the ASF plugin folder. */
+    function schedulePluginSave() {
+      clearTimeout(pluginSaveTimer);
+      pluginSaveTimer = setTimeout(saveWhitelistToPlugin, 400);
+    }
+
+    function saveWhitelistToPlugin() {
+      if (!pluginWhitelistAvailable || !botNames.length) return Promise.resolve(false);
+      var payload = encodeBase64Text(buildJson());
+      return callPluginCommand(botNames[0], "mktwhitelistsave " + payload).then(function () {
+        setFileState("item-whitelist.json saved");
+        hideError(el.fileError);
+        return true;
+      }).catch(function (error) {
+        setFileState("item-whitelist.json not saved");
+        showError(el.fileError, "Could not save item-whitelist.json in the ASF plugin folder: " + (error.message || "ASF error"));
+        return false;
+      });
+    }
+
+    function loadWhitelistFromPlugin() {
+      if (!botNames.length) return Promise.resolve(false);
+      return callPluginCommand(botNames[0], "mktwhitelist").then(function (result) {
+        var match = /MBWHITELIST:\s*([A-Za-z0-9+/=]+)/i.exec(String(result || ""));
+        if (!match) {
+          var text = String(result || "").replace(/\s+/g, " ").trim();
+          if (/unknown command|not recognized|unsupported command/i.test(text)) {
+            pluginWhitelistAvailable = false;
+            setFileState("item-whitelist.json not connected");
+            return false;
+          }
+          throw new Error(text ? text.slice(0, 200) : "ASF gave an empty response.");
+        }
+        var parsed = parseWhitelist(decodeBase64Text(match[1]));
+        if (parsed.error) throw new Error(parsed.error);
+        pluginWhitelistAvailable = true;
+        autoSave = false;
+        fileHandle = null;
+        clearTimeout(saveTimer);
+        clearTimeout(pluginSaveTimer);
+        el.connect.classList.add("hide");
+        setFileState("item-whitelist.json managed by ASF");
+        el.fileHelp.textContent = "The plugin reads item-whitelist.json from the ASF plugin folder and saves each change by itself. The items on the whitelist show ticked in your inventory above. Download and Load remain as backup.";
+        entries = parsed.entries;
+        saveLocal();
+        render();
+        focusWhitelisted();
+        return true;
+      }).catch(function (error) {
+        if (pluginWhitelistAvailable === null) pluginWhitelistAvailable = false;
+        setFileState("item-whitelist.json not loaded from ASF");
+        showError(el.fileError, "Could not load item-whitelist.json from the ASF plugin folder: " + (error.message || "ASF error"));
+        return false;
+      });
+    }
+
     function writeNow(manual) {
       if (!fileHandle) {
         if (manual) showError(el.fileError, "Press Connect Whitelist first.");
@@ -1389,6 +1506,7 @@
 
     /* Read the file. It wins over the copy in this browser. */
     function applyFileText(text) {
+      if (pluginWhitelistAvailable) return { skipped: true };
       var clean = String(text || "").trim();
       if (!clean) return { empty: true };
       var result = parseWhitelist(clean);
@@ -1401,6 +1519,7 @@
     }
 
     function startAuto(readIt) {
+      if (pluginWhitelistAvailable) return Promise.resolve();
       autoSave = true;
       setFileState("item-whitelist.json connected");
       if (!readIt) return Promise.resolve();
@@ -1426,6 +1545,7 @@
     }
 
     function connectFile() {
+      if (pluginWhitelistAvailable) return;
       if (!fsSupported) {
         showError(el.fileError, "This browser cannot write a file by itself. Use Download and Load instead.");
         return;
@@ -1480,7 +1600,7 @@
       }
       el.filePath.textContent = "ASF folder: plugins/item-whitelist.json";
       idbGet("whitelist").then(function (handle) {
-        if (!handle) return;
+        if (!handle || pluginWhitelistAvailable) return;
         fileHandle = handle;
         return handle.queryPermission({ mode: "readwrite" }).then(function (permission) {
           if (permission === "granted") return startAuto(true);
@@ -1891,11 +2011,15 @@
       accountid = number > 0 ? String(number) : "";
       el.account.classList.remove("hide");
       el.accountId.textContent = "Account " + steamid;
-      if (info.name) el.name.textContent = String(info.name);
+      el.name.textContent = info.name ? String(info.name) : "";
       if (info.avatar) {
         el.avatar.src = String(info.avatar);
         el.avatar.alt = el.name.textContent;
         el.avatar.style.visibility = "visible";
+      } else {
+        el.avatar.removeAttribute("src");
+        el.avatar.alt = "";
+        el.avatar.style.visibility = "hidden";
       }
     }
 
@@ -2053,6 +2177,7 @@
 
     function applySettings() {
       saveSettings();
+      fillSettingsBoxes();
       fillTypeFilter();
       sortItems(loaded);
       page = 1;
@@ -2321,6 +2446,8 @@
           showError(el.fileError, result.error);
         } else {
           entries = result.entries;
+          tickedKeys = {};
+          removeKeys = {};
           save();
           render();
           showStatus("Loaded " + itemLabel(entries.length) + " from " + file.name + ".");

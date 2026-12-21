@@ -19,6 +19,8 @@ public sealed class TransferService {
 	private const string WatchListCommand = "monkeywatchlist";
 	private const string WatchCancelCommand = "monkeywatchcancel";
 	private const string WatchNotificationsCommand = "monkeywatchnotifications";
+	private const string WhitelistCommand = "mktwhitelist";
+	private const string WhitelistSaveCommand = "mktwhitelistsave";
 	public static TransferService Instance { get; } = new();
 
 	private readonly BatchingService batchingService = new();
@@ -73,6 +75,7 @@ public sealed class TransferService {
 			AliasAddCommand or AliasListCommand or AliasRemoveCommand => HandleAliasCommand(bot, access, command, args),
 			WatchCommand or WatchRepeatCommand or WatchListCommand or WatchCancelCommand or WatchNotificationsCommand => await HandleWatchCommandAsync(bot, access, command, args, cancellationToken).ConfigureAwait(false),
 			MaxedTransferService.MaxedTransferCommand => await MaxedTransferService.Instance.HandleMaxedTransferAsync(bot, access, args).ConfigureAwait(false),
+			WhitelistCommand or WhitelistSaveCommand => HandleWhitelistCommand(bot, access, command, args),
 			_ => null
 		};
 	}
@@ -184,14 +187,26 @@ public sealed class TransferService {
 			}
 		}
 
-		return requestingBot.Commands.FormatBotResponse($"Transfer {request.TransferId} completed successfully: {request.TotalItemCount} items in {completedBatchCount} batch(es). Trade offers: {(tradeOfferIds.Count > 0 ? string.Join(", ", tradeOfferIds) : "created without retrievable IDs")}{BuildMobileApprovalSummarySuffix(mobileApprovalOfferIds)}{BuildWhitelistSummarySuffix(request)}");
+		string confirmationSuffix = BuildMobileApprovalSummarySuffix(mobileApprovalOfferIds);
+
+		if ((mobileApprovalOfferIds.Count > 0) && sourceBot.HasMobileAuthenticator) {
+			try {
+				(bool confirmed, _, string message) = await sourceBot.Actions.HandleTwoFactorAuthenticationConfirmations(true, EMobileConfirmationType.Trade, mobileApprovalOfferIds, true).ConfigureAwait(false);
+				confirmationSuffix = confirmed ? " Trade confirmed." : $" Trade confirmation failed: {message}";
+			} catch (Exception exception) {
+				sourceBot.ArchiLogger.LogGenericWarningException(exception);
+				confirmationSuffix = $" Trade confirmation failed: {exception.Message}";
+			}
+		}
+
+		return requestingBot.Commands.FormatBotResponse($"Transfer {request.TransferId} completed successfully: {request.TotalItemCount} items in {completedBatchCount} batch(es). Trade offers: {(tradeOfferIds.Count > 0 ? string.Join(", ", tradeOfferIds) : "created without retrievable IDs")}{confirmationSuffix}{BuildWhitelistSummarySuffix(request)}");
 	}
 
 	private static bool IsPluginTargetCommand(string command) => command is UniqueCommand or MaxedTransferService.MaxedTransferCommand;
 
 	private static bool IsTargetCommand(string command) => IsPluginTargetCommand(command) || command is WatchCommand or WatchRepeatCommand or WatchListCommand or WatchCancelCommand or WatchNotificationsCommand || CommandAliasService.IsAsfCommand(command);
 
-	private static bool IsKnownCommand(string command) => IsPluginTargetCommand(command) || command is AliasAddCommand or AliasListCommand or AliasRemoveCommand or WatchCommand or WatchRepeatCommand or WatchListCommand or WatchCancelCommand or WatchNotificationsCommand;
+	private static bool IsKnownCommand(string command) => IsPluginTargetCommand(command) || command is AliasAddCommand or AliasListCommand or AliasRemoveCommand or WatchCommand or WatchRepeatCommand or WatchListCommand or WatchCancelCommand or WatchNotificationsCommand or WhitelistCommand or WhitelistSaveCommand;
 
 	internal void StartWatchScheduler() => _ = WatchSchedulerAsync();
 
@@ -272,7 +287,16 @@ public sealed class TransferService {
 					return bot.Commands.FormatBotResponse($"Usage: {WatchNotificationsCommand}");
 				}
 				List<MessageWatchNotification> notifications = await watchService.ListNotificationsAsync().ConfigureAwait(false);
-				string payload = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(notifications)));
+				// Send SteamIDs as strings so browsers do not round 64-bit numbers.
+				var panelNotifications = notifications.Select(static notification => new {
+					notification.Id,
+					notification.WatchId,
+					notification.CreatedAt,
+					notification.BotName,
+					SenderSteamID = notification.SenderSteamID.ToString(CultureInfo.InvariantCulture),
+					notification.Message
+				});
+				string payload = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(panelNotifications)));
 				return bot.Commands.FormatBotResponse($"MBNOTIFICATIONS:{payload}");
 			}
 
@@ -357,6 +381,45 @@ public sealed class TransferService {
 			}
 		} catch (Exception exception) {
 			bot.ArchiLogger.LogGenericWarningException(exception);
+		}
+	}
+
+	private string? HandleWhitelistCommand(Bot bot, EBotUserAccess access, string command, IReadOnlyList<string> args) {
+		if (access < EBotUserAccess.Master) {
+			return access > EBotUserAccess.None ? bot.Commands.FormatBotResponse($"Access denied. {command} requires Master access.") : null;
+		}
+
+		try {
+			if (command == WhitelistCommand) {
+				if (args.Count != 1) {
+					return bot.Commands.FormatBotResponse($"Usage: {WhitelistCommand}");
+				}
+				string json = JsonSerializer.Serialize(whitelistService.Load(), JsonPersistence.WhitelistJsonOptions);
+				string payload = Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
+				return bot.Commands.FormatBotResponse($"MBWHITELIST:{payload}");
+			}
+
+			if ((args.Count != 2) || string.IsNullOrWhiteSpace(args[1])) {
+				return bot.Commands.FormatBotResponse($"Usage: {WhitelistSaveCommand} <base64-json>");
+			}
+
+			byte[] bytes;
+			try {
+				bytes = Convert.FromBase64String(args[1]);
+			} catch (FormatException) {
+				return bot.Commands.FormatBotResponse("The whitelist data is not valid base64.");
+			}
+
+			WhitelistConfiguration? configuration = JsonSerializer.Deserialize<WhitelistConfiguration>(Encoding.UTF8.GetString(bytes), JsonPersistence.WhitelistJsonOptions);
+			if ((configuration?.Entries == null) || configuration.Entries.Any(static entry => entry is null)) {
+				return bot.Commands.FormatBotResponse("The whitelist data is not valid.");
+			}
+
+			whitelistService.Save(configuration);
+			return bot.Commands.FormatBotResponse($"Whitelist saved with {configuration.Entries.Count} entries.");
+		} catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException or ArgumentException) {
+			bot.ArchiLogger.LogGenericWarningException(exception);
+			return bot.Commands.FormatBotResponse($"Whitelist command failed: {exception.Message}");
 		}
 	}
 

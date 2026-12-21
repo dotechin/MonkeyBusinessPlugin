@@ -49,6 +49,14 @@ internal static class CommandHelp {
 				Usage: monkeywatchnotifications
 				Return recent panel-targeted watch notifications for the Monkey Business button.
 				""",
+			"mktwhitelist" => """
+				Usage: mktwhitelist
+				Return the saved item whitelist for the Monkey Business panel.
+				""",
+			"mktwhitelistsave" => """
+				Usage: mktwhitelistsave <base64-json>
+				Replace the saved item whitelist. Used by the Monkey Business panel.
+				""",
 			_ => throw new ArgumentOutOfRangeException(nameof(command), command, "Unknown plugin command.")
 		};
 
@@ -66,6 +74,8 @@ internal static class CommandHelp {
 			monkeywatchlist | List watches
 			monkeywatchcancel | Cancel watch
 			monkeywatchnotifications | List panel notifications
+			mktwhitelist | Load whitelist
+			mktwhitelistsave | Save whitelist
 
 			Use <command> --help for details.
 			""";

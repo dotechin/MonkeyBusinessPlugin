@@ -18,6 +18,14 @@ public sealed class WhitelistService {
 		this.logWarning = logWarning;
 	}
 
+	public void Save(WhitelistConfiguration configuration) {
+		ArgumentNullException.ThrowIfNull(configuration);
+
+		lock (whitelistLock) {
+			JsonPersistence.WriteAtomically(whitelistPath, JsonSerializer.Serialize(configuration, JsonPersistence.WhitelistJsonOptions));
+		}
+	}
+
 	public WhitelistConfiguration Load() {
 		lock (whitelistLock) {
 			if (!File.Exists(whitelistPath)) {
