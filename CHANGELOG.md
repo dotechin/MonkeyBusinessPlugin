@@ -2,6 +2,11 @@
 
 All notable changes to MonkeyTransferPlugin will be documented here.
 
+## [3.4.4] — 2026-12-21
+
+### Fixed
+- The Publish workflow now adds the plugin zip to a draft release first and publishes the release after that, so it works with immutable releases. Tags used by deleted immutable releases cannot be used again, so this release starts at version `3.4.4`.
+
 ## [3.4.3] — 2026-12-21
 
 ### Added
