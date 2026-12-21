@@ -27,6 +27,8 @@ Install the [Monkey Business userscript](https://raw.githubusercontent.com/dotec
 
 Use **Load bots** to populate the selectors and load the saved alias and active-watch lists from the plugin. The whitelist remains connected to `item-whitelist.json` using the browser's file picker. If ASF IPC has a password configured, the panel uses it from the current `?password=` URL when present; otherwise, enter it in the panel. The userscript does not save the password. Transfer actions show a confirmation before creating trade offers.
 
+Panel notifications require the installed plugin DLL to include the `monkeywatchnotifications` command. After updating the plugin, restart ASF; updating the userscript alone cannot add plugin commands. If ASF rejects the IPC password, use the original password rather than a stored hash and avoid repeated attempts.
+
 The panel is an additional way to use the plugin, not a replacement for the classic ASF command workflow documented below. Existing commands remain available.
 
 ## Commands
@@ -54,8 +56,8 @@ Whitelist entries are still enforced during transfers, but are managed with the 
 
 | Component | Version | Version metadata |
 |---|---:|---|
-| Monkey Business plugin | `3.3.0` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
-| Monkey Business userscript | `2.5.2` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
+| Monkey Business plugin | `3.4.1` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
+| Monkey Business userscript | `2.5.3` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
 
 ## Documentation
 
