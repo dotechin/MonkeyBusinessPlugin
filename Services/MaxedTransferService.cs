@@ -106,7 +106,7 @@ public sealed class MaxedTransferService {
 				}
 			}
 
-			string remainingSuffix = skippedCount > 0 ? $" {skippedCount} more card(s) did not fit into this offer; run the command again to send them." : string.Empty;
+			string remainingSuffix = skippedCount > 0 ? $" Surplus: {skippedCount} card(s) remain from maxed badges; run the command again to send them." : string.Empty;
 
 			return requestingBot.Commands.FormatBotResponse($"Sent {cards.Count} card(s) from {sourceBot.BotName} to {targetBot.BotName}. Trade offer: {(offerIds != null && offerIds.Count > 0 ? string.Join(", ", offerIds) : "created without retrievable ID")}.{confirmationSuffix}{remainingSuffix}");
 		} catch (Exception exception) {

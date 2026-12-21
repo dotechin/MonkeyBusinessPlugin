@@ -30,11 +30,11 @@ internal static class CommandHelp {
 				Remove a saved command alias.
 				""",
 			"monkeywatch" => """
-				Usage: monkeywatch <bot> <recipient-steamid64> <notify-steamid64> <minutes> <keyword,keyword> <message...>
-				Send a message and watch for keyword matches in private replies.
+				Usage: monkeywatch <bot> <recipient-steamid64> <notify-steamid64|panel> <minutes> <keyword,keyword> <message...>
+				Send a message and watch for keyword matches in private replies. Use panel to show matches on the Monkey Business button.
 				""",
 			"monkeywatchrepeat" => """
-				Usage: monkeywatchrepeat <bot> <recipient-steamid64> <notify-steamid64> <interval-minutes> <timeout-minutes> <pattern> <gt|gte|eq|ne|lt|lte> <number> <message...>
+				Usage: monkeywatchrepeat <bot> <recipient-steamid64> <notify-steamid64|panel> <interval-minutes> <timeout-minutes> <pattern> <gt|gte|eq|ne|lt|lte> <number> <message...>
 				Send recurring messages and compare a named count capture in matching replies.
 				""",
 			"monkeywatchlist" => """
@@ -44,6 +44,10 @@ internal static class CommandHelp {
 			"monkeywatchcancel" => """
 				Usage: monkeywatchcancel <watch-id>
 				Cancel an active message watch.
+				""",
+			"monkeywatchnotifications" => """
+				Usage: monkeywatchnotifications
+				Return recent panel-targeted watch notifications for the Monkey Business button.
 				""",
 			_ => throw new ArgumentOutOfRangeException(nameof(command), command, "Unknown plugin command.")
 		};
@@ -61,6 +65,7 @@ internal static class CommandHelp {
 			monkeywatchrepeat | Watch numeric replies
 			monkeywatchlist | List watches
 			monkeywatchcancel | Cancel watch
+			monkeywatchnotifications | List panel notifications
 
 			Use <command> --help for details.
 			""";

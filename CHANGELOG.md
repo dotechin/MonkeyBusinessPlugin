@@ -5,12 +5,15 @@ All notable changes to MonkeyTransferPlugin will be documented here.
 ## Unreleased
 
 ### Added
+- Added the Monkey Business IPC panel for transfers, maxed transfers, aliases, and message watches, with the whitelist manager retained as a tab.
+- Added panel-based message-watch notifications stored in `message-watches.json`, while preserving SteamID notifications for classic command use.
 - Added the IPC server's Tailscale address to the Steam Whitelist Manager userscript matches.
 - Added Master-only Steam message watches with keyword matching, persistent timeouts, cancellation, console logging and Steam notifications.
 - Added an optional Steam game ID filter to `mkt` and the `-f` shortcut for `--force`.
 - Added `userscripts/steam-whitelist.user.js`, a browser inventory manager for ASF's `item-whitelist.json`.
 
 ### Changed
+- Renamed the whitelist sorting option to **Whitelist first**, added **Whitelist last**, and rebranded the plugin UI and launcher as Monkey Business.
 - Removed the ASF whitelist management commands. Whitelist exclusions remain active; manage `item-whitelist.json` with the browser userscript instead.
 - Renamed the repository and plugin identity from UniqueItemTransferPlugin to MonkeyTransferPlugin. Replace the old DLL when upgrading; existing whitelist and alias files remain compatible.
 - Replaced `unique` with `mkt` and the `uniq` command prefix with `mkt`. Existing saved transfer aliases are translated on load; aliases targeting removed whitelist commands are ignored.

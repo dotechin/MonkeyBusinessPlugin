@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.5.0
+// @version      2.5.1
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -36,7 +36,8 @@
     order: "backgrounds-first",
     pageSize: 60,
     showUntradable: false,
-    wishlistFirst: false
+    whitelistFirst: false,
+    whitelistLast: false
   };
   var settings = {
     cards: DEFAULT_SETTINGS.cards,
@@ -45,7 +46,8 @@
     order: DEFAULT_SETTINGS.order,
     pageSize: DEFAULT_SETTINGS.pageSize,
     showUntradable: DEFAULT_SETTINGS.showUntradable,
-    wishlistFirst: DEFAULT_SETTINGS.wishlistFirst
+    whitelistFirst: DEFAULT_SETTINGS.whitelistFirst,
+    whitelistLast: DEFAULT_SETTINGS.whitelistLast
   };
   var GROUP_ORDER = {
     "backgrounds-first": ["backgrounds", "emoticons", "cards"],
@@ -77,10 +79,13 @@
     ["cards", "backgrounds", "emoticons"].forEach(function (key) {
       if (typeof saved[key] === "boolean") settings[key] = saved[key];
     });
-    if (saved.order === "wishlist-first") settings.wishlistFirst = true;
+    if (saved.order === "wishlist-first") settings.whitelistFirst = true;
     else if (GROUP_ORDER[saved.order]) settings.order = saved.order;
     if (typeof saved.showUntradable === "boolean") settings.showUntradable = saved.showUntradable;
-    if (typeof saved.wishlistFirst === "boolean") settings.wishlistFirst = saved.wishlistFirst;
+    if (typeof saved.whitelistFirst === "boolean") settings.whitelistFirst = saved.whitelistFirst;
+    else if (typeof saved.wishlistFirst === "boolean") settings.whitelistFirst = saved.wishlistFirst;
+    if (typeof saved.whitelistLast === "boolean") settings.whitelistLast = saved.whitelistLast;
+    if (settings.whitelistFirst && settings.whitelistLast) settings.whitelistLast = false;
     var size = Number(saved.pageSize);
     if (size >= 12 && size <= 200) settings.pageSize = Math.round(size);
   }
@@ -153,18 +158,34 @@
     button.setAttribute("aria-label", "Monkey Business");
     button.title = "Open Monkey Business";
     button.style.cssText = [
-      "z-index:2147483000", "width:54px", "height:54px", "padding:10px", "border-radius:50%",
-      "border:1px solid #66c0f4", "background:#1b2838", "color:#cfe3f2",
-      "cursor:pointer", "box-shadow:0 3px 12px rgba(0,0,0,.55)",
-      "display:flex", "align-items:center", "justify-content:center"
+      "z-index:2147483000", "position:fixed", "width:76px", "height:76px", "padding:0",
+      "border:0", "border-radius:0", "background:transparent", "box-shadow:none",
+      "cursor:pointer", "display:flex", "align-items:center", "justify-content:center",
+      "filter:drop-shadow(0 3px 5px rgba(0,0,0,.5))"
     ].join(";");
-    button.innerHTML = '<svg width="32" height="32" viewBox="0 0 64 64" aria-hidden="true">' +
-      '<path fill="#d8a56d" d="M17 14C8 14 4 22 6 31c1 6 5 10 11 10 1 11 7 18 15 18s14-7 15-18c6 0 10-4 11-10 2-9-2-17-11-17-4-7-10-10-15-10S21 7 17 14Z"/>' +
-      '<path fill="#f3d9b8" d="M20 20c-5 4-7 11-6 19 1 9 8 15 18 15s17-6 18-15c1-8-1-15-6-19-4 3-8 4-12 4s-8-1-12-4Z"/>' +
-      '<ellipse cx="22" cy="31" rx="3" ry="4" fill="#17212b"/><ellipse cx="42" cy="31" rx="3" ry="4" fill="#17212b"/>' +
-      '<path d="M25 43c4 4 10 4 14 0" fill="none" stroke="#573e32" stroke-width="3" stroke-linecap="round"/>' +
-      '<circle cx="8" cy="29" r="5" fill="#f3d9b8"/><circle cx="56" cy="29" r="5" fill="#f3d9b8"/></svg>';
-    button.addEventListener("click", function () { openPanel(); });
+    button.innerHTML = '<svg width="76" height="76" viewBox="0 0 512 512" aria-hidden="true">' +
+      '<g stroke="#383832" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path fill="#bc8056" d="M310 434c91-2 147-48 160-123 10-58-9-111-44-133-28-18-60-6-77 21-9 14-7 26 5 33 12 7 23 3 31-10 12-19 31-18 46-2 19 20 25 57 16 92-17 63-66 96-145 98Z"/>' +
+      '<path fill="#bc8056" d="M147 190c55-33 113-17 148 23 32 37 59 105 65 168 7 70-22 115-75 123H112c-23-1-28-26-13-41 10-10 28-14 48-15-9-36-2-72 24-99l-5-81Z"/>' +
+      '<path fill="#a96c45" d="M155 188c49-24 96-11 129 19l-15 58c-21 25-63 39-106 37Z" stroke="none"/>' +
+      '<path fill="none" d="M231 267c14 37 24 65 24 84 0 22-18 34-46 34h-94"/>' +
+      '<path fill="#f0d900" d="M70 285c-16 13-21 35-18 60 3 21-3 43-19 68-14 21-19 35-11 43 7 7 20 1 36-12 26-21 45-49 53-82l11-52Z"/>' +
+      '<path fill="none" d="M84 266c-15 5-27 11-38 17m37-15-8-20"/>' +
+      '<path fill="#bc8056" d="M103 303c35 8 75 13 113 20 25 5 38 20 35 42-3 22-19 33-43 33h-91c-24 0-40-13-41-34-1-24 8-47 27-61Z"/>' +
+      '<path fill="#bc8056" d="M78 145c-30-4-49 16-46 43 2 21 17 36 39 34 8 38 41 61 84 61 44 0 76-23 84-61 23 2 38-13 40-34 3-27-16-47-46-43-13-31-40-48-78-48s-64 17-77 48Z"/>' +
+      '<path fill="#ffddd4" d="M92 159c-20 21-26 48-23 79 4 34 28 54 62 56h49c34-2 58-22 62-56 3-31-3-58-23-79-16-16-34-21-52-14-10 4-15 10-17 13-2-3-7-9-17-13-18-7-36-2-52 14Z"/>' +
+      '<circle cx="111" cy="168" r="6" fill="#383832"/><circle cx="199" cy="168" r="6" fill="#383832"/>' +
+      '<path fill="none" d="M129 207c20 17 42 17 62 0"/>' +
+      '<path fill="none" d="M151 263v36m0 0 41 8"/>' +
+      '</g></svg><span id="mb-button-badge" aria-hidden="true" style="display:none;position:absolute;right:1px;top:2px;min-width:21px;height:21px;padding:0 5px;border-radius:11px;background:#d94b4b;color:#fff;font:700 12px/21px sans-serif;text-align:center;filter:none"></span>';
+    button.addEventListener("click", function () {
+      var badge = document.getElementById("mb-button-badge");
+      openPanel();
+      if (badge && badge.textContent) {
+        var tab = document.getElementById("mb-tab-watches");
+        if (tab) tab.click();
+      }
+    });
     document.body.appendChild(button);
     placeLauncher(button);
   }
@@ -188,7 +209,7 @@
     'padding:26px 16px 70px;color:#e6edf3;text-align:left;',
     'font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}',
     '#swm-overlay *,#swm-overlay *::before,#swm-overlay *::after{box-sizing:border-box}',
-    '#swm-shell{max-width:1000px;margin:0 auto;background:#0f1720;border:1px solid #2c3d4d;',
+    '#swm-shell{max-width:1200px;margin:0 auto;background:#0f1720;border:1px solid #2c3d4d;',
     'border-radius:12px;box-shadow:0 18px 60px rgba(0,0,0,.6);overflow:hidden}',
     '#swm-shell .bar{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;',
     'padding:12px 14px 12px 18px;background:#132030;border-bottom:1px solid #2c3d4d;position:sticky;top:0;z-index:5}',
@@ -287,7 +308,8 @@
     '#swm-shell .mb-auth button{flex:none}',
     '#swm-shell .mb-mode-options{display:flex;gap:12px;flex-wrap:wrap}',
     '#swm-shell .mb-mode-options label{display:flex;align-items:center;gap:5px}',
-    '#swm-shell .mb-mode-options input{width:auto}'
+    '#swm-shell .mb-mode-options input{width:auto}',
+    '#swm-shell .mb-tick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;margin-top:8px}'
   ].join("");
 
   var MARKUP = [
@@ -344,6 +366,7 @@
     '<label>Destination bot<select id="mb-maxed-target" required><option value="">Load bots first</option></select></label>',
     '<button type="submit" class="primary">Review maxed transfer</button>',
     '</form>',
+    '<p id="mb-maxed-surplus" class="ok hide" role="status"></p>',
     '<pre id="mb-maxed-output" class="mb-output hide" aria-live="polite"></pre>',
     '</section>',
 
@@ -353,8 +376,8 @@
     '<form id="mb-watch-form" class="mb-command-form">',
     '<label>Sending bot<select id="mb-watch-bot" required><option value="">Load bots first</option></select></label>',
     '<label>Recipient SteamID64<input id="mb-watch-recipient" inputmode="numeric" pattern="[0-9]{17}" required></label>',
-    '<label>Notify SteamID64<input id="mb-watch-notify" inputmode="numeric" pattern="[0-9]{17}" required></label>',
     '<label>Watch type<select id="mb-watch-type"><option value="keyword">Keyword reply</option><option value="repeat">Recurring numeric</option></select></label>',
+    '<p class="muted note wide">Matching replies appear on the Monkey Business button while this ASF commands page is open. Recent notifications are kept with the existing message-watches.json file.</p>',
     '<div id="mb-watch-keyword-fields" class="mb-command-form wide">',
     '<label>Timeout (minutes)<input id="mb-watch-minutes" type="number" min="1" max="525600" value="60" required></label>',
     '<label>Keywords (comma-separated)<input id="mb-watch-keywords" required></label>',
@@ -370,6 +393,8 @@
     '<button type="submit" class="primary">Create watch</button>',
     '</form>',
     '<div class="actions"><button type="button" id="mb-watch-list">Refresh watches</button><input id="mb-watch-cancel-id" type="text" placeholder="Watch ID"><button type="button" class="danger" id="mb-watch-cancel">Cancel watch</button></div>',
+    '<h2 style="margin-top:16px">Recent notifications</h2>',
+    '<div id="mb-watch-notifications" class="mb-output" aria-live="polite">No panel notifications yet.</div>',
     '<pre id="mb-watches-output" class="mb-output hide" aria-live="polite"></pre>',
     '</section>',
 
@@ -411,9 +436,12 @@
     '</div>',
     '<div>',
     '<span class="settings-title">Show</span>',
+    '<div class="mb-tick-grid">',
     '<label class="inline-check"><input type="checkbox" id="swm-set-untradable"> Not tradable items</label>',
     '<label class="inline-check"><input type="checkbox" id="swm-set-listed"> Whitelist only</label>',
-    '<label class="inline-check"><input type="checkbox" id="swm-set-wishlist-first"> Wishlist first</label>',
+    '<label class="inline-check"><input type="checkbox" id="swm-set-whitelist-first"> Whitelist first</label>',
+    '<label class="inline-check"><input type="checkbox" id="swm-set-whitelist-last"> Whitelist last</label>',
+    '</div>',
     '</div>',
     '<label>Show first<select id="swm-set-order">',
     '<option value="cards-first">Cards</option>',
@@ -814,7 +842,8 @@
       setBackgrounds: document.getElementById("swm-set-backgrounds"),
       setEmoticons: document.getElementById("swm-set-emoticons"),
       setUntradable: document.getElementById("swm-set-untradable"),
-      setWishlistFirst: document.getElementById("swm-set-wishlist-first"),
+      setWhitelistFirst: document.getElementById("swm-set-whitelist-first"),
+      setWhitelistLast: document.getElementById("swm-set-whitelist-last"),
       setOrder: document.getElementById("swm-set-order"),
       setPage: document.getElementById("swm-set-page"),
       fileState: document.getElementById("swm-file-state"),
@@ -866,6 +895,17 @@
     var steamid = "";
     var accountid = "";
     var botNames = [];
+    var watchNotifications = [];
+    var notificationPollInProgress = false;
+    var seenNotificationIds = [];
+    var notificationStorageKey = "mb-notification-seen-v1";
+
+    try {
+      var storedSeenIds = JSON.parse(localStorage.getItem(notificationStorageKey) || "[]");
+      if (Array.isArray(storedSeenIds)) seenNotificationIds = storedSeenIds.filter(function (id) { return typeof id === "string"; }).slice(-100);
+    } catch (error) {
+      seenNotificationIds = [];
+    }
 
     function apiPath(endpoint) {
       var path = location.pathname.replace(/\/+$/, "");
@@ -945,28 +985,108 @@
           if (bots.indexOf(previous) >= 0) select.value = previous;
         });
         setApiStatus("Loaded " + bots.length + " ASF bot(s).");
+        refreshPluginConfiguration();
+        pollWatchNotifications();
       }).catch(function (error) {
         setApiStatus(error.message || "Failed to load ASF bots.", true);
       });
     }
 
+    function callPluginCommand(requestingBot, command) {
+      if (!requestingBot) return Promise.reject(new Error("Load ASF bots before using plugin commands."));
+      if (/[\r\n]/.test(command)) return Promise.reject(new Error("Commands cannot contain line breaks."));
+      return apiRequest("Command", "POST", { Command: requestingBot + " " + command }).then(function (result) {
+        return typeof result === "string" ? result : JSON.stringify(result, null, 2);
+      });
+    }
+
     function executePluginCommand(requestingBot, command, output, button) {
-      if (!requestingBot) {
-        showCommandOutput(output, "Load bots and choose a bot first.", true);
-        return Promise.resolve();
-      }
-      if (/[\r\n]/.test(command)) {
-        showCommandOutput(output, "Commands cannot contain line breaks.", true);
-        return Promise.resolve();
-      }
       if (button) button.disabled = true;
       showCommandOutput(output, "Sending command to ASF...", false);
-      return apiRequest("Command", "POST", { Command: requestingBot + " " + command }).then(function (result) {
-        showCommandOutput(output, typeof result === "string" ? result : JSON.stringify(result, null, 2), false);
+      return callPluginCommand(requestingBot, command).then(function (result) {
+        showCommandOutput(output, result, false);
+        return result;
       }).catch(function (error) {
         showCommandOutput(output, error.message || "ASF command failed.", true);
+        return null;
       }).then(function () {
         if (button) button.disabled = false;
+      });
+    }
+
+    function refreshPluginConfiguration() {
+      if (!botNames.length) return;
+      var requestingBot = botNames[0];
+      callPluginCommand(requestingBot, "mktaliaslist").then(function (result) {
+        showCommandOutput(document.getElementById("mb-aliases-output"), result, false);
+      }).catch(function (error) {
+        showCommandOutput(document.getElementById("mb-aliases-output"), error.message, true);
+      });
+      callPluginCommand(requestingBot, "monkeywatchlist").then(function (result) {
+        showCommandOutput(document.getElementById("mb-watches-output"), result, false);
+      }).catch(function (error) {
+        showCommandOutput(document.getElementById("mb-watches-output"), error.message, true);
+      });
+    }
+
+    function markNotificationsSeen() {
+      seenNotificationIds = watchNotifications.map(function (item) { return item.Id; }).filter(Boolean).slice(-100);
+      try { localStorage.setItem(notificationStorageKey, JSON.stringify(seenNotificationIds)); } catch (error) { /* ignored */ }
+      updateNotificationButton();
+    }
+
+    function updateNotificationButton() {
+      var badge = document.getElementById("mb-button-badge");
+      var button = document.getElementById("swm-launch");
+      if (!badge || !button) return;
+      var unread = watchNotifications.filter(function (item) {
+        return item.Id && seenNotificationIds.indexOf(item.Id) < 0;
+      });
+      badge.textContent = unread.length > 99 ? "99+" : String(unread.length);
+      badge.style.display = unread.length ? "block" : "none";
+      button.title = unread.length
+        ? unread.length + " new Monkey Business notification(s). Open the message watches tab."
+        : "Open Monkey Business";
+      button.setAttribute("aria-label", unread.length
+        ? "Monkey Business, " + unread.length + " new notification(s)"
+        : "Monkey Business");
+    }
+
+    function renderNotifications() {
+      var target = document.getElementById("mb-watch-notifications");
+      if (!target) return;
+      if (!watchNotifications.length) {
+        target.textContent = "No panel notifications yet.";
+        updateNotificationButton();
+        return;
+      }
+      target.textContent = watchNotifications.slice().reverse().slice(0, 10).map(function (item) {
+        var date = item.CreatedAt ? new Date(item.CreatedAt).toLocaleString() : "";
+        return "[" + date + "] " + item.BotName + " | " + item.SenderSteamID + " | Watch " +
+          item.WatchId + "\n" + item.Message;
+      }).join("\n\n");
+      updateNotificationButton();
+    }
+
+    function pollWatchNotifications() {
+      if (!isCommandsPage() || !botNames.length || notificationPollInProgress) return Promise.resolve();
+      notificationPollInProgress = true;
+      return callPluginCommand(botNames[0], "monkeywatchnotifications").then(function (result) {
+        var match = /MBNOTIFICATIONS:([A-Za-z0-9+/=]+)/.exec(result);
+        if (!match) throw new Error("ASF returned an invalid message-watch notification response.");
+        var binary = window.atob(match[1]);
+        var bytes = new Uint8Array(binary.length);
+        for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        var events = JSON.parse(new TextDecoder().decode(bytes));
+        if (!Array.isArray(events)) throw new Error("ASF returned an invalid message-watch notification list.");
+        watchNotifications = events.filter(function (item) {
+          return item && typeof item.Id === "string" && item.Id && typeof item.Message === "string";
+        });
+        renderNotifications();
+      }).catch(function (error) {
+        setApiStatus(error.message || "Failed to load message-watch notifications.", true);
+      }).then(function () {
+        notificationPollInProgress = false;
       });
     }
 
@@ -1403,11 +1523,11 @@
     function sortItems(items) {
       var mode = picker.sort.value;
       items.sort(function (a, b) {
-        if (settings.wishlistFirst) {
-          var listedA = inWhitelist(a) ? 0 : 1;
-          var listedB = inWhitelist(b) ? 0 : 1;
-          if (listedA !== listedB) return listedA - listedB;
-        } else {
+        var listedA = inWhitelist(a) ? 1 : 0;
+        var listedB = inWhitelist(b) ? 1 : 0;
+        if (settings.whitelistFirst && listedA !== listedB) return listedB - listedA;
+        if (settings.whitelistLast && listedA !== listedB) return listedA - listedB;
+        if (!settings.whitelistFirst && !settings.whitelistLast) {
           var place = groupRank(a.Group) - groupRank(b.Group);
           if (place !== 0) return place;
         }
@@ -1883,7 +2003,8 @@
       el.setBackgrounds.checked = settings.backgrounds;
       el.setEmoticons.checked = settings.emoticons;
       el.setUntradable.checked = settings.showUntradable;
-      el.setWishlistFirst.checked = settings.wishlistFirst;
+      el.setWhitelistFirst.checked = settings.whitelistFirst;
+      el.setWhitelistLast.checked = settings.whitelistLast;
       picker.listed.checked = listedOnly;
       el.setOrder.value = settings.order;
       el.setPage.value = String(settings.pageSize);
@@ -1921,6 +2042,7 @@
           var panel = document.getElementById(other.getAttribute("aria-controls"));
           if (panel) panel.classList.toggle("hide", !selected);
         });
+        if (tab.id === "mb-tab-watches") markNotificationsSeen();
       });
     });
 
@@ -1958,7 +2080,15 @@
       if (!source || !target) return showCommandOutput(output, "Select both source and destination bots.", true);
       if (source === target) return showCommandOutput(output, "Source and destination bots must be different.", true);
       if (!window.confirm("Send non-foil cards from level 5 badges from " + source + " to " + target + "?\n\nThis creates a Steam trade offer.")) return;
-      executePluginCommand(source, "maxedtransfer " + source + " " + target, output, event.submitter);
+      var surplus = document.getElementById("mb-maxed-surplus");
+      surplus.classList.add("hide");
+      executePluginCommand(source, "maxedtransfer " + source + " " + target, output, event.submitter).then(function (result) {
+        var match = result && /Surplus:\s*(\d+)\s+card\(s\)\s+remain from maxed badges/i.exec(result);
+        if (match) {
+          surplus.textContent = "Surplus: " + match[1] + " card(s) remain from maxed badges. Run maxed transfer again to send them.";
+          surplus.classList.remove("hide");
+        }
+      });
     });
 
     var watchType = document.getElementById("mb-watch-type");
@@ -1982,12 +2112,11 @@
       event.preventDefault();
       var bot = selectedBot("mb-watch-bot");
       var recipient = document.getElementById("mb-watch-recipient").value.trim();
-      var notify = document.getElementById("mb-watch-notify").value.trim();
       var message = document.getElementById("mb-watch-message").value.trim();
       var output = document.getElementById("mb-watches-output");
       if (!bot) return showCommandOutput(output, "Load bots and choose a sending bot.", true);
-      if (!/^\d{17}$/.test(recipient) || !/^\d{17}$/.test(notify)) {
-        return showCommandOutput(output, "Recipient and notification IDs must be 17-digit SteamID64 values.", true);
+      if (!/^\d{17}$/.test(recipient)) {
+        return showCommandOutput(output, "Recipient must be a 17-digit SteamID64 value.", true);
       }
       if (!message) return showCommandOutput(output, "Enter a message to send.", true);
       var command;
@@ -1997,11 +2126,12 @@
         var timeout = document.getElementById("mb-watch-timeout").value;
         var comparison = document.getElementById("mb-watch-comparison").value;
         var threshold = document.getElementById("mb-watch-threshold").value;
-        if (/\s/.test(pattern) || !pattern || !/^\d+$/.test(interval) || !/^\d+$/.test(timeout) || !threshold) {
+        if (/\s/.test(pattern) || !pattern || !/^\d+$/.test(interval) || !/^\d+$/.test(timeout) ||
+            !/^-?\d+(?:\.\d+)?$/.test(threshold)) {
           return showCommandOutput(output, "Use a no-space regex pattern, valid minute values, and a numeric threshold.", true);
         }
         if (Number(timeout) > Number(interval)) return showCommandOutput(output, "Reply timeout cannot exceed the interval.", true);
-        command = "monkeywatchrepeat " + bot + " " + recipient + " " + notify + " " + interval + " " +
+        command = "monkeywatchrepeat " + bot + " " + recipient + " panel " + interval + " " +
           timeout + " " + pattern + " " + comparison + " " + threshold + " " + message;
         if (!window.confirm("Create a recurring message watch for " + recipient + " using bot " + bot + "?\n\nThe message will be sent immediately and then at the chosen interval.")) return;
       } else {
@@ -2011,7 +2141,7 @@
             keywords.split(",").some(function (word) { return !word.trim(); })) {
           return showCommandOutput(output, "Enter a timeout from 1 to 525600 minutes and comma-separated keywords without spaces.", true);
         }
-        command = "monkeywatch " + bot + " " + recipient + " " + notify + " " + minutes + " " + keywords + " " + message;
+        command = "monkeywatch " + bot + " " + recipient + " panel " + minutes + " " + keywords + " " + message;
         if (!window.confirm("Send this message to " + recipient + " using bot " + bot + " and watch replies for " + minutes + " minute(s)?")) return;
       }
       executePluginCommand(bot, command, output, event.submitter);
@@ -2084,8 +2214,15 @@
       applySettings();
     });
 
-    el.setWishlistFirst.addEventListener("change", function () {
-      settings.wishlistFirst = el.setWishlistFirst.checked;
+    el.setWhitelistFirst.addEventListener("change", function () {
+      settings.whitelistFirst = el.setWhitelistFirst.checked;
+      if (settings.whitelistFirst) settings.whitelistLast = false;
+      applySettings();
+    });
+
+    el.setWhitelistLast.addEventListener("change", function () {
+      settings.whitelistLast = el.setWhitelistLast.checked;
+      if (settings.whitelistLast) settings.whitelistFirst = false;
       applySettings();
     });
 
@@ -2270,6 +2407,9 @@
       el.loadNote.textContent = "Signed out of this tool. Your Steam sign-in in this browser did not change.";
       el.loadNote.classList.remove("hide");
     }
+    updateNotificationButton();
+    loadBots();
+    window.setInterval(pollWatchNotifications, 15000);
   }
 
   /* ---------- start ---------- */

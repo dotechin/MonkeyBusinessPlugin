@@ -20,6 +20,26 @@ internal static class WatchTests {
 			Check(results.Count(static result => result != null) == 1, "Only the first match triggers.");
 			Check((await restarted.ListAsync()).Count == 0, "Matched watch is removed persistently.");
 
+			MessageWatch panelWatch = CreateWatch();
+			panelWatch.SenderSteamID = 127;
+			panelWatch.NotifySteamID = 0;
+			panelWatch.PanelNotifications = true;
+			Check(await service.SendAndWatchAsync(panelWatch, () => Task.FromResult(true)), "Panel watch sends successfully without a Steam notification ID.");
+			MessageWatch? panelMatch = await service.MatchAsync("MAIN", panelWatch.SenderSteamID, "yes, received");
+			Check(panelMatch?.PanelNotifications == true, "Panel watch matches are marked for in-panel notification.");
+			await service.AddNotificationAsync(panelMatch!, "yes, received");
+			for (int index = 0; index < 55; index++) {
+				await service.AddNotificationAsync(panelMatch!, $"notification {index}");
+			}
+			List<MessageWatchNotification> notifications = await new MessageWatchService(path).ListNotificationsAsync();
+			Check(notifications.Count == 50 && notifications[0].Message == "notification 5" &&
+				notifications[^1].Message == "notification 54", "Panel notifications persist with a 50-entry retention limit.");
+
+			File.WriteAllText(path, JsonSerializer.Serialize(new[] { CreateWatch() }));
+			Check((await new MessageWatchService(path).ListAsync()).Count == 1,
+				"Legacy message-watch array configurations remain readable.");
+			File.Delete(path);
+
 			Check(!await service.SendAndWatchAsync(CreateWatch(), () => Task.FromResult(false)), "Send failure is reported.");
 			Check((await service.ListAsync()).Count == 0, "Failed send does not leave a watch.");
 			try {
