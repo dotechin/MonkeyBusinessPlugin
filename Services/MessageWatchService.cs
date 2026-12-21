@@ -15,6 +15,7 @@ internal sealed class MessageWatch {
 	public string BotName { get; set; } = "";
 	public ulong SenderSteamID { get; set; }
 	public ulong NotifySteamID { get; set; }
+	public bool PanelNotifications { get; set; }
 	public DateTimeOffset StartedAt { get; set; }
 	public DateTimeOffset ExpiresAt { get; set; }
 	public string[] Keywords { get; set; } = [];
@@ -28,7 +29,17 @@ internal sealed class MessageWatch {
 	public bool AwaitingReply { get; set; }
 }
 
+internal sealed class MessageWatchNotification {
+	public Guid Id { get; set; }
+	public Guid WatchId { get; set; }
+	public DateTimeOffset CreatedAt { get; set; }
+	public string BotName { get; set; } = "";
+	public ulong SenderSteamID { get; set; }
+	public string Message { get; set; } = "";
+}
+
 internal sealed class MessageWatchService {
+	private const int MaxStoredNotifications = 50;
 	private readonly string path;
 	private readonly SemaphoreSlim gate = new(1, 1);
 	private readonly Func<DateTimeOffset> clock;
@@ -38,6 +49,11 @@ internal sealed class MessageWatchService {
 		internal Guid WatchId { get; } = watchId;
 		internal TaskCompletionSource<bool> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 		internal int Replies { get; set; }
+	}
+
+	private sealed class MessageWatchConfiguration {
+		public List<MessageWatch> Watches { get; set; } = [];
+		public List<MessageWatchNotification> Notifications { get; set; } = [];
 	}
 
 	private static (string Bot, ulong Sender) Key(string bot, ulong sender) => (bot.ToUpperInvariant(), sender);
@@ -69,14 +85,15 @@ internal sealed class MessageWatchService {
 
 		await gate.WaitAsync().ConfigureAwait(false);
 		try {
-			List<MessageWatch> watches = Load();
+			MessageWatchConfiguration configuration = Load();
+			List<MessageWatch> watches = configuration.Watches;
 			if (pendingSends.ContainsKey(Key(watch.BotName, watch.SenderSteamID)) ||
 				watches.Any(existing => IsActive(existing) && existing.BotName.Equals(watch.BotName, StringComparison.OrdinalIgnoreCase) && existing.SenderSteamID == watch.SenderSteamID)) {
 				throw new InvalidOperationException("An active watch already exists for that bot and user.");
 			}
 			watch.NextRunAt = clock();
 			watches.Add(watch);
-			Save(watches);
+			Save(configuration);
 		} finally {
 			gate.Release();
 		}
@@ -87,7 +104,8 @@ internal sealed class MessageWatchService {
 		List<MessageWatch> timedOut = [];
 		await gate.WaitAsync().ConfigureAwait(false);
 		try {
-			List<MessageWatch> watches = Load();
+			MessageWatchConfiguration configuration = Load();
+			List<MessageWatch> watches = configuration.Watches;
 			foreach (MessageWatch watch in watches.Where(static watch => watch.IntervalMinutes > 0)) {
 				if (pendingSends.ContainsKey(Key(watch.BotName, watch.SenderSteamID))) {
 					continue;
@@ -108,7 +126,7 @@ internal sealed class MessageWatchService {
 				due.Add(watch);
 			}
 			if (due.Count > 0 || timedOut.Count > 0) {
-				Save(watches);
+				Save(configuration);
 			}
 			foreach (MessageWatch watch in due) {
 				pendingSends.Add(Key(watch.BotName, watch.SenderSteamID), new PendingSend(watch.Id));
@@ -144,7 +162,8 @@ internal sealed class MessageWatchService {
 			bool sent = false;
 			try {
 				if (result != WatchSendResult.Sent) {
-					List<MessageWatch> watches = Load();
+					MessageWatchConfiguration configuration = Load();
+					List<MessageWatch> watches = configuration.Watches;
 					MessageWatch? current = watches.Find(existing => existing.Id == watch.Id);
 					if (current != null) {
 						if (current.IntervalMinutes == 0) {
@@ -155,7 +174,7 @@ internal sealed class MessageWatchService {
 								current.NextRunAt = clock().AddMinutes(1);
 							}
 						}
-						Save(watches);
+						Save(configuration);
 					}
 				}
 				sent = result == WatchSendResult.Sent;
@@ -173,7 +192,8 @@ internal sealed class MessageWatchService {
 	internal async Task<bool> SendAndWatchAsync(MessageWatch watch, Func<Task<bool>> send) {
 		await gate.WaitAsync().ConfigureAwait(false);
 		try {
-			List<MessageWatch> watches = Load();
+			MessageWatchConfiguration configuration = Load();
+			List<MessageWatch> watches = configuration.Watches;
 			if (pendingSends.ContainsKey(Key(watch.BotName, watch.SenderSteamID)) ||
 				watches.Any(existing => IsActive(existing) && existing.BotName.Equals(watch.BotName, StringComparison.OrdinalIgnoreCase) && existing.SenderSteamID == watch.SenderSteamID)) {
 				throw new InvalidOperationException("An active watch already exists for that bot and user.");
@@ -181,7 +201,7 @@ internal sealed class MessageWatchService {
 
 			watches.RemoveAll(existing => !IsActive(existing));
 			watches.Add(watch);
-			Save(watches);
+			Save(configuration);
 			pendingSends.Add(Key(watch.BotName, watch.SenderSteamID), new PendingSend(watch.Id));
 		} finally {
 			gate.Release();
@@ -216,7 +236,8 @@ internal sealed class MessageWatchService {
 			if (pending != null && !pending.Completion.Task.Result) {
 				return null;
 			}
-			List<MessageWatch> watches = Load();
+			MessageWatchConfiguration configuration = Load();
+			List<MessageWatch> watches = configuration.Watches;
 			MessageWatch? match = watches.FirstOrDefault(watch =>
 				(watch.IntervalMinutes == 0 || watch.AwaitingReply) && watch.ExpiresAt > receivedAt &&
 				watch.BotName.Equals(botName, StringComparison.OrdinalIgnoreCase) &&
@@ -229,7 +250,7 @@ internal sealed class MessageWatchService {
 						return null;
 					}
 					watches.Remove(match);
-					Save(watches);
+					Save(configuration);
 				} else {
 					Match result = CreateRegex(match.Pattern).Match(message);
 					if (!result.Success || !result.Groups["count"].Success) {
@@ -239,7 +260,7 @@ internal sealed class MessageWatchService {
 						throw new InvalidOperationException($"Message watch {match.Id} captured an invalid number.");
 					}
 					match.AwaitingReply = false;
-					Save(watches);
+					Save(configuration);
 					bool matched = match.Comparison switch {
 						"gt" => count > match.Threshold,
 						"gte" => count >= match.Threshold,
@@ -267,7 +288,40 @@ internal sealed class MessageWatchService {
 	internal async Task<List<MessageWatch>> ListAsync() {
 		await gate.WaitAsync().ConfigureAwait(false);
 		try {
-			return Load().Where(IsActive).ToList();
+			return Load().Watches.Where(IsActive).ToList();
+		} finally {
+			gate.Release();
+		}
+	}
+
+	internal async Task<List<MessageWatchNotification>> ListNotificationsAsync() {
+		await gate.WaitAsync().ConfigureAwait(false);
+		try {
+			return [.. Load().Notifications];
+		} finally {
+			gate.Release();
+		}
+	}
+
+	internal async Task AddNotificationAsync(MessageWatch watch, string message) {
+		ArgumentNullException.ThrowIfNull(watch);
+		ArgumentNullException.ThrowIfNull(message);
+
+		await gate.WaitAsync().ConfigureAwait(false);
+		try {
+			MessageWatchConfiguration configuration = Load();
+			configuration.Notifications.Add(new MessageWatchNotification {
+				Id = Guid.NewGuid(),
+				WatchId = watch.Id,
+				CreatedAt = clock(),
+				BotName = watch.BotName,
+				SenderSteamID = watch.SenderSteamID,
+				Message = message
+			});
+			if (configuration.Notifications.Count > MaxStoredNotifications) {
+				configuration.Notifications.RemoveRange(0, configuration.Notifications.Count - MaxStoredNotifications);
+			}
+			Save(configuration);
 		} finally {
 			gate.Release();
 		}
@@ -276,29 +330,41 @@ internal sealed class MessageWatchService {
 	internal async Task<bool> CancelAsync(Guid id) {
 		await gate.WaitAsync().ConfigureAwait(false);
 		try {
-			List<MessageWatch> watches = Load();
+			MessageWatchConfiguration configuration = Load();
+			List<MessageWatch> watches = configuration.Watches;
 			if (watches.RemoveAll(watch => watch.Id == id) == 0) {
 				return false;
 			}
 
-			Save(watches);
+			Save(configuration);
 			return true;
 		} finally {
 			gate.Release();
 		}
 	}
 
-	private List<MessageWatch> Load() {
+	private MessageWatchConfiguration Load() {
 		string json;
 		try {
 			json = File.ReadAllText(path);
 		} catch (FileNotFoundException) {
-			return [];
+			return new MessageWatchConfiguration();
 		}
 
-		List<MessageWatch>? watches = JsonSerializer.Deserialize<List<MessageWatch>>(json, JsonPersistence.JsonOptions);
-		if (watches == null || watches.Any(static watch => watch == null || watch.Id == Guid.Empty || string.IsNullOrWhiteSpace(watch.BotName) ||
-			watch.SenderSteamID == 0 || watch.NotifySteamID == 0 || watch.IntervalMinutes < 0 ||
+		using JsonDocument document = JsonDocument.Parse(json);
+		MessageWatchConfiguration? configuration = document.RootElement.ValueKind switch {
+			JsonValueKind.Array => new MessageWatchConfiguration {
+				Watches = JsonSerializer.Deserialize<List<MessageWatch>>(json, JsonPersistence.JsonOptions) ?? []
+			},
+			JsonValueKind.Object => JsonSerializer.Deserialize<MessageWatchConfiguration>(json, JsonPersistence.JsonOptions),
+			_ => null
+		};
+		if (configuration?.Watches == null || configuration.Notifications == null) {
+			throw new JsonException("Invalid message watch configuration.");
+		}
+
+		if (configuration.Watches.Any(static watch => watch == null || watch.Id == Guid.Empty || string.IsNullOrWhiteSpace(watch.BotName) ||
+			watch.SenderSteamID == 0 || (!watch.PanelNotifications && watch.NotifySteamID == 0) || watch.IntervalMinutes < 0 ||
 			(watch.IntervalMinutes == 0 && (watch.StartedAt == default || watch.ExpiresAt <= watch.StartedAt ||
 				watch.Keywords == null || watch.Keywords.Length == 0 || watch.Keywords.Any(string.IsNullOrWhiteSpace))) ||
 			(watch.IntervalMinutes > 0 && (watch.IntervalMinutes > 525600 || watch.ReplyTimeoutMinutes < 1 || watch.ReplyTimeoutMinutes > watch.IntervalMinutes ||
@@ -308,17 +374,25 @@ internal sealed class MessageWatchService {
 			throw new JsonException("Invalid message watch configuration.");
 		}
 		try {
-			foreach (MessageWatch watch in watches.Where(static watch => watch.IntervalMinutes > 0)) {
+			foreach (MessageWatch watch in configuration.Watches.Where(static watch => watch.IntervalMinutes > 0)) {
 				ValidateRule(watch.Pattern, watch.Comparison);
 			}
 		} catch (ArgumentException exception) {
 			throw new JsonException("Invalid message watch pattern.", exception);
 		}
 
-		return watches;
+		if (configuration.Notifications.Any(static notification => notification == null || notification.Id == Guid.Empty ||
+			notification.WatchId == Guid.Empty || string.IsNullOrWhiteSpace(notification.BotName) || notification.SenderSteamID == 0 || notification.Message == null)) {
+			throw new JsonException("Invalid message watch notification.");
+		}
+
+		if (configuration.Notifications.Count > MaxStoredNotifications) {
+			configuration.Notifications.RemoveRange(0, configuration.Notifications.Count - MaxStoredNotifications);
+		}
+		return configuration;
 	}
 
-	private void Save(List<MessageWatch> watches) {
-		JsonPersistence.WriteAtomically(path, JsonSerializer.Serialize(watches, JsonPersistence.JsonOptions));
+	private void Save(MessageWatchConfiguration configuration) {
+		JsonPersistence.WriteAtomically(path, JsonSerializer.Serialize(configuration, JsonPersistence.JsonOptions));
 	}
 }

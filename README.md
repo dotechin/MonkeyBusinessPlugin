@@ -25,7 +25,7 @@ Monkey Business is an ArchiSteamFarm plugin (package: `MonkeyTransferPlugin`) th
 
 Install the [Monkey Business userscript](https://raw.githubusercontent.com/dotechin/MonkeyTransferPlugin/main/userscripts/steam-whitelist.user.js) with Tampermonkey or another compatible userscript manager. On the ASF IPC `/commands` page, the monkey-head button opens a panel for unique-item transfers, maxed-badge transfers, message watches, command aliases, and whitelist management.
 
-Use **Load bots** to populate the bot selectors. If ASF IPC has a password configured, enter it in the panel; the userscript keeps it only in the open page and does not save it. Transfer actions show a confirmation before creating trade offers.
+Use **Load bots** to populate the selectors and load the saved alias and active-watch lists from the plugin. The whitelist remains connected to `item-whitelist.json` using the browser's file picker. If ASF IPC has a password configured, enter it in the panel; the userscript keeps it only in the open page and does not save it. Transfer actions show a confirmation before creating trade offers.
 
 The panel is an additional way to use the plugin, not a replacement for the classic ASF command workflow documented below. Existing commands remain available.
 
@@ -40,10 +40,11 @@ All plugin commands require **Master** access.
 | Aliases | `mktaliasadd <alias> <command> [arguments]` | Create a shortcut for a supported ASF or plugin command. |
 | Aliases | `mktaliaslist` | List saved shortcuts. |
 | Aliases | `mktaliasremove <alias>` | Remove a shortcut. |
-| Message watches | `monkeywatch <bot> <recipient-steamid64> <notify-steamid64> <minutes> <keyword,keyword> <message...>` | Send a message and watch for keyword matches. |
-| Message watches | `monkeywatchrepeat <bot> <recipient-steamid64> <notify-steamid64> <interval-minutes> <timeout-minutes> <pattern> <gt\|gte\|eq\|ne\|lt\|lte> <number> <message...>` | Send a recurring message and evaluate numeric replies. |
+| Message watches | `monkeywatch <bot> <recipient-steamid64> <notify-steamid64\|panel> <minutes> <keyword,keyword> <message...>` | Send a message and watch for keyword matches. `panel` displays matches on the Monkey Business button. |
+| Message watches | `monkeywatchrepeat <bot> <recipient-steamid64> <notify-steamid64\|panel> <interval-minutes> <timeout-minutes> <pattern> <gt\|gte\|eq\|ne\|lt\|lte> <number> <message...>` | Send a recurring message and evaluate numeric replies. |
 | Message watches | `monkeywatchlist` | List active watches. |
 | Message watches | `monkeywatchcancel <watch-id>` | Cancel a watch. |
+| Message watches | `monkeywatchnotifications` | List recent panel notifications. |
 
 Use `<command> --help` (or `-h`) for command-specific usage and a compact overview. Help flags are recognized only immediately after the command. See the documentation below for behavior, examples, and constraints.
 
@@ -54,7 +55,7 @@ Whitelist entries are still enforced during transfers, but are managed with the 
 | Component | Version | Version metadata |
 |---|---:|---|
 | Monkey Business plugin | `3.3.0` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
-| Monkey Business userscript | `2.5.0` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
+| Monkey Business userscript | `2.5.1` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
 
 ## Documentation
 

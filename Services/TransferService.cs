@@ -18,6 +18,7 @@ public sealed class TransferService {
 	private const string WatchRepeatCommand = "monkeywatchrepeat";
 	private const string WatchListCommand = "monkeywatchlist";
 	private const string WatchCancelCommand = "monkeywatchcancel";
+	private const string WatchNotificationsCommand = "monkeywatchnotifications";
 	public static TransferService Instance { get; } = new();
 
 	private readonly BatchingService batchingService = new();
@@ -70,7 +71,7 @@ public sealed class TransferService {
 		return command switch {
 			UniqueCommand => await HandleUniqueTransferAsync(bot, access, args).ConfigureAwait(false),
 			AliasAddCommand or AliasListCommand or AliasRemoveCommand => HandleAliasCommand(bot, access, command, args),
-			WatchCommand or WatchRepeatCommand or WatchListCommand or WatchCancelCommand => await HandleWatchCommandAsync(bot, access, command, args, cancellationToken).ConfigureAwait(false),
+			WatchCommand or WatchRepeatCommand or WatchListCommand or WatchCancelCommand or WatchNotificationsCommand => await HandleWatchCommandAsync(bot, access, command, args, cancellationToken).ConfigureAwait(false),
 			MaxedTransferService.MaxedTransferCommand => await MaxedTransferService.Instance.HandleMaxedTransferAsync(bot, access, args).ConfigureAwait(false),
 			_ => null
 		};
@@ -188,9 +189,9 @@ public sealed class TransferService {
 
 	private static bool IsPluginTargetCommand(string command) => command is UniqueCommand or MaxedTransferService.MaxedTransferCommand;
 
-	private static bool IsTargetCommand(string command) => IsPluginTargetCommand(command) || command is WatchCommand or WatchRepeatCommand or WatchListCommand or WatchCancelCommand || CommandAliasService.IsAsfCommand(command);
+	private static bool IsTargetCommand(string command) => IsPluginTargetCommand(command) || command is WatchCommand or WatchRepeatCommand or WatchListCommand or WatchCancelCommand or WatchNotificationsCommand || CommandAliasService.IsAsfCommand(command);
 
-	private static bool IsKnownCommand(string command) => IsPluginTargetCommand(command) || command is AliasAddCommand or AliasListCommand or AliasRemoveCommand or WatchCommand or WatchRepeatCommand or WatchListCommand or WatchCancelCommand;
+	private static bool IsKnownCommand(string command) => IsPluginTargetCommand(command) || command is AliasAddCommand or AliasListCommand or AliasRemoveCommand or WatchCommand or WatchRepeatCommand or WatchListCommand or WatchCancelCommand or WatchNotificationsCommand;
 
 	internal void StartWatchScheduler() => _ = WatchSchedulerAsync();
 
@@ -262,8 +263,17 @@ public sealed class TransferService {
 				List<MessageWatch> watches = await watchService.ListAsync().ConfigureAwait(false);
 				return bot.Commands.FormatBotResponse(watches.Count == 0 ? "No active message watches." :
 					"Active message watches:\n" + string.Join("\n", watches.Select(static watch => watch.IntervalMinutes > 0
-						? $"{watch.Id} | {watch.BotName} | sender={watch.SenderSteamID} | notify={watch.NotifySteamID} | interval={watch.IntervalMinutes}m | timeout={watch.ReplyTimeoutMinutes}m | next={watch.NextRunAt:O} | awaiting={watch.AwaitingReply} | pattern={watch.Pattern} | {watch.Comparison} {watch.Threshold.ToString(CultureInfo.InvariantCulture)}"
-						: $"{watch.Id} | {watch.BotName} | sender={watch.SenderSteamID} | notify={watch.NotifySteamID} | expires={watch.ExpiresAt:O} | keywords={string.Join(",", watch.Keywords)}")));
+						? $"{watch.Id} | {watch.BotName} | sender={watch.SenderSteamID} | notify={(watch.PanelNotifications ? "panel" : watch.NotifySteamID)} | interval={watch.IntervalMinutes}m | timeout={watch.ReplyTimeoutMinutes}m | next={watch.NextRunAt:O} | awaiting={watch.AwaitingReply} | pattern={watch.Pattern} | {watch.Comparison} {watch.Threshold.ToString(CultureInfo.InvariantCulture)}"
+						: $"{watch.Id} | {watch.BotName} | sender={watch.SenderSteamID} | notify={(watch.PanelNotifications ? "panel" : watch.NotifySteamID)} | expires={watch.ExpiresAt:O} | keywords={string.Join(",", watch.Keywords)}")));
+			}
+
+			if (command == WatchNotificationsCommand) {
+				if (args.Length != 1) {
+					return bot.Commands.FormatBotResponse($"Usage: {WatchNotificationsCommand}");
+				}
+				List<MessageWatchNotification> notifications = await watchService.ListNotificationsAsync().ConfigureAwait(false);
+				string payload = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(notifications)));
+				return bot.Commands.FormatBotResponse($"MBNOTIFICATIONS:{payload}");
 			}
 
 			if (command == WatchCancelCommand) {
@@ -274,17 +284,21 @@ public sealed class TransferService {
 			}
 
 			if (command == WatchRepeatCommand) {
+				bool panelNotifications = args.Length > 3 && args[3].Equals("panel", StringComparison.OrdinalIgnoreCase);
+				bool validNotificationID = panelNotifications ||
+					(args.Length > 3 && ulong.TryParse(args[3], out ulong notificationID) && new SteamID(notificationID).IsIndividualAccount);
 				if (args.Length < 10 || !ulong.TryParse(args[2], out ulong recipientID) || !new SteamID(recipientID).IsIndividualAccount ||
-					!ulong.TryParse(args[3], out ulong notificationID) || !new SteamID(notificationID).IsIndividualAccount ||
+					!validNotificationID ||
 					!int.TryParse(args[4], out int interval) || !int.TryParse(args[5], out int timeout) ||
 					!decimal.TryParse(args[8], NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal threshold)) {
-					return bot.Commands.FormatBotResponse($"Usage: {WatchRepeatCommand} <bot> <recipient-steamid64> <notify-steamid64> <interval-minutes> <timeout-minutes> <pattern> <gt|gte|eq|ne|lt|lte> <number> <message...>");
+					return bot.Commands.FormatBotResponse($"Usage: {WatchRepeatCommand} <bot> <recipient-steamid64> <notify-steamid64|panel> <interval-minutes> <timeout-minutes> <pattern> <gt|gte|eq|ne|lt|lte> <number> <message...>");
 				}
 				if (!TryGetBot(args[1], out Bot? repeatBot) || repeatBot == null || !repeatBot.IsConnectedAndLoggedOn) {
 					return bot.Commands.FormatBotResponse("The sending bot was not found or is not connected.");
 				}
 				MessageWatch repeat = new() {
-					Id = Guid.NewGuid(), BotName = repeatBot.BotName, SenderSteamID = recipientID, NotifySteamID = notificationID,
+					Id = Guid.NewGuid(), BotName = repeatBot.BotName, SenderSteamID = recipientID,
+					NotifySteamID = panelNotifications ? 0 : ulong.Parse(args[3], CultureInfo.InvariantCulture), PanelNotifications = panelNotifications,
 					IntervalMinutes = interval, ReplyTimeoutMinutes = timeout, Pattern = args[6], Comparison = args[7].ToLowerInvariant(),
 					Threshold = threshold, Message = string.Join(" ", args.Skip(9))
 				};
@@ -293,10 +307,13 @@ public sealed class TransferService {
 				return bot.Commands.FormatBotResponse($"Recurring watch {repeat.Id} created. Check logs if sending fails.");
 			}
 
+			bool oneTimePanelNotifications = args.Length > 3 && args[3].Equals("panel", StringComparison.OrdinalIgnoreCase);
+			bool validOneTimeNotify = oneTimePanelNotifications ||
+				(args.Length > 3 && ulong.TryParse(args[3], out ulong notifyID) && new SteamID(notifyID).IsIndividualAccount);
 			if (args.Length < 7 || !ulong.TryParse(args[2], out ulong senderID) || !new SteamID(senderID).IsIndividualAccount ||
-				!ulong.TryParse(args[3], out ulong notifyID) || !new SteamID(notifyID).IsIndividualAccount ||
+				!validOneTimeNotify ||
 				!int.TryParse(args[4], out int minutes) || minutes < 1 || minutes > 525600) {
-				return bot.Commands.FormatBotResponse($"Usage: {WatchCommand} <bot> <recipient-steamid64> <notify-steamid64> <minutes> <keyword,keyword> <message...> (1-525600 minutes)");
+				return bot.Commands.FormatBotResponse($"Usage: {WatchCommand} <bot> <recipient-steamid64> <notify-steamid64|panel> <minutes> <keyword,keyword> <message...> (1-525600 minutes)");
 			}
 
 			string[] keywords = args[5].Split(',', StringSplitOptions.TrimEntries);
@@ -311,7 +328,8 @@ public sealed class TransferService {
 			DateTimeOffset now = DateTimeOffset.UtcNow;
 			MessageWatch watch = new() {
 				Id = Guid.NewGuid(), BotName = senderBot.BotName, SenderSteamID = senderID,
-				NotifySteamID = notifyID, StartedAt = now, ExpiresAt = now.AddMinutes(minutes), Keywords = keywords
+				NotifySteamID = oneTimePanelNotifications ? 0 : ulong.Parse(args[3], CultureInfo.InvariantCulture),
+				PanelNotifications = oneTimePanelNotifications, StartedAt = now, ExpiresAt = now.AddMinutes(minutes), Keywords = keywords
 			};
 			bool sent = await watchService.SendAndWatchAsync(watch, () => SendCommandMessageAsync(senderBot, senderID, string.Join(" ", args.Skip(6)))).ConfigureAwait(false);
 			return bot.Commands.FormatBotResponse(sent ? $"Message sent. Watch {watch.Id} expires at {watch.ExpiresAt:O}." : "Failed to send the message; no watch was created. Steam may have sent part of a multi-part message.");
@@ -330,6 +348,10 @@ public sealed class TransferService {
 
 			string notification = $"Message watch {match.Id}: {senderID} replied to {bot.BotName}: {message}";
 			bot.ArchiLogger.LogGenericInfo(notification);
+			if (match.PanelNotifications) {
+				await watchService.AddNotificationAsync(match, message).ConfigureAwait(false);
+				return;
+			}
 			if (!await bot.SendMessage(match.NotifySteamID, notification).ConfigureAwait(false)) {
 				bot.ArchiLogger.LogGenericWarning($"Failed to send notification for message watch {match.Id} to {match.NotifySteamID}.");
 			}

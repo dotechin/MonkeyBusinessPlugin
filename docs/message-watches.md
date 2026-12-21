@@ -3,17 +3,18 @@
 These commands require **Master** access:
 
 ```text
-monkeywatch <bot> <recipient-steamid64> <notify-steamid64> <minutes> <keyword,keyword> <message...>
-monkeywatchrepeat <bot> <recipient-steamid64> <notify-steamid64> <interval-minutes> <timeout-minutes> <pattern> <gt|gte|eq|ne|lt|lte> <number> <message...>
+monkeywatch <bot> <recipient-steamid64> <notify-steamid64|panel> <minutes> <keyword,keyword> <message...>
+monkeywatchrepeat <bot> <recipient-steamid64> <notify-steamid64|panel> <interval-minutes> <timeout-minutes> <pattern> <gt|gte|eq|ne|lt|lte> <number> <message...>
 monkeywatchlist
 monkeywatchcancel <watch-id>
+monkeywatchnotifications
 ```
 
-For example, `monkeywatch MAIN 76561198000000001 76561198000000002 60 yes,accepted Hello, are you available?` sends the message from `MAIN` to the first Steam ID and watches that user's private replies for 60 minutes. The first reply containing any keyword (case-insensitive substring match) is logged and forwarded to the second Steam ID. List active watches to find the ID needed to cancel one. Specify a timeout from 1 to 525600 minutes and comma-separated single-token keywords.
+For example, `monkeywatch MAIN 76561198000000001 76561198000000002 60 yes,accepted Hello, are you available?` sends the message from `MAIN` to the first Steam ID and watches that user's private replies for 60 minutes. The first reply containing any keyword (case-insensitive substring match) is logged and forwarded to the second Steam ID. Use `panel` instead of a notification SteamID to show matches on the Monkey Business launcher while its ASF IPC page is open. `monkeywatchnotifications` returns recent panel notifications; the panel polls it automatically. List active watches to find the ID needed to cancel one. Specify a timeout from 1 to 525600 minutes and comma-separated single-token keywords.
 
 Messages sent by watches are plain chat messages: ASF's `SteamMessagePrefix` (`/me ` by default) is not added, so other bots receive the command exactly as written. Messages are limited to 1900 bytes and are not split.
 
-Watches are stored in `message-watches.json` next to the plugin DLL. One-time watches survive restarts until matched, cancelled, or expired. Only one active watch per bot and recipient is allowed. Messages received while ASF is offline cannot be guaranteed; group messages and outgoing echoes do not trigger watches. Older messages are ignored when Steam supplies a timestamp. Steam's friendship, account and messaging restrictions apply. A failed notification is logged, but is not retried; a one-time watch ends on the first match. A partially sent message can still reach the recipient if Steam fails during sending. If ASF stops during sending, the persisted watch may remain even if the message was not delivered. Protect the watch file and ASF logs, as they contain Steam IDs, keywords and potentially message content.
+Watches and up to 50 recent panel notifications are stored together in `message-watches.json` next to the plugin DLL. Existing array-format watch files continue to load and are upgraded to the combined format when written. One-time watches survive restarts until matched, cancelled, or expired. Only one active watch per bot and recipient is allowed. Messages received while ASF is offline cannot be guaranteed; group messages and outgoing echoes do not trigger watches. Older messages are ignored when Steam supplies a timestamp. Steam's friendship, account and messaging restrictions apply. A failed Steam notification is logged, but is not retried; panel notifications are persisted for the panel to retrieve. A one-time watch ends on the first match. A partially sent message can still reach the recipient if Steam fails during sending. If ASF stops during sending, the persisted watch may remain even if the message was not delivered. Protect the watch file and ASF logs, as they contain Steam IDs, keywords and potentially message content.
 
 ## Recurring numeric watches
 
@@ -23,7 +24,7 @@ Watches are stored in `message-watches.json` next to the plugin DLL. One-time wa
 monkeywatchrepeat MAIN 76561198000000001 76561198000000002 60 5 (?<count>[0-9][0-9,]*)\s+you\sdon't\sown\. gt 0 !checkemoticons
 ```
 
-Replace the first Steam ID with the other bot's ID and the second with your own. Every 60 minutes, `MAIN` sends `!checkemoticons` and waits up to 5 minutes for a reply containing a number followed by `you don't own.`. It forwards the reply to you only if that number is greater than zero. This selects the missing-item count, not the total inventory count. It does not purchase or transfer items.
+Replace the first Steam ID with the other bot's ID and the second with your own. Every 60 minutes, `MAIN` sends `!checkemoticons` and waits up to 5 minutes for a reply containing a number followed by `you don't own.`. It forwards the reply to you only if that number is greater than zero. Use `panel` in place of the second Steam ID to show qualifying replies in Monkey Business instead. This selects the missing-item count, not the total inventory count. It does not purchase or transfer items.
 
 The pattern is a case-insensitive .NET regular expression in a single argument; use `\s` instead of literal spaces. It must include a named `(?<count>...)` capture containing the number to compare. Captured numbers use invariant formatting (for example `1234`, `1,234`, or `12.5`). The operators are `gt` (greater than), `gte`, `eq`, `ne`, `lt`, and `lte`; the threshold uses a decimal point and no thousands separator.
 
