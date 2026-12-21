@@ -1,4 +1,4 @@
-# Monkey Business
+# Monkey Business Manager
 
 Monkey Business is an ArchiSteamFarm plugin (package: `MonkeyTransferPlugin`) that transfers eligible Steam Community items (app **753**, context **6**) between ASF bots.
 
