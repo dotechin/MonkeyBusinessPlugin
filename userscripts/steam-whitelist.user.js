@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.5.2
+// @version      2.5.3
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -179,12 +179,7 @@
       '<path fill="none" d="M151 263v36m0 0 41 8"/>' +
       '</g></svg><span id="mb-button-badge" aria-hidden="true" style="display:none;position:absolute;right:1px;top:2px;min-width:21px;height:21px;padding:0 5px;border-radius:11px;background:#d94b4b;color:#fff;font:700 12px/21px sans-serif;text-align:center;filter:none"></span>';
     button.addEventListener("click", function () {
-      var badge = document.getElementById("mb-button-badge");
       openPanel();
-      if (badge && badge.textContent) {
-        var tab = document.getElementById("mb-tab-watches");
-        if (tab) tab.click();
-      }
     });
     document.body.appendChild(button);
     placeLauncher(button);
@@ -318,7 +313,7 @@
 
     '<div class="bar">',
     '<h1>Monkey Business</h1>',
-    '<div class="mb-auth"><input id="mb-ipc-password" type="password" autocomplete="new-password" aria-label="ASF IPC password" placeholder="ASF IPC password (if required)"><button type="button" id="mb-load-bots">Load bots</button></div>',
+    '<div class="mb-auth"><input id="mb-ipc-password" type="password" autocomplete="off" name="monkey-business-ipc-credential" spellcheck="false" data-lpignore="true" data-bwignore="true" data-1p-ignore="true" aria-label="ASF IPC password" placeholder="ASF IPC password (if required)"><button type="button" id="mb-load-bots">Load bots</button></div>',
     '<button type="button" id="swm-settings-btn" title="Settings" aria-label="Settings">Settings</button>',
     '<button type="button" id="swm-close" class="close-x" title="Close" aria-label="Close">',
     '<svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true">',
@@ -544,6 +539,8 @@
     if (!overlay) return;
     overlay.classList.remove("hide");
     document.documentElement.style.overflow = "hidden";
+    var whitelistTab = document.getElementById("mb-tab-whitelist");
+    if (whitelistTab) whitelistTab.click();
     var close = document.getElementById("swm-close");
     if (close) close.focus();
   }
@@ -897,6 +894,7 @@
     var botNames = [];
     var watchNotifications = [];
     var notificationPollInProgress = false;
+    var notificationCommandUnsupported = false;
     var ipcAuthenticationRejected = false;
     var ipcPasswordInput = document.getElementById("mb-ipc-password");
 
@@ -950,7 +948,7 @@
             var message = data && (data.Message || data.message);
             if (response.status === 401) {
               ipcAuthenticationRejected = true;
-              throw new Error("ASF rejected the request. The panel uses the password from the current ASF page URL or the password entered above. Check it before retrying; repeated failures can temporarily block this IP.");
+              throw new Error("ASF rejected the IPC password. Use the original password (not a stored hash), from the current ASF page URL or the field above. Check it before retrying; repeated failures can temporarily block this IP.");
             }
             if (response.status === 403) throw new Error("ASF denied the request. Check the IPC password and ASF network access settings.");
             throw new Error(message || ("ASF returned HTTP " + response.status + "."));
@@ -1065,7 +1063,7 @@
       badge.textContent = unread.length > 99 ? "99+" : String(unread.length);
       badge.style.display = unread.length ? "block" : "none";
       button.title = unread.length
-        ? unread.length + " new Monkey Business notification(s). Open the message watches tab."
+        ? unread.length + " new Monkey Business notification(s). Open the panel, then select Message watches."
         : "Open Monkey Business";
       button.setAttribute("aria-label", unread.length
         ? "Monkey Business, " + unread.length + " new notification(s)"
@@ -1089,17 +1087,24 @@
     }
 
     function pollWatchNotifications() {
-      if (!isCommandsPage() || !botNames.length || notificationPollInProgress) return Promise.resolve();
+      if (!isCommandsPage() || !botNames.length || notificationPollInProgress ||
+          notificationCommandUnsupported || ipcAuthenticationRejected) return Promise.resolve();
       notificationPollInProgress = true;
       return callPluginCommand(botNames[0], "monkeywatchnotifications").then(function (result) {
         var match = /MBNOTIFICATIONS:\s*([A-Za-z0-9+/=]+)/i.exec(result);
         if (!match) {
           var responseText = String(result || "").replace(/\s+/g, " ").trim();
+          if (/unknown command|not recognized|unsupported command/i.test(responseText)) {
+            notificationCommandUnsupported = true;
+            var target = document.getElementById("mb-watch-notifications");
+            if (target) {
+              target.textContent = "Panel notifications are unavailable because the installed MonkeyTransferPlugin does not support monkeywatchnotifications. Update the plugin DLL and restart ASF; the userscript alone cannot add this command.";
+            }
+            updateNotificationButton();
+            return;
+          }
           var detail = responseText ? responseText.slice(0, 240) : "(empty response)";
-          var hint = /unknown command|not recognized|unsupported command/i.test(responseText)
-            ? " Update MonkeyTransferPlugin to a version that supports panel notifications."
-            : "";
-          throw new Error("Could not read the message-watch notification response from ASF: " + detail + "." + hint);
+          throw new Error("Could not read the message-watch notification response from ASF: " + detail + ".");
         }
         var binary = window.atob(match[1]);
         var bytes = new Uint8Array(binary.length);
@@ -1121,6 +1126,7 @@
         });
         renderNotifications();
       }).catch(function (error) {
+        if (ipcAuthenticationRejected) return;
         setApiStatus(error.message || "Failed to load message-watch notifications.", true);
       }).then(function () {
         notificationPollInProgress = false;
@@ -1564,10 +1570,8 @@
         var listedB = inWhitelist(b) ? 1 : 0;
         if (settings.whitelistFirst && listedA !== listedB) return listedB - listedA;
         if (settings.whitelistLast && listedA !== listedB) return listedA - listedB;
-        if (!settings.whitelistFirst && !settings.whitelistLast) {
-          var place = groupRank(a.Group) - groupRank(b.Group);
-          if (place !== 0) return place;
-        }
+        var place = groupRank(a.Group) - groupRank(b.Group);
+        if (place !== 0) return place;
         if (mode === "name") return byName(a, b);
         if (mode === "type") return byType(a, b) || byName(a, b);
         var ga = gameLabel(a).toLowerCase();
