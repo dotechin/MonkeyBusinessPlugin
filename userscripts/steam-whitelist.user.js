@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.5.8
+// @version      2.5.9
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -994,6 +994,9 @@
           if (!response.ok) {
             var message = data && (data.Message || data.message);
             if (response.status === 401) {
+              if (!password) {
+                throw new Error("Enter your ASF IPC password, then press Load bots.");
+              }
               ipcAuthenticationRejected = true;
               storeSessionPassword("");
               throw new Error("ASF rejected the IPC password. Use the original password (not a stored hash), from the current ASF page URL or the field above. Check it before retrying; repeated failures can temporarily block this IP.");
