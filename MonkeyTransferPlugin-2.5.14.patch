@@ -1,0 +1,400 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 011b791..60b7a99 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -2,6 +2,14 @@
+ 
+ All notable changes to MonkeyTransferPlugin will be documented here.
+ 
++## [3.4.7] — 2026-12-22
++
++### Added
++- Panel: the Maxed transfer tab now has an **Ignore event cards (sales, awards)** checkbox. It is on by default. Event cards do not stop at level 5, so the plugin does not send them unless you clear the checkbox. Userscript updated to `2.5.14`.
++
++### Changed
++- `maxedtransfer` and `mktmaxedinfo` now ignore event cards (cards with the Steam `Event` tag, such as Winter Sale and Summer Sale cards) by default. Add `--include-events` to include them. The panel summary shows how many event cards were ignored.
++
+ ## [3.4.6] — 2026-12-22
+ 
+ ### Changed
+diff --git a/README.md b/README.md
+index 9702ec8..e858d9e 100644
+--- a/README.md
++++ b/README.md
+@@ -18,7 +18,7 @@ Monkey Business is an ArchiSteamFarm plugin (package: `MonkeyTransferPlugin`) th
+ - Includes a browser userscript for creating and managing `item-whitelist.json` from the ASF IPC Commands page
+ - Supports persistent shortcuts for ASF and plugin commands and their arguments
+ - Sends Steam chat messages and watches replies for keywords or recurring numeric checks
+-- `maxedtransfer` moves spare non-foil trading cards from maxed (level 5) badges to another bot
++- `maxedtransfer` moves spare non-foil trading cards from maxed (level 5) badges to another bot; event cards such as sale and award cards are ignored by default
+ - Logs inventory and transfer failures through ASF logging
+ 
+ ## Monkey Business panel
+@@ -38,8 +38,8 @@ All plugin commands require **Master** access.
+ | Area | Command | Description |
+ |---|---|---|
+ | Transfer | `mkt <bot1> <bot2> [gameID] [modes] [--force\|-f]` | Send eligible unique items from one bot to another. |
+-| Transfer | `maxedtransfer BotA BotB` or `maxedtransfer BotB` | Send non-foil cards from maxed badges; the one-bot form uses the bot receiving the command as the source. |
+-| Transfer | `mktmaxedinfo BotA` | Return maxed badge and ready card counts for the Monkey Business panel. |
++| Transfer | `maxedtransfer BotA BotB [--include-events]` or `maxedtransfer BotB [--include-events]` | Send non-foil cards from maxed badges; event cards are ignored unless `--include-events` is given. The one-bot form uses the bot receiving the command as the source. |
++| Transfer | `mktmaxedinfo BotA [--include-events]` | Return maxed badge and ready card counts for the Monkey Business panel. |
+ | Aliases | `mktaliasadd <alias> <command> [arguments]` | Create a shortcut for a supported ASF or plugin command. |
+ | Aliases | `mktaliaslist` | List saved shortcuts. |
+ | Aliases | `mktaliasremove <alias>` | Remove a shortcut. |
+@@ -59,8 +59,8 @@ Whitelist entries are still enforced during transfers, but are managed with the
+ 
+ | Component | Version | Version metadata |
+ |---|---:|---|
+-| Monkey Business plugin | `3.4.6` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
+-| Monkey Business userscript | `2.5.13` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
++| Monkey Business plugin | `3.4.7` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
++| Monkey Business userscript | `2.5.14` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
+ 
+ ## Documentation
+ 
+diff --git a/Services/CommandHelp.cs b/Services/CommandHelp.cs
+index e644d7e..46dbb95 100644
+--- a/Services/CommandHelp.cs
++++ b/Services/CommandHelp.cs
+@@ -14,11 +14,12 @@ internal static class CommandHelp {
+ 				--force or -f skips the destination ownership check. Booster packs always skip it and the whitelist.
+ 				""",
+ 			"maxedtransfer" => """
+-				Usage: maxedtransfer BotA BotB or maxedtransfer BotB
++				Usage: maxedtransfer BotA BotB [--include-events] or maxedtransfer BotB [--include-events]
+ 				Send non-foil cards from level 5 badges to another ASF bot, up to 256 per offer. BotA defaults to the bot receiving the command.
++				Event cards from sales, awards and other special events are ignored, because those badges do not stop at level 5. Add --include-events to send them too.
+ 				""",
+ 			"mktmaxedinfo" => """
+-				Usage: mktmaxedinfo BotA
++				Usage: mktmaxedinfo BotA [--include-events]
+ 				Return maxed badge count and ready card count for the Monkey Business panel.
+ 				""",
+ 			"mktaliasadd" => """
+diff --git a/Services/MaxedTransferService.cs b/Services/MaxedTransferService.cs
+index 82221a4..612081d 100644
+--- a/Services/MaxedTransferService.cs
++++ b/Services/MaxedTransferService.cs
+@@ -12,6 +12,8 @@ namespace MonkeyTransferPlugin.Services;
+ public sealed class MaxedTransferService {
+ 	public const string MaxedTransferCommand = "maxedtransfer";
+ 	public const string MaxedInfoCommand = "mktmaxedinfo";
++	private const string IgnoreEventsFlag = "--ignore-events";
++	private const string IncludeEventsFlag = "--include-events";
+ 	private const uint MaxedBadgeLevel = 5;
+ 	private const int MaxCardsPerOffer = BatchingService.SafeBatchLimit;
+ 	private static readonly HttpClient ProfileHttpClient = CreateProfileHttpClient();
+@@ -30,16 +32,20 @@ public sealed class MaxedTransferService {
+ 			return access > EBotUserAccess.None ? requestingBot.Commands.FormatBotResponse($"Access denied. {MaxedTransferCommand} requires Master access.") : null;
+ 		}
+ 
+-		if (args.Count is < 2 or > 3) {
+-			return requestingBot.Commands.FormatBotResponse($"Usage: {MaxedTransferCommand} BotA BotB or {MaxedTransferCommand} BotB");
++		if (!TryParseArguments(args, out bool includeEvents, out List<string> botNames, out string? optionError)) {
++			return requestingBot.Commands.FormatBotResponse($"{optionError} Usage: {MaxedTransferCommand} BotA BotB [--include-events] or {MaxedTransferCommand} BotB [--include-events]");
+ 		}
+ 
+-		Bot? sourceBot = args.Count == 3 ? Bot.GetBot(args[1]) : requestingBot;
+-		string targetName = args[^1];
++		if (botNames.Count is < 1 or > 2) {
++			return requestingBot.Commands.FormatBotResponse($"Usage: {MaxedTransferCommand} BotA BotB [--include-events] or {MaxedTransferCommand} BotB [--include-events]");
++		}
++
++		Bot? sourceBot = botNames.Count == 2 ? Bot.GetBot(botNames[0]) : requestingBot;
++		string targetName = botNames[^1];
+ 		Bot? targetBot = Bot.GetBot(targetName);
+ 
+ 		if (sourceBot == null) {
+-			return requestingBot.Commands.FormatBotResponse($"Source bot {args[1]} is not a bot registered in ASF.");
++			return requestingBot.Commands.FormatBotResponse($"Source bot {botNames[0]} is not a bot registered in ASF.");
+ 		}
+ 
+ 		if (targetBot == null) {
+@@ -63,17 +69,20 @@ public sealed class MaxedTransferService {
+ 			return requestingBot.Commands.FormatBotResponse($"Failed to fetch {sourceBot.BotName}'s badge levels: {exception.Message}");
+ 		}
+ 
+-		List<Asset> cards;
++		MaxedCardSelection selection;
+ 
+ 		try {
+-			cards = await GetMaxedCardsAsync(sourceBot, maxedAppIDs).ConfigureAwait(false);
++			selection = await GetMaxedCardsAsync(sourceBot, maxedAppIDs, includeEvents).ConfigureAwait(false);
+ 		} catch (Exception exception) {
+ 			sourceBot.ArchiLogger.LogGenericWarningException(exception);
+ 			return requestingBot.Commands.FormatBotResponse($"Failed to fetch {sourceBot.BotName}'s inventory: {exception.Message}");
+ 		}
+ 
++		List<Asset> cards = selection.Cards;
++		string ignoredSuffix = selection.IgnoredEventCards > 0 ? $" Ignored {selection.IgnoredEventCards} event card(s). Use {IncludeEventsFlag} to include them." : string.Empty;
++
+ 		if (cards.Count == 0) {
+-			return requestingBot.Commands.FormatBotResponse($"No tradable non-foil trading cards from level {MaxedBadgeLevel} badges found on {sourceBot.BotName}; nothing was sent.");
++			return requestingBot.Commands.FormatBotResponse($"No tradable non-foil trading cards from level {MaxedBadgeLevel} badges found on {sourceBot.BotName}; nothing was sent.{ignoredSuffix}");
+ 		}
+ 
+ 		int skippedCount = Math.Max(0, cards.Count - MaxCardsPerOffer);
+@@ -111,7 +120,7 @@ public sealed class MaxedTransferService {
+ 
+ 			string remainingSuffix = skippedCount > 0 ? $" Surplus: {skippedCount} card(s) remain from maxed badges; run the command again to send them." : string.Empty;
+ 
+-			return requestingBot.Commands.FormatBotResponse($"Sent {cards.Count} card(s) from {sourceBot.BotName} to {targetBot.BotName}. Trade offer: {(offerIds != null && offerIds.Count > 0 ? string.Join(", ", offerIds) : "created without retrievable ID")}.{confirmationSuffix}{remainingSuffix}");
++			return requestingBot.Commands.FormatBotResponse($"Sent {cards.Count} card(s) from {sourceBot.BotName} to {targetBot.BotName}. Trade offer: {(offerIds != null && offerIds.Count > 0 ? string.Join(", ", offerIds) : "created without retrievable ID")}.{confirmationSuffix}{remainingSuffix}{ignoredSuffix}");
+ 		} catch (Exception exception) {
+ 			sourceBot.ArchiLogger.LogGenericWarningException(exception);
+ 			return requestingBot.Commands.FormatBotResponse($"Failed to send the trade offer: {exception.Message}");
+@@ -126,14 +135,18 @@ public sealed class MaxedTransferService {
+ 			return access > EBotUserAccess.None ? requestingBot.Commands.FormatBotResponse($"Access denied. {MaxedInfoCommand} requires Master access.") : null;
+ 		}
+ 
+-		if (args.Count != 2) {
+-			return requestingBot.Commands.FormatBotResponse($"Usage: {MaxedInfoCommand} BotA");
++		if (!TryParseArguments(args, out bool includeEvents, out List<string> botNames, out string? optionError)) {
++			return requestingBot.Commands.FormatBotResponse($"{optionError} Usage: {MaxedInfoCommand} BotA [--include-events]");
+ 		}
+ 
+-		Bot? sourceBot = Bot.GetBot(args[1]);
++		if (botNames.Count != 1) {
++			return requestingBot.Commands.FormatBotResponse($"Usage: {MaxedInfoCommand} BotA [--include-events]");
++		}
++
++		Bot? sourceBot = Bot.GetBot(botNames[0]);
+ 
+ 		if (sourceBot == null) {
+-			return requestingBot.Commands.FormatBotResponse($"Source bot {args[1]} is not a bot registered in ASF.");
++			return requestingBot.Commands.FormatBotResponse($"Source bot {botNames[0]} is not a bot registered in ASF.");
+ 		}
+ 
+ 		if (!sourceBot.IsConnectedAndLoggedOn) {
+@@ -142,8 +155,10 @@ public sealed class MaxedTransferService {
+ 
+ 		try {
+ 			HashSet<uint> maxedAppIDs = await GetMaxedBadgeAppIDsAsync(sourceBot).ConfigureAwait(false);
+-			List<Asset> cards = await GetMaxedCardsAsync(sourceBot, maxedAppIDs).ConfigureAwait(false);
+-			string json = JsonSerializer.Serialize(new MaxedInfoPayload(sourceBot.BotName, maxedAppIDs.Count, cards.Count, MaxCardsPerOffer));
++			MaxedCardSelection selection = await GetMaxedCardsAsync(sourceBot, maxedAppIDs, includeEvents).ConfigureAwait(false);
++			int ignoredEventBadges = selection.EventAppIDs.Count(maxedAppIDs.Contains);
++			int maxedBadgeCount = includeEvents ? maxedAppIDs.Count : maxedAppIDs.Count - ignoredEventBadges;
++			string json = JsonSerializer.Serialize(new MaxedInfoPayload(sourceBot.BotName, maxedBadgeCount, selection.Cards.Count, MaxCardsPerOffer, selection.IgnoredEventCards));
+ 			string payload = Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
+ 			return requestingBot.Commands.FormatBotResponse($"MBMAXEDINFO:{payload}");
+ 		} catch (Exception exception) {
+@@ -152,16 +167,72 @@ public sealed class MaxedTransferService {
+ 		}
+ 	}
+ 
+-	private static async Task<List<Asset>> GetMaxedCardsAsync(Bot sourceBot, HashSet<uint> maxedAppIDs) {
++	private static bool TryParseArguments(IReadOnlyList<string> args, out bool includeEvents, out List<string> botNames, out string? error) {
++		includeEvents = false;
++		botNames = [];
++		error = null;
++
++		for (int i = 1; i < args.Count; i++) {
++			string arg = args[i];
++
++			if (arg.Equals(IncludeEventsFlag, StringComparison.OrdinalIgnoreCase)) {
++				includeEvents = true;
++			} else if (arg.Equals(IgnoreEventsFlag, StringComparison.OrdinalIgnoreCase)) {
++				includeEvents = false;
++			} else if (arg.StartsWith("-", StringComparison.Ordinal)) {
++				error = $"Unknown option {arg}.";
++				return false;
++			} else {
++				botNames.Add(arg);
++			}
++		}
++
++		return true;
++	}
++
++	private static async Task<MaxedCardSelection> GetMaxedCardsAsync(Bot sourceBot, HashSet<uint> maxedAppIDs, bool includeEvents) {
+ 		List<Asset> cards = [];
++		HashSet<uint> eventAppIDs = [];
++		int ignoredEventCards = 0;
+ 
+ 		await foreach (Asset asset in sourceBot.ArchiHandler.GetMyInventoryAsync(Asset.SteamAppID, Asset.SteamCommunityContextID, tradableOnly: true)) {
+-			if ((asset.AppID == Asset.SteamAppID) && (asset.ContextID == Asset.SteamCommunityContextID) && asset.Tradable && (asset.Type == EAssetType.TradingCard) && maxedAppIDs.Contains(asset.RealAppID)) {
+-				cards.Add(new Asset(asset.AppID, asset.ContextID, asset.ClassID, asset.Amount, asset.Description?.DeepClone(), asset.AssetID, asset.InstanceID));
++			if ((asset.AppID != Asset.SteamAppID) || (asset.ContextID != Asset.SteamCommunityContextID) || !asset.Tradable || (asset.Type != EAssetType.TradingCard)) {
++				continue;
++			}
++
++			bool isEventCard = IsEventCard(asset);
++
++			if (isEventCard && (asset.RealAppID != 0)) {
++				eventAppIDs.Add(asset.RealAppID);
+ 			}
++
++			if (!maxedAppIDs.Contains(asset.RealAppID)) {
++				continue;
++			}
++
++			if (isEventCard && !includeEvents) {
++				ignoredEventCards++;
++				continue;
++			}
++
++			cards.Add(new Asset(asset.AppID, asset.ContextID, asset.ClassID, asset.Amount, asset.Description?.DeepClone(), asset.AssetID, asset.InstanceID));
+ 		}
+ 
+-		return cards;
++		return new MaxedCardSelection(cards, eventAppIDs, ignoredEventCards);
++	}
++
++	private static bool IsEventCard(Asset asset) {
++		if (asset.Description == null) {
++			return false;
++		}
++
++		foreach (var tag in asset.Description.Tags) {
++			if (tag.Identifier.Equals("Event", StringComparison.OrdinalIgnoreCase)) {
++				return true;
++			}
++		}
++
++		return false;
+ 	}
+ 
+ 	private static async Task<HashSet<uint>> GetMaxedBadgeAppIDsAsync(Bot bot) {
+@@ -227,11 +298,13 @@ public sealed class MaxedTransferService {
+ 		HttpClient client = new(new SocketsHttpHandler { AutomaticDecompression = System.Net.DecompressionMethods.All }) {
+ 			Timeout = TimeSpan.FromSeconds(30)
+ 		};
+-		client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; MonkeyTransferPlugin/3.4.6)");
++		client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; MonkeyTransferPlugin/3.4.7)");
+ 		return client;
+ 	}
+ 
+-	private sealed record MaxedInfoPayload(string BotName, int MaxedBadges, int Cards, int BatchLimit);
++	private sealed record MaxedCardSelection(List<Asset> Cards, HashSet<uint> EventAppIDs, int IgnoredEventCards);
++
++	private sealed record MaxedInfoPayload(string BotName, int MaxedBadges, int Cards, int BatchLimit, int IgnoredEventCards);
+ 
+ 	private sealed class BadgesResponse {
+ 		[JsonInclude]
+diff --git a/Tests/Program.cs b/Tests/Program.cs
+index 0353f21..fa24943 100644
+--- a/Tests/Program.cs
++++ b/Tests/Program.cs
+@@ -46,8 +46,8 @@ try {
+ 	}
+ 	Check(CommandHelp.BuildMessage("mkt").Contains("[gameID] [modes] [--force|-f]", StringComparison.Ordinal),
+ 		"mkt help should document game ID filtering and the short force flag.");
+-	Check(CommandHelp.BuildMessage("maxedtransfer").StartsWith("Usage: maxedtransfer BotA BotB or maxedtransfer BotB", StringComparison.Ordinal),
+-		"Maxed transfer help should show both accepted argument forms.");
++	Check(CommandHelp.BuildMessage("maxedtransfer").StartsWith("Usage: maxedtransfer BotA BotB [--include-events] or maxedtransfer BotB [--include-events]", StringComparison.Ordinal),
++		"Maxed transfer help should show both accepted argument forms and the event option.");
+ 	Check(CommandHelp.BuildMessage("monkeywatchrepeat").Contains("<pattern> <gt|gte|eq|ne|lt|lte> <number>", StringComparison.Ordinal),
+ 		"Recurring watch help should include comparison arguments.");
+ 	Expect<ArgumentOutOfRangeException>(() => CommandHelp.BuildMessage("notacommand"));
+diff --git a/docs/maxedtransfer.md b/docs/maxedtransfer.md
+index 409ddc9..302800b 100644
+--- a/docs/maxedtransfer.md
++++ b/docs/maxedtransfer.md
+@@ -1,14 +1,17 @@
+ # Maxed transfer
+ 
+-## `maxedtransfer BotA BotB` or `maxedtransfer BotB`
++## `maxedtransfer BotA BotB [--include-events]` or `maxedtransfer BotB [--include-events]`
+ 
+ Sends spare trading cards from badges that are already maxed (level 5) from `BotA` to `BotB` in a single trade offer. If `BotA` is omitted, the bot that received the command is used.
+ 
++Event cards from Steam sales, Steam Awards, and other special events are ignored by default. Those badges do not stop at level 5, so their cards are not spare when the badge reaches level 5. Add `--include-events` to send them too.
++
+ Examples:
+ 
+ ```text
+ maxedtransfer DEPOSIT
+ maxedtransfer MAIN DEPOSIT
++maxedtransfer MAIN DEPOSIT --include-events
+ ```
+ 
+ Behavior:
+@@ -16,8 +19,9 @@ Behavior:
+ - Requires **Master** access
+ - Only non-foil trading cards are considered; **foil cards are always skipped**
+ - Only cards whose non-foil badge is at **level 5** are sent; cards from sets that are not maxed stay in the inventory
++- Event cards (cards with the Steam `Event` tag, such as Winter Sale and Summer Sale cards) are ignored unless `--include-events` is given
+ - Badge levels are read from Steam for `BotA`; the Steam profile of `BotA` should be public, because Steam can hide badge levels on private or friends-only profiles. If the Steam Web API does not return badges, the plugin reads them from the public profile badge page
+-- The Monkey Business panel shows the maxed badge count and the ready card count for the chosen source bot before any trade, by using `mktmaxedinfo BotA`
++- The Monkey Business panel shows the maxed badge count and the ready card count for the chosen source bot before any trade, by using `mktmaxedinfo BotA`. The **Ignore event cards (sales, awards)** checkbox is on by default; clear it to include event cards
+ - **Botnet only:** both `BotA` and `BotB` must be bots registered in your ASF instance, must be different, and must be connected; arbitrary SteamIDs and external accounts are rejected
+ - All matching cards are sent in one trade offer (up to 256 cards); if more match, the response reports the surplus count and you can run the command again to send the rest
+ - If the offer needs mobile confirmation and `BotA` has a MobileAuthenticator, it is confirmed automatically; otherwise approve it manually
+diff --git a/userscripts/steam-whitelist.user.js b/userscripts/steam-whitelist.user.js
+index 9b6d12c..ed71305 100644
+--- a/userscripts/steam-whitelist.user.js
++++ b/userscripts/steam-whitelist.user.js
+@@ -1,7 +1,7 @@
+ // ==UserScript==
+ // @name         Monkey Business
+ // @namespace    steam-whitelist-manager
+-// @version      2.5.13
++// @version      2.5.14
+ // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
+ // @match        http://localhost:1242/*
+ // @match        http://127.0.0.1:1242/*
+@@ -361,11 +361,12 @@
+ 
+     '<section class="card hide" role="tabpanel" id="mb-panel-maxed" aria-labelledby="mb-tab-maxed">',
+     '<h2>Transfer maxed-badge cards <span id="mb-maxed-count" class="pill">0 cards</span></h2>',
+-    '<p class="muted note">Sends spare non-foil cards from level 5 badges. A single offer can contain at most 256 cards.</p>',
++    '<p class="muted note">Sends spare non-foil cards from level 5 badges. Event cards such as sale and award cards are ignored by default, because their badges do not stop at level 5. A single offer can contain at most 256 cards.</p>',
+     '<p id="mb-maxed-info" class="muted note" role="status">Choose a source bot to see maxed badges and ready cards.</p>',
+     '<form id="mb-maxed-form" class="mb-command-form">',
+     '<label>Source bot<select id="mb-maxed-source" required><option value="">Load bots first</option></select></label>',
+     '<label>Destination bot<select id="mb-maxed-target" required><option value="">Load bots first</option></select></label>',
++    '<label class="inline-check"><input id="mb-maxed-ignore-events" type="checkbox" checked> Ignore event cards (sales, awards)</label>',
+     '<button type="submit" class="primary">Review maxed transfer</button>',
+     '</form>',
+     '<p id="mb-maxed-surplus" class="ok hide" role="status"></p>',
+@@ -1226,8 +1227,10 @@
+         return Promise.resolve();
+       }
+       var seq = ++maxedInfoSeq;
++      var ignoreEvents = document.getElementById("mb-maxed-ignore-events");
++      var eventsFlag = ignoreEvents && !ignoreEvents.checked ? " --include-events" : " --ignore-events";
+       info.textContent = "Reading maxed badges for " + source + "...";
+-      return callPluginCommand(botNames[0], "mktmaxedinfo " + source).then(function (result) {
++      return callPluginCommand(botNames[0], "mktmaxedinfo " + source + eventsFlag).then(function (result) {
+         if (seq !== maxedInfoSeq) return;
+         var match = /MBMAXEDINFO:\s*([A-Za-z0-9+/=]+)/i.exec(String(result || ""));
+         if (!match) {
+@@ -1249,10 +1252,12 @@
+         var cards = Number(data.Cards) || 0;
+         var badges = Number(data.MaxedBadges) || 0;
+         var limit = Number(data.BatchLimit) || 256;
++        var ignored = Number(data.IgnoredEventCards) || 0;
+         count.textContent = cards + (cards === 1 ? " card" : " cards");
+         info.textContent = badges + (badges === 1 ? " maxed badge" : " maxed badges") + " on " + (data.BotName || source) +
+           ". " + cards + (cards === 1 ? " tradable card is ready to send" : " tradable cards are ready to send") +
+-          " (up to " + limit + " per trade).";
++          " (up to " + limit + " per trade)." +
++          (ignored > 0 ? " Ignored " + ignored + (ignored === 1 ? " event card." : " event cards.") : "");
+       }).catch(function (error) {
+         if (seq !== maxedInfoSeq) return;
+         info.textContent = error.message || "Could not read maxed badge counts.";
+@@ -2325,10 +2330,13 @@
+       var output = document.getElementById("mb-maxed-output");
+       if (!source || !target) return showCommandOutput(output, "Select both source and destination bots.", true);
+       if (source === target) return showCommandOutput(output, "Source and destination bots must be different.", true);
+-      if (!window.confirm("Send non-foil cards from level 5 badges from " + source + " to " + target + "?\n\nThis creates a Steam trade offer.")) return;
++      var ignoreEvents = document.getElementById("mb-maxed-ignore-events");
++      var eventsFlag = ignoreEvents && !ignoreEvents.checked ? " --include-events" : " --ignore-events";
++      var eventsNote = ignoreEvents && ignoreEvents.checked ? "\n\nEvent cards from sales and awards are ignored." : "\n\nEvent cards are included.";
++      if (!window.confirm("Send non-foil cards from level 5 badges from " + source + " to " + target + "?" + eventsNote + "\n\nThis creates a Steam trade offer.")) return;
+       var surplus = document.getElementById("mb-maxed-surplus");
+       surplus.classList.add("hide");
+-      executePluginCommand(source, "maxedtransfer " + source + " " + target, output, event.submitter).then(function (result) {
++      executePluginCommand(source, "maxedtransfer " + source + " " + target + eventsFlag, output, event.submitter).then(function (result) {
+         var count = document.getElementById("mb-maxed-count");
+         var sent = result && /Sent\s+(\d+)\s+card\(s\)/i.exec(result);
+         if (count && sent) count.textContent = sent[1] + (sent[1] === "1" ? " card" : " cards");
+@@ -2342,6 +2350,7 @@
+     });
+ 
+     document.getElementById("mb-maxed-source").addEventListener("change", refreshMaxedInfo);
++    document.getElementById("mb-maxed-ignore-events").addEventListener("change", refreshMaxedInfo);
+ 
+     var watchType = document.getElementById("mb-watch-type");
+     var keywordFields = document.getElementById("mb-watch-keyword-fields");

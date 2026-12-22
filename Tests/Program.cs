@@ -46,8 +46,8 @@ try {
 	}
 	Check(CommandHelp.BuildMessage("mkt").Contains("[gameID] [modes] [--force|-f]", StringComparison.Ordinal),
 		"mkt help should document game ID filtering and the short force flag.");
-	Check(CommandHelp.BuildMessage("maxedtransfer").StartsWith("Usage: maxedtransfer BotA BotB or maxedtransfer BotB", StringComparison.Ordinal),
-		"Maxed transfer help should show both accepted argument forms.");
+	Check(CommandHelp.BuildMessage("maxedtransfer").StartsWith("Usage: maxedtransfer BotA BotB [--include-events] or maxedtransfer BotB [--include-events]", StringComparison.Ordinal),
+		"Maxed transfer help should show both accepted argument forms and the event option.");
 	Check(CommandHelp.BuildMessage("monkeywatchrepeat").Contains("<pattern> <gt|gte|eq|ne|lt|lte> <number>", StringComparison.Ordinal),
 		"Recurring watch help should include comparison arguments.");
 	Expect<ArgumentOutOfRangeException>(() => CommandHelp.BuildMessage("notacommand"));

@@ -12,6 +12,8 @@ namespace MonkeyTransferPlugin.Services;
 public sealed class MaxedTransferService {
 	public const string MaxedTransferCommand = "maxedtransfer";
 	public const string MaxedInfoCommand = "mktmaxedinfo";
+	private const string IgnoreEventsFlag = "--ignore-events";
+	private const string IncludeEventsFlag = "--include-events";
 	private const uint MaxedBadgeLevel = 5;
 	private const int MaxCardsPerOffer = BatchingService.SafeBatchLimit;
 	private static readonly HttpClient ProfileHttpClient = CreateProfileHttpClient();
@@ -30,16 +32,20 @@ public sealed class MaxedTransferService {
 			return access > EBotUserAccess.None ? requestingBot.Commands.FormatBotResponse($"Access denied. {MaxedTransferCommand} requires Master access.") : null;
 		}
 
-		if (args.Count is < 2 or > 3) {
-			return requestingBot.Commands.FormatBotResponse($"Usage: {MaxedTransferCommand} BotA BotB or {MaxedTransferCommand} BotB");
+		if (!TryParseArguments(args, out bool includeEvents, out List<string> botNames, out string? optionError)) {
+			return requestingBot.Commands.FormatBotResponse($"{optionError} Usage: {MaxedTransferCommand} BotA BotB [--include-events] or {MaxedTransferCommand} BotB [--include-events]");
 		}
 
-		Bot? sourceBot = args.Count == 3 ? Bot.GetBot(args[1]) : requestingBot;
-		string targetName = args[^1];
+		if (botNames.Count is < 1 or > 2) {
+			return requestingBot.Commands.FormatBotResponse($"Usage: {MaxedTransferCommand} BotA BotB [--include-events] or {MaxedTransferCommand} BotB [--include-events]");
+		}
+
+		Bot? sourceBot = botNames.Count == 2 ? Bot.GetBot(botNames[0]) : requestingBot;
+		string targetName = botNames[^1];
 		Bot? targetBot = Bot.GetBot(targetName);
 
 		if (sourceBot == null) {
-			return requestingBot.Commands.FormatBotResponse($"Source bot {args[1]} is not a bot registered in ASF.");
+			return requestingBot.Commands.FormatBotResponse($"Source bot {botNames[0]} is not a bot registered in ASF.");
 		}
 
 		if (targetBot == null) {
@@ -63,17 +69,20 @@ public sealed class MaxedTransferService {
 			return requestingBot.Commands.FormatBotResponse($"Failed to fetch {sourceBot.BotName}'s badge levels: {exception.Message}");
 		}
 
-		List<Asset> cards;
+		MaxedCardSelection selection;
 
 		try {
-			cards = await GetMaxedCardsAsync(sourceBot, maxedAppIDs).ConfigureAwait(false);
+			selection = await GetMaxedCardsAsync(sourceBot, maxedAppIDs, includeEvents).ConfigureAwait(false);
 		} catch (Exception exception) {
 			sourceBot.ArchiLogger.LogGenericWarningException(exception);
 			return requestingBot.Commands.FormatBotResponse($"Failed to fetch {sourceBot.BotName}'s inventory: {exception.Message}");
 		}
 
+		List<Asset> cards = selection.Cards;
+		string ignoredSuffix = selection.IgnoredEventCards > 0 ? $" Ignored {selection.IgnoredEventCards} event card(s). Use {IncludeEventsFlag} to include them." : string.Empty;
+
 		if (cards.Count == 0) {
-			return requestingBot.Commands.FormatBotResponse($"No tradable non-foil trading cards from level {MaxedBadgeLevel} badges found on {sourceBot.BotName}; nothing was sent.");
+			return requestingBot.Commands.FormatBotResponse($"No tradable non-foil trading cards from level {MaxedBadgeLevel} badges found on {sourceBot.BotName}; nothing was sent.{ignoredSuffix}");
 		}
 
 		int skippedCount = Math.Max(0, cards.Count - MaxCardsPerOffer);
@@ -111,7 +120,7 @@ public sealed class MaxedTransferService {
 
 			string remainingSuffix = skippedCount > 0 ? $" Surplus: {skippedCount} card(s) remain from maxed badges; run the command again to send them." : string.Empty;
 
-			return requestingBot.Commands.FormatBotResponse($"Sent {cards.Count} card(s) from {sourceBot.BotName} to {targetBot.BotName}. Trade offer: {(offerIds != null && offerIds.Count > 0 ? string.Join(", ", offerIds) : "created without retrievable ID")}.{confirmationSuffix}{remainingSuffix}");
+			return requestingBot.Commands.FormatBotResponse($"Sent {cards.Count} card(s) from {sourceBot.BotName} to {targetBot.BotName}. Trade offer: {(offerIds != null && offerIds.Count > 0 ? string.Join(", ", offerIds) : "created without retrievable ID")}.{confirmationSuffix}{remainingSuffix}{ignoredSuffix}");
 		} catch (Exception exception) {
 			sourceBot.ArchiLogger.LogGenericWarningException(exception);
 			return requestingBot.Commands.FormatBotResponse($"Failed to send the trade offer: {exception.Message}");
@@ -126,14 +135,18 @@ public sealed class MaxedTransferService {
 			return access > EBotUserAccess.None ? requestingBot.Commands.FormatBotResponse($"Access denied. {MaxedInfoCommand} requires Master access.") : null;
 		}
 
-		if (args.Count != 2) {
-			return requestingBot.Commands.FormatBotResponse($"Usage: {MaxedInfoCommand} BotA");
+		if (!TryParseArguments(args, out bool includeEvents, out List<string> botNames, out string? optionError)) {
+			return requestingBot.Commands.FormatBotResponse($"{optionError} Usage: {MaxedInfoCommand} BotA [--include-events]");
 		}
 
-		Bot? sourceBot = Bot.GetBot(args[1]);
+		if (botNames.Count != 1) {
+			return requestingBot.Commands.FormatBotResponse($"Usage: {MaxedInfoCommand} BotA [--include-events]");
+		}
+
+		Bot? sourceBot = Bot.GetBot(botNames[0]);
 
 		if (sourceBot == null) {
-			return requestingBot.Commands.FormatBotResponse($"Source bot {args[1]} is not a bot registered in ASF.");
+			return requestingBot.Commands.FormatBotResponse($"Source bot {botNames[0]} is not a bot registered in ASF.");
 		}
 
 		if (!sourceBot.IsConnectedAndLoggedOn) {
@@ -142,8 +155,10 @@ public sealed class MaxedTransferService {
 
 		try {
 			HashSet<uint> maxedAppIDs = await GetMaxedBadgeAppIDsAsync(sourceBot).ConfigureAwait(false);
-			List<Asset> cards = await GetMaxedCardsAsync(sourceBot, maxedAppIDs).ConfigureAwait(false);
-			string json = JsonSerializer.Serialize(new MaxedInfoPayload(sourceBot.BotName, maxedAppIDs.Count, cards.Count, MaxCardsPerOffer));
+			MaxedCardSelection selection = await GetMaxedCardsAsync(sourceBot, maxedAppIDs, includeEvents).ConfigureAwait(false);
+			int ignoredEventBadges = selection.EventAppIDs.Count(maxedAppIDs.Contains);
+			int maxedBadgeCount = includeEvents ? maxedAppIDs.Count : maxedAppIDs.Count - ignoredEventBadges;
+			string json = JsonSerializer.Serialize(new MaxedInfoPayload(sourceBot.BotName, maxedBadgeCount, selection.Cards.Count, MaxCardsPerOffer, selection.IgnoredEventCards));
 			string payload = Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
 			return requestingBot.Commands.FormatBotResponse($"MBMAXEDINFO:{payload}");
 		} catch (Exception exception) {
@@ -152,16 +167,72 @@ public sealed class MaxedTransferService {
 		}
 	}
 
-	private static async Task<List<Asset>> GetMaxedCardsAsync(Bot sourceBot, HashSet<uint> maxedAppIDs) {
-		List<Asset> cards = [];
+	private static bool TryParseArguments(IReadOnlyList<string> args, out bool includeEvents, out List<string> botNames, out string? error) {
+		includeEvents = false;
+		botNames = [];
+		error = null;
 
-		await foreach (Asset asset in sourceBot.ArchiHandler.GetMyInventoryAsync(Asset.SteamAppID, Asset.SteamCommunityContextID, tradableOnly: true)) {
-			if ((asset.AppID == Asset.SteamAppID) && (asset.ContextID == Asset.SteamCommunityContextID) && asset.Tradable && (asset.Type == EAssetType.TradingCard) && maxedAppIDs.Contains(asset.RealAppID)) {
-				cards.Add(new Asset(asset.AppID, asset.ContextID, asset.ClassID, asset.Amount, asset.Description?.DeepClone(), asset.AssetID, asset.InstanceID));
+		for (int i = 1; i < args.Count; i++) {
+			string arg = args[i];
+
+			if (arg.Equals(IncludeEventsFlag, StringComparison.OrdinalIgnoreCase)) {
+				includeEvents = true;
+			} else if (arg.Equals(IgnoreEventsFlag, StringComparison.OrdinalIgnoreCase)) {
+				includeEvents = false;
+			} else if (arg.StartsWith("-", StringComparison.Ordinal)) {
+				error = $"Unknown option {arg}.";
+				return false;
+			} else {
+				botNames.Add(arg);
 			}
 		}
 
-		return cards;
+		return true;
+	}
+
+	private static async Task<MaxedCardSelection> GetMaxedCardsAsync(Bot sourceBot, HashSet<uint> maxedAppIDs, bool includeEvents) {
+		List<Asset> cards = [];
+		HashSet<uint> eventAppIDs = [];
+		int ignoredEventCards = 0;
+
+		await foreach (Asset asset in sourceBot.ArchiHandler.GetMyInventoryAsync(Asset.SteamAppID, Asset.SteamCommunityContextID, tradableOnly: true)) {
+			if ((asset.AppID != Asset.SteamAppID) || (asset.ContextID != Asset.SteamCommunityContextID) || !asset.Tradable || (asset.Type != EAssetType.TradingCard)) {
+				continue;
+			}
+
+			bool isEventCard = IsEventCard(asset);
+
+			if (isEventCard && (asset.RealAppID != 0)) {
+				eventAppIDs.Add(asset.RealAppID);
+			}
+
+			if (!maxedAppIDs.Contains(asset.RealAppID)) {
+				continue;
+			}
+
+			if (isEventCard && !includeEvents) {
+				ignoredEventCards++;
+				continue;
+			}
+
+			cards.Add(new Asset(asset.AppID, asset.ContextID, asset.ClassID, asset.Amount, asset.Description?.DeepClone(), asset.AssetID, asset.InstanceID));
+		}
+
+		return new MaxedCardSelection(cards, eventAppIDs, ignoredEventCards);
+	}
+
+	private static bool IsEventCard(Asset asset) {
+		if (asset.Description == null) {
+			return false;
+		}
+
+		foreach (var tag in asset.Description.Tags) {
+			if (tag.Identifier.Equals("Event", StringComparison.OrdinalIgnoreCase)) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private static async Task<HashSet<uint>> GetMaxedBadgeAppIDsAsync(Bot bot) {
@@ -227,11 +298,13 @@ public sealed class MaxedTransferService {
 		HttpClient client = new(new SocketsHttpHandler { AutomaticDecompression = System.Net.DecompressionMethods.All }) {
 			Timeout = TimeSpan.FromSeconds(30)
 		};
-		client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; MonkeyTransferPlugin/3.4.6)");
+		client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; MonkeyTransferPlugin/3.4.7)");
 		return client;
 	}
 
-	private sealed record MaxedInfoPayload(string BotName, int MaxedBadges, int Cards, int BatchLimit);
+	private sealed record MaxedCardSelection(List<Asset> Cards, HashSet<uint> EventAppIDs, int IgnoredEventCards);
+
+	private sealed record MaxedInfoPayload(string BotName, int MaxedBadges, int Cards, int BatchLimit, int IgnoredEventCards);
 
 	private sealed class BadgesResponse {
 		[JsonInclude]

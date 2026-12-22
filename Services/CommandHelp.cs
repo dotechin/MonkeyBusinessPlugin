@@ -14,11 +14,12 @@ internal static class CommandHelp {
 				--force or -f skips the destination ownership check. Booster packs always skip it and the whitelist.
 				""",
 			"maxedtransfer" => """
-				Usage: maxedtransfer BotA BotB or maxedtransfer BotB
+				Usage: maxedtransfer BotA BotB [--include-events] or maxedtransfer BotB [--include-events]
 				Send non-foil cards from level 5 badges to another ASF bot, up to 256 per offer. BotA defaults to the bot receiving the command.
+				Event cards from sales, awards and other special events are ignored, because those badges do not stop at level 5. Add --include-events to send them too.
 				""",
 			"mktmaxedinfo" => """
-				Usage: mktmaxedinfo BotA
+				Usage: mktmaxedinfo BotA [--include-events]
 				Return maxed badge count and ready card count for the Monkey Business panel.
 				""",
 			"mktaliasadd" => """

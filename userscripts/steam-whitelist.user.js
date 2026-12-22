@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.5.13
+// @version      2.5.14
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -361,11 +361,12 @@
 
     '<section class="card hide" role="tabpanel" id="mb-panel-maxed" aria-labelledby="mb-tab-maxed">',
     '<h2>Transfer maxed-badge cards <span id="mb-maxed-count" class="pill">0 cards</span></h2>',
-    '<p class="muted note">Sends spare non-foil cards from level 5 badges. A single offer can contain at most 256 cards.</p>',
+    '<p class="muted note">Sends spare non-foil cards from level 5 badges. Event cards such as sale and award cards are ignored by default, because their badges do not stop at level 5. A single offer can contain at most 256 cards.</p>',
     '<p id="mb-maxed-info" class="muted note" role="status">Choose a source bot to see maxed badges and ready cards.</p>',
     '<form id="mb-maxed-form" class="mb-command-form">',
     '<label>Source bot<select id="mb-maxed-source" required><option value="">Load bots first</option></select></label>',
     '<label>Destination bot<select id="mb-maxed-target" required><option value="">Load bots first</option></select></label>',
+    '<label class="inline-check"><input id="mb-maxed-ignore-events" type="checkbox" checked> Ignore event cards (sales, awards)</label>',
     '<button type="submit" class="primary">Review maxed transfer</button>',
     '</form>',
     '<p id="mb-maxed-surplus" class="ok hide" role="status"></p>',
@@ -1226,8 +1227,10 @@
         return Promise.resolve();
       }
       var seq = ++maxedInfoSeq;
+      var ignoreEvents = document.getElementById("mb-maxed-ignore-events");
+      var eventsFlag = ignoreEvents && !ignoreEvents.checked ? " --include-events" : " --ignore-events";
       info.textContent = "Reading maxed badges for " + source + "...";
-      return callPluginCommand(botNames[0], "mktmaxedinfo " + source).then(function (result) {
+      return callPluginCommand(botNames[0], "mktmaxedinfo " + source + eventsFlag).then(function (result) {
         if (seq !== maxedInfoSeq) return;
         var match = /MBMAXEDINFO:\s*([A-Za-z0-9+/=]+)/i.exec(String(result || ""));
         if (!match) {
@@ -1249,10 +1252,12 @@
         var cards = Number(data.Cards) || 0;
         var badges = Number(data.MaxedBadges) || 0;
         var limit = Number(data.BatchLimit) || 256;
+        var ignored = Number(data.IgnoredEventCards) || 0;
         count.textContent = cards + (cards === 1 ? " card" : " cards");
         info.textContent = badges + (badges === 1 ? " maxed badge" : " maxed badges") + " on " + (data.BotName || source) +
           ". " + cards + (cards === 1 ? " tradable card is ready to send" : " tradable cards are ready to send") +
-          " (up to " + limit + " per trade).";
+          " (up to " + limit + " per trade)." +
+          (ignored > 0 ? " Ignored " + ignored + (ignored === 1 ? " event card." : " event cards.") : "");
       }).catch(function (error) {
         if (seq !== maxedInfoSeq) return;
         info.textContent = error.message || "Could not read maxed badge counts.";
@@ -2325,10 +2330,13 @@
       var output = document.getElementById("mb-maxed-output");
       if (!source || !target) return showCommandOutput(output, "Select both source and destination bots.", true);
       if (source === target) return showCommandOutput(output, "Source and destination bots must be different.", true);
-      if (!window.confirm("Send non-foil cards from level 5 badges from " + source + " to " + target + "?\n\nThis creates a Steam trade offer.")) return;
+      var ignoreEvents = document.getElementById("mb-maxed-ignore-events");
+      var eventsFlag = ignoreEvents && !ignoreEvents.checked ? " --include-events" : " --ignore-events";
+      var eventsNote = ignoreEvents && ignoreEvents.checked ? "\n\nEvent cards from sales and awards are ignored." : "\n\nEvent cards are included.";
+      if (!window.confirm("Send non-foil cards from level 5 badges from " + source + " to " + target + "?" + eventsNote + "\n\nThis creates a Steam trade offer.")) return;
       var surplus = document.getElementById("mb-maxed-surplus");
       surplus.classList.add("hide");
-      executePluginCommand(source, "maxedtransfer " + source + " " + target, output, event.submitter).then(function (result) {
+      executePluginCommand(source, "maxedtransfer " + source + " " + target + eventsFlag, output, event.submitter).then(function (result) {
         var count = document.getElementById("mb-maxed-count");
         var sent = result && /Sent\s+(\d+)\s+card\(s\)/i.exec(result);
         if (count && sent) count.textContent = sent[1] + (sent[1] === "1" ? " card" : " cards");
@@ -2342,6 +2350,7 @@
     });
 
     document.getElementById("mb-maxed-source").addEventListener("change", refreshMaxedInfo);
+    document.getElementById("mb-maxed-ignore-events").addEventListener("change", refreshMaxedInfo);
 
     var watchType = document.getElementById("mb-watch-type");
     var keywordFields = document.getElementById("mb-watch-keyword-fields");

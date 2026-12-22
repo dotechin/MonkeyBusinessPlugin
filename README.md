@@ -18,7 +18,7 @@ Monkey Business is an ArchiSteamFarm plugin (package: `MonkeyTransferPlugin`) th
 - Includes a browser userscript for creating and managing `item-whitelist.json` from the ASF IPC Commands page
 - Supports persistent shortcuts for ASF and plugin commands and their arguments
 - Sends Steam chat messages and watches replies for keywords or recurring numeric checks
-- `maxedtransfer` moves spare non-foil trading cards from maxed (level 5) badges to another bot
+- `maxedtransfer` moves spare non-foil trading cards from maxed (level 5) badges to another bot; event cards such as sale and award cards are ignored by default
 - Logs inventory and transfer failures through ASF logging
 
 ## Monkey Business panel
@@ -38,8 +38,8 @@ All plugin commands require **Master** access.
 | Area | Command | Description |
 |---|---|---|
 | Transfer | `mkt <bot1> <bot2> [gameID] [modes] [--force\|-f]` | Send eligible unique items from one bot to another. |
-| Transfer | `maxedtransfer BotA BotB` or `maxedtransfer BotB` | Send non-foil cards from maxed badges; the one-bot form uses the bot receiving the command as the source. |
-| Transfer | `mktmaxedinfo BotA` | Return maxed badge and ready card counts for the Monkey Business panel. |
+| Transfer | `maxedtransfer BotA BotB [--include-events]` or `maxedtransfer BotB [--include-events]` | Send non-foil cards from maxed badges; event cards are ignored unless `--include-events` is given. The one-bot form uses the bot receiving the command as the source. |
+| Transfer | `mktmaxedinfo BotA [--include-events]` | Return maxed badge and ready card counts for the Monkey Business panel. |
 | Aliases | `mktaliasadd <alias> <command> [arguments]` | Create a shortcut for a supported ASF or plugin command. |
 | Aliases | `mktaliaslist` | List saved shortcuts. |
 | Aliases | `mktaliasremove <alias>` | Remove a shortcut. |
@@ -59,8 +59,8 @@ Whitelist entries are still enforced during transfers, but are managed with the 
 
 | Component | Version | Version metadata |
 |---|---:|---|
-| Monkey Business plugin | `3.4.6` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
-| Monkey Business userscript | `2.5.13` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
+| Monkey Business plugin | `3.4.7` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
+| Monkey Business userscript | `2.5.14` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
 
 ## Documentation
 

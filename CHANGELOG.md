@@ -2,6 +2,14 @@
 
 All notable changes to MonkeyTransferPlugin will be documented here.
 
+## [3.4.7] — 2026-12-22
+
+### Added
+- Panel: the Maxed transfer tab now has an **Ignore event cards (sales, awards)** checkbox. It is on by default. Event cards do not stop at level 5, so the plugin does not send them unless you clear the checkbox. Userscript updated to `2.5.14`.
+
+### Changed
+- `maxedtransfer` and `mktmaxedinfo` now ignore event cards (cards with the Steam `Event` tag, such as Winter Sale and Summer Sale cards) by default. Add `--include-events` to include them. The panel summary shows how many event cards were ignored.
+
 ## [3.4.6] — 2026-12-22
 
 ### Changed
