@@ -2,6 +2,13 @@
 
 All notable changes to MonkeyTransferPlugin will be documented here.
 
+## [3.4.6] — 2026-12-22
+
+### Fixed
+- Panel: saving the whitelist now shows an error when the plugin refuses or cannot save `item-whitelist.json`, instead of showing "saved" for every reply. Userscript updated to `2.5.8`.
+- Panel: new message-watch notifications are marked as seen while the Message watches tab is open, so the red badge does not stay on.
+- Panel: a message with line breaks in the watch form is sent as one line instead of failing with a command error.
+
 ## [3.4.5] — 2026-12-21
 
 ### Fixed

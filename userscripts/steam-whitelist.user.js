@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.5.7
+// @version      2.5.8
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -1131,6 +1131,18 @@
         : "Monkey Business");
     }
 
+    function watchesTabVisible() {
+      var overlay = document.getElementById("swm-overlay");
+      var panel = document.getElementById("mb-panel-watches");
+      return Boolean(overlay && !overlay.classList.contains("hide") && panel && !panel.classList.contains("hide"));
+    }
+
+    function hasUnreadNotifications() {
+      return watchNotifications.some(function (item) {
+        return item.Id && seenNotificationIds.indexOf(item.Id) < 0;
+      });
+    }
+
     function renderNotifications() {
       var target = document.getElementById("mb-watch-notifications");
       if (!target) return;
@@ -1145,6 +1157,8 @@
           item.WatchId + "\n" + item.Message;
       }).join("\n\n");
       updateNotificationButton();
+      /* The user is looking at the list, so new items are already seen. */
+      if (watchesTabVisible() && hasUnreadNotifications()) markNotificationsSeen();
     }
 
     function pollWatchNotifications() {
@@ -1435,7 +1449,11 @@
     function saveWhitelistToPlugin() {
       if (!pluginWhitelistAvailable || !botNames.length) return Promise.resolve(false);
       var payload = encodeBase64Text(buildJson());
-      return callPluginCommand(botNames[0], "mktwhitelistsave " + payload).then(function () {
+      return callPluginCommand(botNames[0], "mktwhitelistsave " + payload).then(function (result) {
+        var reply = String(result || "").replace(/\s+/g, " ").trim();
+        if (!/Whitelist saved with \d+ entries/i.test(reply)) {
+          throw new Error(reply ? reply.slice(0, 200) : "ASF gave an empty response.");
+        }
         setFileState("item-whitelist.json saved");
         hideError(el.fileError);
         return true;
@@ -2285,7 +2303,8 @@
       event.preventDefault();
       var bot = selectedBot("mb-watch-bot");
       var recipient = document.getElementById("mb-watch-recipient").value.trim();
-      var message = document.getElementById("mb-watch-message").value.trim();
+      /* ASF commands cannot contain line breaks, so a multi-line message becomes one line. */
+      var message = document.getElementById("mb-watch-message").value.replace(/\s*[\r\n]+\s*/g, " ").trim();
       var output = document.getElementById("mb-watches-output");
       if (!bot) return showCommandOutput(output, "Load bots and choose a sending bot.", true);
       if (!/^\d{17}$/.test(recipient)) {
