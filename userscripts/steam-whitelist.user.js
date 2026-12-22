@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.5.11
+// @version      2.5.12
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -214,6 +214,8 @@
     '#swm-shell .wl-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}',
     '#swm-shell .wl-title #swm-file-state{margin:0}',
     '#swm-shell .wl-head #swm-count{margin:0;flex:0 0 auto;white-space:nowrap}',
+    '#swm-shell main > #mb-api-status{margin:0}',
+    '#swm-shell #mb-api-status:empty{display:none}',
     '@media (max-width:680px){#swm-shell .mb-auth{flex-basis:100%}#swm-shell .bar{flex-wrap:wrap}}',
     '#swm-shell main{padding:18px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}',
     '#swm-shell h1{font-size:19px;margin:0;font-weight:600}',
@@ -326,7 +328,6 @@
     '</svg>',
     '</button>',
     '</div>',
-    '<p id="mb-api-status" class="muted note" role="status"></p>',
 
     '<main>',
 
@@ -337,6 +338,7 @@
     '<button type="button" role="tab" id="mb-tab-watches" aria-selected="false" aria-controls="mb-panel-watches">Message watches</button>',
     '<button type="button" role="tab" id="mb-tab-aliases" aria-selected="false" aria-controls="mb-panel-aliases">Aliases</button>',
     '</nav>',
+    '<p id="mb-api-status" class="muted note" role="status"></p>',
 
     '<section class="card hide" role="tabpanel" id="mb-panel-transfer" aria-labelledby="mb-tab-transfer">',
     '<h2>Transfer unique items</h2>',
@@ -358,7 +360,7 @@
     '</section>',
 
     '<section class="card hide" role="tabpanel" id="mb-panel-maxed" aria-labelledby="mb-tab-maxed">',
-    '<h2>Transfer maxed-badge cards</h2>',
+    '<h2>Transfer maxed-badge cards <span id="mb-maxed-count" class="pill">0 cards</span></h2>',
     '<p class="muted note">Sends spare non-foil cards from level 5 badges. A single offer can contain at most 256 cards.</p>',
     '<form id="mb-maxed-form" class="mb-command-form">',
     '<label>Source bot<select id="mb-maxed-source" required><option value="">Load bots first</option></select></label>',
@@ -2278,6 +2280,9 @@
       var surplus = document.getElementById("mb-maxed-surplus");
       surplus.classList.add("hide");
       executePluginCommand(source, "maxedtransfer " + source + " " + target, output, event.submitter).then(function (result) {
+        var count = document.getElementById("mb-maxed-count");
+        var sent = result && /Sent\s+(\d+)\s+card\(s\)/i.exec(result);
+        if (count && sent) count.textContent = sent[1] + (sent[1] === "1" ? " card" : " cards");
         var match = result && /Surplus:\s*(\d+)\s+card\(s\)\s+remain from maxed badges/i.exec(result);
         if (match) {
           surplus.textContent = "Surplus: " + match[1] + " card(s) remain from maxed badges. Run maxed transfer again to send them.";

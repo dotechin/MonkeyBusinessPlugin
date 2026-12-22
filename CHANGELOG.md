@@ -5,6 +5,7 @@ All notable changes to MonkeyTransferPlugin will be documented here.
 ## [3.4.6] — 2026-12-22
 
 ### Changed
+- Panel: the Maxed transfer title now has a card counter. It shows how many cards the last maxed transfer sent. The ASF status line (for example "Loaded 5 ASF bot(s).") now aligns with the tabs and cards and is hidden when empty. Userscript updated to `2.5.12`.
 - Panel: the Whitelist tab now shows the inventory card first and the merged Whitelist card below it. The item count is at the right of the title line, next to the full file status. Userscript updated to `2.5.11`.
 
 ### Fixed
