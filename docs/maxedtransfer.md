@@ -16,7 +16,8 @@ Behavior:
 - Requires **Master** access
 - Only non-foil trading cards are considered; **foil cards are always skipped**
 - Only cards whose non-foil badge is at **level 5** are sent; cards from sets that are not maxed stay in the inventory
-- Badge levels are read from Steam for `BotA`; the Steam profile of `BotA` should be public, because Steam can hide badge levels on private or friends-only profiles
+- Badge levels are read from Steam for `BotA`; the Steam profile of `BotA` should be public, because Steam can hide badge levels on private or friends-only profiles. If the Steam Web API does not return badges, the plugin reads them from the public profile badge page
+- The Monkey Business panel shows the maxed badge count and the ready card count for the chosen source bot before any trade, by using `mktmaxedinfo BotA`
 - **Botnet only:** both `BotA` and `BotB` must be bots registered in your ASF instance, must be different, and must be connected; arbitrary SteamIDs and external accounts are rejected
 - All matching cards are sent in one trade offer (up to 256 cards); if more match, the response reports the surplus count and you can run the command again to send the rest
 - If the offer needs mobile confirmation and `BotA` has a MobileAuthenticator, it is confirmed automatically; otherwise approve it manually

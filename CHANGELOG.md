@@ -5,11 +5,12 @@ All notable changes to MonkeyTransferPlugin will be documented here.
 ## [3.4.6] — 2026-12-22
 
 ### Changed
+- Panel: the Maxed transfer tab now shows the maxed badge count and the number of cards ready to send for the chosen source bot, without sending a trade first. The counter pill updates when you choose a bot, open the tab, or finish a transfer. Userscript updated to `2.5.13`.
 - Panel: the Maxed transfer title now has a card counter. It shows how many cards the last maxed transfer sent. The ASF status line (for example "Loaded 5 ASF bot(s).") now aligns with the tabs and cards and is hidden when empty. Userscript updated to `2.5.12`.
 - Panel: the Whitelist tab now shows the inventory card first and the merged Whitelist card below it. The item count is at the right of the title line, next to the full file status. Userscript updated to `2.5.11`.
 
 ### Fixed
-- `maxedtransfer`: fixed the badge request, which did not send the SteamID. Steam returned no badge data for this reason, so the command failed even on public profiles. The error now also differs for a Steam network failure.
+- `maxedtransfer`: if the Steam Web API badge request fails or returns no badges, the plugin now reads badge levels from the bot's public Steam profile badge page. Added `mktmaxedinfo <bot>`, used by the panel to show maxed badge and card counts. The badge request now also sends the SteamID.
 - Panel: when the ASF IPC password field is empty, the panel now asks you to enter the password and press Load bots, instead of saying ASF rejected the password. Userscript updated to `2.5.9`.
 - Panel: saving the whitelist now shows an error when the plugin refuses or cannot save `item-whitelist.json`, instead of showing "saved" for every reply. Userscript updated to `2.5.8`.
 - Panel: new message-watch notifications are marked as seen while the Message watches tab is open, so the red badge does not stay on.

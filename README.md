@@ -39,6 +39,7 @@ All plugin commands require **Master** access.
 |---|---|---|
 | Transfer | `mkt <bot1> <bot2> [gameID] [modes] [--force\|-f]` | Send eligible unique items from one bot to another. |
 | Transfer | `maxedtransfer BotA BotB` or `maxedtransfer BotB` | Send non-foil cards from maxed badges; the one-bot form uses the bot receiving the command as the source. |
+| Transfer | `mktmaxedinfo BotA` | Return maxed badge and ready card counts for the Monkey Business panel. |
 | Aliases | `mktaliasadd <alias> <command> [arguments]` | Create a shortcut for a supported ASF or plugin command. |
 | Aliases | `mktaliaslist` | List saved shortcuts. |
 | Aliases | `mktaliasremove <alias>` | Remove a shortcut. |
@@ -59,7 +60,7 @@ Whitelist entries are still enforced during transfers, but are managed with the 
 | Component | Version | Version metadata |
 |---|---:|---|
 | Monkey Business plugin | `3.4.6` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
-| Monkey Business userscript | `2.5.12` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
+| Monkey Business userscript | `2.5.13` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
 
 ## Documentation
 

@@ -75,6 +75,7 @@ public sealed class TransferService {
 			AliasAddCommand or AliasListCommand or AliasRemoveCommand => HandleAliasCommand(bot, access, command, args),
 			WatchCommand or WatchRepeatCommand or WatchListCommand or WatchCancelCommand or WatchNotificationsCommand => await HandleWatchCommandAsync(bot, access, command, args, cancellationToken).ConfigureAwait(false),
 			MaxedTransferService.MaxedTransferCommand => await MaxedTransferService.Instance.HandleMaxedTransferAsync(bot, access, args).ConfigureAwait(false),
+			MaxedTransferService.MaxedInfoCommand => await MaxedTransferService.Instance.HandleMaxedInfoAsync(bot, access, args).ConfigureAwait(false),
 			WhitelistCommand or WhitelistSaveCommand => HandleWhitelistCommand(bot, access, command, args),
 			_ => null
 		};
@@ -206,7 +207,7 @@ public sealed class TransferService {
 
 	private static bool IsTargetCommand(string command) => IsPluginTargetCommand(command) || command is WatchCommand or WatchRepeatCommand or WatchListCommand or WatchCancelCommand or WatchNotificationsCommand || CommandAliasService.IsAsfCommand(command);
 
-	private static bool IsKnownCommand(string command) => IsPluginTargetCommand(command) || command is AliasAddCommand or AliasListCommand or AliasRemoveCommand or WatchCommand or WatchRepeatCommand or WatchListCommand or WatchCancelCommand or WatchNotificationsCommand or WhitelistCommand or WhitelistSaveCommand;
+	private static bool IsKnownCommand(string command) => IsPluginTargetCommand(command) || command is AliasAddCommand or AliasListCommand or AliasRemoveCommand or WatchCommand or WatchRepeatCommand or WatchListCommand or WatchCancelCommand or WatchNotificationsCommand or WhitelistCommand or WhitelistSaveCommand or MaxedTransferService.MaxedInfoCommand;
 
 	internal void StartWatchScheduler() => _ = WatchSchedulerAsync();
 

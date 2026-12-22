@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.5.12
+// @version      2.5.13
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -362,6 +362,7 @@
     '<section class="card hide" role="tabpanel" id="mb-panel-maxed" aria-labelledby="mb-tab-maxed">',
     '<h2>Transfer maxed-badge cards <span id="mb-maxed-count" class="pill">0 cards</span></h2>',
     '<p class="muted note">Sends spare non-foil cards from level 5 badges. A single offer can contain at most 256 cards.</p>',
+    '<p id="mb-maxed-info" class="muted note" role="status">Choose a source bot to see maxed badges and ready cards.</p>',
     '<form id="mb-maxed-form" class="mb-command-form">',
     '<label>Source bot<select id="mb-maxed-source" required><option value="">Load bots first</option></select></label>',
     '<label>Destination bot<select id="mb-maxed-target" required><option value="">Load bots first</option></select></label>',
@@ -1060,6 +1061,7 @@
         setApiStatus("Loaded " + bots.length + " ASF bot(s).");
         refreshPluginConfiguration();
         loadWhitelistFromPlugin();
+        refreshMaxedInfo();
         pollWatchNotifications();
       }).catch(function (error) {
         setApiStatus(error.message || "Failed to load ASF bots.", true);
@@ -1209,6 +1211,52 @@
 
     function selectedBot(selectId) {
       return document.getElementById(selectId).value;
+    }
+
+    var maxedInfoSeq = 0;
+
+    function refreshMaxedInfo() {
+      var info = document.getElementById("mb-maxed-info");
+      var count = document.getElementById("mb-maxed-count");
+      var source = selectedBot("mb-maxed-source");
+      if (!info || !count) return Promise.resolve();
+      if (!source || !botNames.length) {
+        info.textContent = "Choose a source bot to see maxed badges and ready cards.";
+        count.textContent = "0 cards";
+        return Promise.resolve();
+      }
+      var seq = ++maxedInfoSeq;
+      info.textContent = "Reading maxed badges for " + source + "...";
+      return callPluginCommand(botNames[0], "mktmaxedinfo " + source).then(function (result) {
+        if (seq !== maxedInfoSeq) return;
+        var match = /MBMAXEDINFO:\s*([A-Za-z0-9+/=]+)/i.exec(String(result || ""));
+        if (!match) {
+          var text = String(result || "").replace(/\s+/g, " ").trim();
+          if (isUnknownCommandText(text)) {
+            info.textContent = "Update the plugin DLL and restart ASF to see maxed badge counts.";
+            return;
+          }
+          info.textContent = text ? text.slice(0, 240) : "Could not read maxed badge counts.";
+          return;
+        }
+        var data;
+        try {
+          data = JSON.parse(decodeBase64Text(match[1]));
+        } catch (error) {
+          info.textContent = "ASF returned malformed maxed badge data.";
+          return;
+        }
+        var cards = Number(data.Cards) || 0;
+        var badges = Number(data.MaxedBadges) || 0;
+        var limit = Number(data.BatchLimit) || 256;
+        count.textContent = cards + (cards === 1 ? " card" : " cards");
+        info.textContent = badges + (badges === 1 ? " maxed badge" : " maxed badges") + " on " + (data.BotName || source) +
+          ". " + cards + (cards === 1 ? " tradable card is ready to send" : " tradable cards are ready to send") +
+          " (up to " + limit + " per trade).";
+      }).catch(function (error) {
+        if (seq !== maxedInfoSeq) return;
+        info.textContent = error.message || "Could not read maxed badge counts.";
+      });
     }
 
     function itemLabel(count) {
@@ -2240,6 +2288,7 @@
           if (panel) panel.classList.toggle("hide", !selected);
         });
         if (tab.id === "mb-tab-watches") markNotificationsSeen();
+        if (tab.id === "mb-tab-maxed") refreshMaxedInfo();
       });
     });
 
@@ -2288,8 +2337,11 @@
           surplus.textContent = "Surplus: " + match[1] + " card(s) remain from maxed badges. Run maxed transfer again to send them.";
           surplus.classList.remove("hide");
         }
+        refreshMaxedInfo();
       });
     });
+
+    document.getElementById("mb-maxed-source").addEventListener("change", refreshMaxedInfo);
 
     var watchType = document.getElementById("mb-watch-type");
     var keywordFields = document.getElementById("mb-watch-keyword-fields");

@@ -1,4 +1,7 @@
+using System.Text;
+using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using ArchiSteamFarm.Steam;
 using ArchiSteamFarm.Steam.Data;
 using ArchiSteamFarm.Web.Responses;
@@ -8,8 +11,12 @@ namespace MonkeyTransferPlugin.Services;
 
 public sealed class MaxedTransferService {
 	public const string MaxedTransferCommand = "maxedtransfer";
+	public const string MaxedInfoCommand = "mktmaxedinfo";
 	private const uint MaxedBadgeLevel = 5;
 	private const int MaxCardsPerOffer = BatchingService.SafeBatchLimit;
+	private static readonly HttpClient ProfileHttpClient = CreateProfileHttpClient();
+	private static readonly Regex BadgeRowRegex = new(@"<div id=""badge_gamebadge_(?<appid>\d+)_\d+_\d+""(?<body>.*?)(?=<div id=""badge_gamebadge_|<div id=""badge_badge_|<div class=""profile_badges_footer|$)", RegexOptions.Singleline | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(2));
+	private static readonly Regex LevelFiveRegex = new(@"\bLevel\s+5\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
 	public static MaxedTransferService Instance { get; } = new();
 
@@ -56,14 +63,10 @@ public sealed class MaxedTransferService {
 			return requestingBot.Commands.FormatBotResponse($"Failed to fetch {sourceBot.BotName}'s badge levels: {exception.Message}");
 		}
 
-		List<Asset> cards = [];
+		List<Asset> cards;
 
 		try {
-			await foreach (Asset asset in sourceBot.ArchiHandler.GetMyInventoryAsync(Asset.SteamAppID, Asset.SteamCommunityContextID, tradableOnly: true)) {
-				if ((asset.AppID == Asset.SteamAppID) && (asset.ContextID == Asset.SteamCommunityContextID) && asset.Tradable && (asset.Type == EAssetType.TradingCard) && maxedAppIDs.Contains(asset.RealAppID)) {
-					cards.Add(new Asset(asset.AppID, asset.ContextID, asset.ClassID, asset.Amount, asset.Description?.DeepClone(), asset.AssetID, asset.InstanceID));
-				}
-			}
+			cards = await GetMaxedCardsAsync(sourceBot, maxedAppIDs).ConfigureAwait(false);
 		} catch (Exception exception) {
 			sourceBot.ArchiLogger.LogGenericWarningException(exception);
 			return requestingBot.Commands.FormatBotResponse($"Failed to fetch {sourceBot.BotName}'s inventory: {exception.Message}");
@@ -115,24 +118,120 @@ public sealed class MaxedTransferService {
 		}
 	}
 
-	private static async Task<HashSet<uint>> GetMaxedBadgeAppIDsAsync(Bot bot) {
-		if (string.IsNullOrEmpty(bot.AccessToken)) {
-			throw new InvalidOperationException("Access token is not available.");
+	public async Task<string?> HandleMaxedInfoAsync(Bot requestingBot, EBotUserAccess access, IReadOnlyList<string> args) {
+		ArgumentNullException.ThrowIfNull(requestingBot);
+		ArgumentNullException.ThrowIfNull(args);
+
+		if (access < EBotUserAccess.Master) {
+			return access > EBotUserAccess.None ? requestingBot.Commands.FormatBotResponse($"Access denied. {MaxedInfoCommand} requires Master access.") : null;
 		}
 
-		Uri request = new($"https://api.steampowered.com/IPlayerService/GetBadges/v1/?access_token={Uri.EscapeDataString(bot.AccessToken)}&steamid={bot.SteamID}");
-		ObjectResponse<BadgesResponse>? response = await bot.ArchiWebHandler.UrlGetToJsonObjectWithSession<BadgesResponse>(request).ConfigureAwait(false);
-
-		if (response == null) {
-			throw new InvalidOperationException("Steam did not answer the badge request. Check the ASF log for network or rate limit errors, then try again.");
+		if (args.Count != 2) {
+			return requestingBot.Commands.FormatBotResponse($"Usage: {MaxedInfoCommand} BotA");
 		}
 
-		if (response.Content?.Response?.Badges == null) {
-			throw new InvalidOperationException("Steam returned no badge data. Make sure the source bot's Steam profile is public, then try again.");
+		Bot? sourceBot = Bot.GetBot(args[1]);
+
+		if (sourceBot == null) {
+			return requestingBot.Commands.FormatBotResponse($"Source bot {args[1]} is not a bot registered in ASF.");
 		}
 
-		return [.. response.Content.Response.Badges.Where(static badge => (badge.AppID != 0) && (badge.BorderColor == 0) && (badge.Level >= MaxedBadgeLevel)).Select(static badge => badge.AppID)];
+		if (!sourceBot.IsConnectedAndLoggedOn) {
+			return requestingBot.Commands.FormatBotResponse($"{sourceBot.BotName} must be connected and logged on before reading its badges.");
+		}
+
+		try {
+			HashSet<uint> maxedAppIDs = await GetMaxedBadgeAppIDsAsync(sourceBot).ConfigureAwait(false);
+			List<Asset> cards = await GetMaxedCardsAsync(sourceBot, maxedAppIDs).ConfigureAwait(false);
+			string json = JsonSerializer.Serialize(new MaxedInfoPayload(sourceBot.BotName, maxedAppIDs.Count, cards.Count, MaxCardsPerOffer));
+			string payload = Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
+			return requestingBot.Commands.FormatBotResponse($"MBMAXEDINFO:{payload}");
+		} catch (Exception exception) {
+			sourceBot.ArchiLogger.LogGenericWarningException(exception);
+			return requestingBot.Commands.FormatBotResponse($"Failed to fetch {sourceBot.BotName}'s badge levels: {exception.Message}");
+		}
 	}
+
+	private static async Task<List<Asset>> GetMaxedCardsAsync(Bot sourceBot, HashSet<uint> maxedAppIDs) {
+		List<Asset> cards = [];
+
+		await foreach (Asset asset in sourceBot.ArchiHandler.GetMyInventoryAsync(Asset.SteamAppID, Asset.SteamCommunityContextID, tradableOnly: true)) {
+			if ((asset.AppID == Asset.SteamAppID) && (asset.ContextID == Asset.SteamCommunityContextID) && asset.Tradable && (asset.Type == EAssetType.TradingCard) && maxedAppIDs.Contains(asset.RealAppID)) {
+				cards.Add(new Asset(asset.AppID, asset.ContextID, asset.ClassID, asset.Amount, asset.Description?.DeepClone(), asset.AssetID, asset.InstanceID));
+			}
+		}
+
+		return cards;
+	}
+
+	private static async Task<HashSet<uint>> GetMaxedBadgeAppIDsAsync(Bot bot) {
+		ObjectResponse<BadgesResponse>? response = null;
+
+		if (!string.IsNullOrEmpty(bot.AccessToken)) {
+			Uri request = new($"https://api.steampowered.com/IPlayerService/GetBadges/v1/?access_token={Uri.EscapeDataString(bot.AccessToken)}&steamid={bot.SteamID}");
+			response = await bot.ArchiWebHandler.UrlGetToJsonObjectWithSession<BadgesResponse>(request).ConfigureAwait(false);
+		}
+
+		if (response?.Content?.Response?.Badges != null) {
+			return [.. response.Content.Response.Badges.Where(static badge => (badge.AppID != 0) && (badge.BorderColor == 0) && (badge.Level >= MaxedBadgeLevel)).Select(static badge => badge.AppID)];
+		}
+
+		HashSet<uint>? fromProfile = await GetMaxedBadgeAppIDsFromProfilePageAsync(bot).ConfigureAwait(false);
+
+		if (fromProfile != null) {
+			return fromProfile;
+		}
+
+		throw new InvalidOperationException(response == null
+			? "Steam did not answer the badge request. Check the ASF log for network or rate limit errors, then try again."
+			: "Steam returned no badge data. Make sure the source bot's Steam profile and game details are public, then try again.");
+	}
+
+	private static async Task<HashSet<uint>?> GetMaxedBadgeAppIDsFromProfilePageAsync(Bot bot) {
+		try {
+			Uri page = new($"https://steamcommunity.com/profiles/{bot.SteamID}/badges/?l=english");
+			using HttpResponseMessage response = await ProfileHttpClient.GetAsync(page).ConfigureAwait(false);
+
+			if (!response.IsSuccessStatusCode) {
+				return null;
+			}
+
+			string html = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+			if (string.IsNullOrEmpty(html) || !html.Contains("badge_row", StringComparison.Ordinal)) {
+				return null;
+			}
+
+			HashSet<uint> maxed = [];
+
+			foreach (Match match in BadgeRowRegex.Matches(html)) {
+				string block = match.Value;
+
+				if (!LevelFiveRegex.IsMatch(block) || block.Contains("border=1", StringComparison.OrdinalIgnoreCase)) {
+					continue;
+				}
+
+				if (uint.TryParse(match.Groups["appid"].Value, out uint appId) && (appId != 0)) {
+					maxed.Add(appId);
+				}
+			}
+
+			return maxed;
+		} catch (Exception exception) {
+			bot.ArchiLogger.LogGenericWarningException(exception);
+			return null;
+		}
+	}
+
+	private static HttpClient CreateProfileHttpClient() {
+		HttpClient client = new(new SocketsHttpHandler { AutomaticDecompression = System.Net.DecompressionMethods.All }) {
+			Timeout = TimeSpan.FromSeconds(30)
+		};
+		client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; MonkeyTransferPlugin/3.4.6)");
+		return client;
+	}
+
+	private sealed record MaxedInfoPayload(string BotName, int MaxedBadges, int Cards, int BatchLimit);
 
 	private sealed class BadgesResponse {
 		[JsonInclude]

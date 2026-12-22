@@ -17,6 +17,10 @@ internal static class CommandHelp {
 				Usage: maxedtransfer BotA BotB or maxedtransfer BotB
 				Send non-foil cards from level 5 badges to another ASF bot, up to 256 per offer. BotA defaults to the bot receiving the command.
 				""",
+			"mktmaxedinfo" => """
+				Usage: mktmaxedinfo BotA
+				Return maxed badge count and ready card count for the Monkey Business panel.
+				""",
 			"mktaliasadd" => """
 				Usage: mktaliasadd <alias> <command> [arguments]
 				Create a shortcut for a supported ASF or plugin command. Invocation arguments are appended.
