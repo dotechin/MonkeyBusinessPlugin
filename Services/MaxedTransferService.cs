@@ -120,11 +120,15 @@ public sealed class MaxedTransferService {
 			throw new InvalidOperationException("Access token is not available.");
 		}
 
-		Uri request = new($"https://api.steampowered.com/IPlayerService/GetBadges/v1/?access_token={Uri.EscapeDataString(bot.AccessToken)}");
+		Uri request = new($"https://api.steampowered.com/IPlayerService/GetBadges/v1/?access_token={Uri.EscapeDataString(bot.AccessToken)}&steamid={bot.SteamID}");
 		ObjectResponse<BadgesResponse>? response = await bot.ArchiWebHandler.UrlGetToJsonObjectWithSession<BadgesResponse>(request).ConfigureAwait(false);
 
-		if (response?.Content?.Response?.Badges == null) {
-			throw new InvalidOperationException("Steam did not return badge information.");
+		if (response == null) {
+			throw new InvalidOperationException("Steam did not answer the badge request. Check the ASF log for network or rate limit errors, then try again.");
+		}
+
+		if (response.Content?.Response?.Badges == null) {
+			throw new InvalidOperationException("Steam returned no badge data. Make sure the source bot's Steam profile is public, then try again.");
 		}
 
 		return [.. response.Content.Response.Badges.Where(static badge => (badge.AppID != 0) && (badge.BorderColor == 0) && (badge.Level >= MaxedBadgeLevel)).Select(static badge => badge.AppID)];

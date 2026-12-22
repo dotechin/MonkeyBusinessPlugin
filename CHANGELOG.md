@@ -9,6 +9,7 @@ All notable changes to MonkeyTransferPlugin will be documented here.
 - Panel: the Whitelist tab now shows the inventory card first and the merged Whitelist card below it. The item count is at the right of the title line, next to the full file status. Userscript updated to `2.5.11`.
 
 ### Fixed
+- `maxedtransfer`: fixed the badge request, which did not send the SteamID. Steam returned no badge data for this reason, so the command failed even on public profiles. The error now also differs for a Steam network failure.
 - Panel: when the ASF IPC password field is empty, the panel now asks you to enter the password and press Load bots, instead of saying ASF rejected the password. Userscript updated to `2.5.9`.
 - Panel: saving the whitelist now shows an error when the plugin refuses or cannot save `item-whitelist.json`, instead of showing "saved" for every reply. Userscript updated to `2.5.8`.
 - Panel: new message-watch notifications are marked as seen while the Message watches tab is open, so the red badge does not stay on.
