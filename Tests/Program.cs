@@ -50,6 +50,12 @@ try {
 		"Maxed transfer help should show both accepted argument forms and the event option.");
 	Check(CommandHelp.BuildMessage("monkeywatchrepeat").Contains("<pattern> <gt|gte|eq|ne|lt|lte> <number>", StringComparison.Ordinal),
 		"Recurring watch help should include comparison arguments.");
+	Check(CommandHelp.BuildMessage("monkeywatch").Contains("<minutes> <keyword,keyword> <message...> [--notify <steamid64>]", StringComparison.Ordinal) &&
+		CommandHelp.BuildMessage("monkeywatch").Contains("<notify-steamid64|panel>", StringComparison.Ordinal),
+		"Message watch help should show the new --notify form and note that the old form still works.");
+	Check(CommandHelp.BuildMessage("monkeywatchrepeat").Contains("<message...> [--notify <steamid64>]", StringComparison.Ordinal) &&
+		CommandHelp.BuildMessage("monkeywatchrepeat").Contains("<notify-steamid64|panel>", StringComparison.Ordinal),
+		"Recurring watch help should show the new --notify form and note that the old form still works.");
 	Expect<ArgumentOutOfRangeException>(() => CommandHelp.BuildMessage("notacommand"));
 
 	Check(service.Expand(["missing"]) == null, "Unknown alias should not expand.");

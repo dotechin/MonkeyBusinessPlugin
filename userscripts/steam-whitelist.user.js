@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.5.14
+// @version      2.5.15
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -380,7 +380,9 @@
     '<label>Sending bot<select id="mb-watch-bot" required><option value="">Load bots first</option></select></label>',
     '<label>Recipient SteamID64<input id="mb-watch-recipient" inputmode="numeric" pattern="[0-9]{17}" required></label>',
     '<label>Watch type<select id="mb-watch-type"><option value="keyword">Keyword reply</option><option value="repeat">Recurring numeric</option></select></label>',
-    '<p class="muted note wide">Matching replies appear on the Monkey Business button while this ASF commands page is open. Recent notifications are kept with the existing message-watches.json file.</p>',
+    '<label>Notification target<select id="mb-watch-notify-target"><option value="panel">Monkey Business button</option><option value="steamid">Steam message</option></select></label>',
+    '<label id="mb-watch-notify-id-field" class="hide">Notify SteamID64<input id="mb-watch-notify-id" inputmode="numeric" pattern="[0-9]{17}"></label>',
+    '<p class="muted note wide">Matching replies appear on the Monkey Business button while this ASF commands page is open. Choose Steam message to send them to a SteamID64 instead. Recent notifications are kept with the existing message-watches.json file.</p>',
     '<div id="mb-watch-keyword-fields" class="mb-command-form wide">',
     '<label>Timeout (minutes)<input id="mb-watch-minutes" type="number" min="1" max="525600" value="60" required></label>',
     '<label>Keywords (comma-separated)<input id="mb-watch-keywords" required></label>',
@@ -2369,6 +2371,17 @@
     watchType.addEventListener("change", setWatchType);
     setWatchType();
 
+    var watchNotifyTarget = document.getElementById("mb-watch-notify-target");
+    var watchNotifyField = document.getElementById("mb-watch-notify-id-field");
+    var watchNotifyInput = document.getElementById("mb-watch-notify-id");
+    function setWatchNotifyTarget() {
+      var steam = watchNotifyTarget.value === "steamid";
+      watchNotifyField.classList.toggle("hide", !steam);
+      watchNotifyInput.required = steam;
+    }
+    watchNotifyTarget.addEventListener("change", setWatchNotifyTarget);
+    setWatchNotifyTarget();
+
     document.getElementById("mb-watch-form").addEventListener("submit", function (event) {
       event.preventDefault();
       var bot = selectedBot("mb-watch-bot");
@@ -2381,6 +2394,12 @@
         return showCommandOutput(output, "Recipient must be a 17-digit SteamID64 value.", true);
       }
       if (!message) return showCommandOutput(output, "Enter a message to send.", true);
+      var notifySteamID = watchNotifyTarget.value === "steamid" ? watchNotifyInput.value.trim() : "";
+      if (watchNotifyTarget.value === "steamid" && !/^[0-9]{17}$/.test(notifySteamID)) {
+        return showCommandOutput(output, "Notify SteamID64 must be a 17-digit value.", true);
+      }
+      var notifyFlag = notifySteamID ? " --notify " + notifySteamID : "";
+      var targetNote = notifySteamID ? "Matches will be sent as a Steam message to " + notifySteamID + "." : "Matches will appear on the Monkey Business button.";
       var command;
       if (watchType.value === "repeat") {
         var pattern = document.getElementById("mb-watch-pattern").value.trim();
@@ -2393,9 +2412,9 @@
           return showCommandOutput(output, "Use a no-space regex pattern, valid minute values, and a numeric threshold.", true);
         }
         if (Number(timeout) > Number(interval)) return showCommandOutput(output, "Reply timeout cannot exceed the interval.", true);
-        command = "monkeywatchrepeat " + bot + " " + recipient + " panel " + interval + " " +
-          timeout + " " + pattern + " " + comparison + " " + threshold + " " + message;
-        if (!window.confirm("Create a recurring message watch for " + recipient + " using bot " + bot + "?\n\nThe message will be sent immediately and then at the chosen interval.")) return;
+        command = "monkeywatchrepeat " + bot + " " + recipient + " " + interval + " " +
+          timeout + " " + pattern + " " + comparison + " " + threshold + " " + message + notifyFlag;
+        if (!window.confirm("Create a recurring message watch for " + recipient + " using bot " + bot + "?\n\n" + targetNote + "\n\nThe message will be sent immediately and then at the chosen interval.")) return;
       } else {
         var minutes = document.getElementById("mb-watch-minutes").value;
         var keywords = document.getElementById("mb-watch-keywords").value.trim();
@@ -2403,8 +2422,8 @@
             keywords.split(",").some(function (word) { return !word.trim(); })) {
           return showCommandOutput(output, "Enter a timeout from 1 to 525600 minutes and comma-separated keywords without spaces.", true);
         }
-        command = "monkeywatch " + bot + " " + recipient + " panel " + minutes + " " + keywords + " " + message;
-        if (!window.confirm("Send this message to " + recipient + " using bot " + bot + " and watch replies for " + minutes + " minute(s)?")) return;
+        command = "monkeywatch " + bot + " " + recipient + " " + minutes + " " + keywords + " " + message + notifyFlag;
+        if (!window.confirm("Send this message to " + recipient + " using bot " + bot + " and watch replies for " + minutes + " minute(s)?\n\n" + targetNote)) return;
       }
       executePluginCommand(bot, command, output, event.submitter);
     });

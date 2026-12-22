@@ -309,54 +309,38 @@ public sealed class TransferService {
 			}
 
 			if (command == WatchRepeatCommand) {
-				bool panelNotifications = args.Length > 3 && args[3].Equals("panel", StringComparison.OrdinalIgnoreCase);
-				bool validNotificationID = panelNotifications ||
-					(args.Length > 3 && ulong.TryParse(args[3], out ulong notificationID) && new SteamID(notificationID).IsIndividualAccount);
-				if (args.Length < 10 || !ulong.TryParse(args[2], out ulong recipientID) || !new SteamID(recipientID).IsIndividualAccount ||
-					!validNotificationID ||
-					!int.TryParse(args[4], out int interval) || !int.TryParse(args[5], out int timeout) ||
-					!decimal.TryParse(args[8], NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal threshold)) {
-					return bot.Commands.FormatBotResponse($"Usage: {WatchRepeatCommand} <bot> <recipient-steamid64> <notify-steamid64|panel> <interval-minutes> <timeout-minutes> <pattern> <gt|gte|eq|ne|lt|lte> <number> <message...>");
+				if (!WatchCommandParser.TryParseRecurring(args, out ParsedWatchCommand? recurring, out string? recurringError) || recurring == null) {
+					return bot.Commands.FormatBotResponse(recurringError ?? $"Usage: {WatchCommandParser.RecurringUsage}");
 				}
-				if (!TryGetBot(args[1], out Bot? repeatBot) || repeatBot == null || !repeatBot.IsConnectedAndLoggedOn) {
+				if (!TryGetBot(recurring.BotName, out Bot? repeatBot) || repeatBot == null || !repeatBot.IsConnectedAndLoggedOn) {
 					return bot.Commands.FormatBotResponse("The sending bot was not found or is not connected.");
 				}
 				MessageWatch repeat = new() {
-					Id = Guid.NewGuid(), BotName = repeatBot.BotName, SenderSteamID = recipientID,
-					NotifySteamID = panelNotifications ? 0 : ulong.Parse(args[3], CultureInfo.InvariantCulture), PanelNotifications = panelNotifications,
-					IntervalMinutes = interval, ReplyTimeoutMinutes = timeout, Pattern = args[6], Comparison = args[7].ToLowerInvariant(),
-					Threshold = threshold, Message = string.Join(" ", args.Skip(9))
+					Id = Guid.NewGuid(), BotName = repeatBot.BotName, SenderSteamID = recurring.RecipientSteamID,
+					NotifySteamID = recurring.NotifySteamID, PanelNotifications = recurring.PanelNotifications,
+					IntervalMinutes = recurring.IntervalMinutes, ReplyTimeoutMinutes = recurring.ReplyTimeoutMinutes,
+					Pattern = recurring.Pattern, Comparison = recurring.Comparison, Threshold = recurring.Threshold, Message = recurring.Message
 				};
 				await watchService.AddRecurringAsync(repeat).ConfigureAwait(false);
 				await RunDueWatchesAsync().ConfigureAwait(false);
 				return bot.Commands.FormatBotResponse($"Recurring watch {repeat.Id} created. Check logs if sending fails.");
 			}
 
-			bool oneTimePanelNotifications = args.Length > 3 && args[3].Equals("panel", StringComparison.OrdinalIgnoreCase);
-			bool validOneTimeNotify = oneTimePanelNotifications ||
-				(args.Length > 3 && ulong.TryParse(args[3], out ulong notifyID) && new SteamID(notifyID).IsIndividualAccount);
-			if (args.Length < 7 || !ulong.TryParse(args[2], out ulong senderID) || !new SteamID(senderID).IsIndividualAccount ||
-				!validOneTimeNotify ||
-				!int.TryParse(args[4], out int minutes) || minutes < 1 || minutes > 525600) {
-				return bot.Commands.FormatBotResponse($"Usage: {WatchCommand} <bot> <recipient-steamid64> <notify-steamid64|panel> <minutes> <keyword,keyword> <message...> (1-525600 minutes)");
+			if (!WatchCommandParser.TryParseOneTime(args, out ParsedWatchCommand? oneTime, out string? oneTimeError) || oneTime == null) {
+				return bot.Commands.FormatBotResponse(oneTimeError ?? $"Usage: {WatchCommandParser.OneTimeUsage}");
 			}
 
-			string[] keywords = args[5].Split(',', StringSplitOptions.TrimEntries);
-			if (keywords.Any(string.IsNullOrWhiteSpace)) {
-				return bot.Commands.FormatBotResponse("Provide one or more non-empty comma-separated keywords.");
-			}
-
-			if (!TryGetBot(args[1], out Bot? senderBot) || senderBot == null || !senderBot.IsConnectedAndLoggedOn) {
+			if (!TryGetBot(oneTime.BotName, out Bot? senderBot) || senderBot == null || !senderBot.IsConnectedAndLoggedOn) {
 				return bot.Commands.FormatBotResponse("The sending bot was not found or is not connected.");
 			}
 
 			DateTimeOffset now = DateTimeOffset.UtcNow;
 			MessageWatch watch = new() {
-				Id = Guid.NewGuid(), BotName = senderBot.BotName, SenderSteamID = senderID,
-				NotifySteamID = oneTimePanelNotifications ? 0 : ulong.Parse(args[3], CultureInfo.InvariantCulture),
-				PanelNotifications = oneTimePanelNotifications, StartedAt = now, ExpiresAt = now.AddMinutes(minutes), Keywords = keywords
+				Id = Guid.NewGuid(), BotName = senderBot.BotName, SenderSteamID = oneTime.RecipientSteamID,
+				NotifySteamID = oneTime.NotifySteamID, PanelNotifications = oneTime.PanelNotifications,
+				StartedAt = now, ExpiresAt = now.AddMinutes(oneTime.Minutes), Keywords = oneTime.Keywords
 			};
-			bool sent = await watchService.SendAndWatchAsync(watch, () => SendCommandMessageAsync(senderBot, senderID, string.Join(" ", args.Skip(6)))).ConfigureAwait(false);
+			bool sent = await watchService.SendAndWatchAsync(watch, () => SendCommandMessageAsync(senderBot, oneTime.RecipientSteamID, oneTime.Message)).ConfigureAwait(false);
 			return bot.Commands.FormatBotResponse(sent ? $"Message sent. Watch {watch.Id} expires at {watch.ExpiresAt:O}." : "Failed to send the message; no watch was created. Steam may have sent part of a multi-part message.");
 		} catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or ArgumentException) {
 			bot.ArchiLogger.LogGenericWarningException(exception);

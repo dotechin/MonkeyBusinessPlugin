@@ -35,12 +35,12 @@ internal static class CommandHelp {
 				Remove a saved command alias.
 				""",
 			"monkeywatch" => """
-				Usage: monkeywatch <bot> <recipient-steamid64> <notify-steamid64|panel> <minutes> <keyword,keyword> <message...>
-				Send a message and watch for keyword matches in private replies. Use panel to show matches on the Monkey Business button.
+				Usage: monkeywatch <bot> <recipient-steamid64> <minutes> <keyword,keyword> <message...> [--notify <steamid64>]
+				Send a message and watch for keyword matches in private replies. Matches appear on the Monkey Business button by default. Add --notify <steamid64> to send Steam messages instead. The old form with <notify-steamid64|panel> before <minutes> still works.
 				""",
 			"monkeywatchrepeat" => """
-				Usage: monkeywatchrepeat <bot> <recipient-steamid64> <notify-steamid64|panel> <interval-minutes> <timeout-minutes> <pattern> <gt|gte|eq|ne|lt|lte> <number> <message...>
-				Send recurring messages and compare a named count capture in matching replies.
+				Usage: monkeywatchrepeat <bot> <recipient-steamid64> <interval-minutes> <timeout-minutes> <pattern> <gt|gte|eq|ne|lt|lte> <number> <message...> [--notify <steamid64>]
+				Send recurring messages and compare a named count capture in matching replies. Matches appear on the Monkey Business button by default. Add --notify <steamid64> to send Steam messages instead. The old form with <notify-steamid64|panel> before <interval-minutes> still works.
 				""",
 			"monkeywatchlist" => """
 				Usage: monkeywatchlist

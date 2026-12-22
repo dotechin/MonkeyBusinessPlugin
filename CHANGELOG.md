@@ -2,6 +2,12 @@
 
 All notable changes to MonkeyTransferPlugin will be documented here.
 
+## [3.4.8] — 2026-12-22
+
+### Added
+- `monkeywatch` and `monkeywatchrepeat` now show matches on the Monkey Business button by default. Add `--notify <steamid64>` to send a Steam message to a Steam ID instead. The old form with `<notify-steamid64|panel>` before the timeout or interval still works.
+- Panel: the Message watches tab now has a **Notification target** choice: Monkey Business button or Steam message to a SteamID64. Userscript updated to `2.5.15`.
+
 ## [3.4.7] — 2026-12-22
 
 ### Added

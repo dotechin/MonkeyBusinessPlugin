@@ -3,6 +3,7 @@ using MonkeyTransferPlugin.Services;
 
 internal static class WatchTests {
 	internal static async Task RunAsync(string directory) {
+		RunParserTests();
 		string path = Path.Combine(directory, "watches.json");
 		MessageWatchService service = new(path);
 		MessageWatch watch = CreateWatch();
@@ -240,6 +241,54 @@ internal static class WatchTests {
 			MessageWatchService.ValidateRule("(?<count>\\d+)", "invalid");
 			throw new Exception("An invalid comparison was accepted.");
 		} catch (ArgumentException) { }
+	}
+
+	private static void RunParserTests() {
+		const string recipient = "76561198000000001";
+		const string notify = "76561198000000002";
+
+		Check(WatchCommandParser.TryParseOneTime(["monkeywatch", "MAIN", recipient, "60", "yes,ok", "Hello", "there"], out ParsedWatchCommand? oneTimeDefault, out string? oneTimeDefaultError) && oneTimeDefault != null,
+			$"New one-time syntax should parse: {oneTimeDefaultError}");
+		Check(oneTimeDefault!.PanelNotifications && oneTimeDefault.NotifySteamID == 0 && oneTimeDefault.Minutes == 60 &&
+			oneTimeDefault.Keywords.SequenceEqual(["yes", "ok"]) && oneTimeDefault.Message == "Hello there" && oneTimeDefault.RecipientSteamID == 76561198000000001,
+			"New one-time syntax should target the panel and keep the keywords and message.");
+
+		Check(WatchCommandParser.TryParseOneTime(["monkeywatch", "MAIN", recipient, "panel", "30", "yes", "Old", "panel"], out ParsedWatchCommand? oldPanel, out _) && oldPanel != null &&
+			oldPanel.PanelNotifications && oldPanel.NotifySteamID == 0 && oldPanel.Minutes == 30 && oldPanel.Message == "Old panel",
+			"Old one-time form with panel should still parse and target the panel.");
+		Check(WatchCommandParser.TryParseOneTime(["monkeywatch", "MAIN", recipient, notify, "30", "yes", "Old", "notify"], out ParsedWatchCommand? oldNotify, out _) && oldNotify != null &&
+			!oldNotify.PanelNotifications && oldNotify.NotifySteamID == 76561198000000002 && oldNotify.Minutes == 30 && oldNotify.Message == "Old notify",
+			"Old one-time form with a Steam ID should still parse and keep the Steam ID target.");
+		Check(WatchCommandParser.TryParseOneTime(["monkeywatch", "MAIN", recipient, "30", "yes", "Hello", "--notify", notify], out ParsedWatchCommand? flagged, out _) && flagged != null &&
+			!flagged.PanelNotifications && flagged.NotifySteamID == 76561198000000002 && flagged.Message == "Hello",
+			"New one-time syntax with --notify should target the Steam ID and not include the option in the message.");
+		Check(WatchCommandParser.TryParseOneTime(["monkeywatch", "MAIN", recipient, "30", "yes", "--notify", notify, "Hello", "there"], out ParsedWatchCommand? flaggedMiddle, out _) && flaggedMiddle != null &&
+			flaggedMiddle.NotifySteamID == 76561198000000002 && flaggedMiddle.Message == "Hello there",
+			"--notify should work before the message text as well.");
+		Check(!WatchCommandParser.TryParseOneTime(["monkeywatch", "MAIN", recipient, "panel", "30", "yes", "Hello", "--notify", notify], out _, out string? conflictError) && conflictError != null,
+			"Old positional target and --notify must not be used together.");
+		Check(!WatchCommandParser.TryParseOneTime(["monkeywatch", "MAIN", recipient, "30", "yes", "Hello", "--notify", "123"], out _, out _),
+			"--notify must reject an invalid Steam ID.");
+		Check(!WatchCommandParser.TryParseOneTime(["monkeywatch", "MAIN", recipient, "0", "yes", "Hello"], out _, out _),
+			"One-time watch should reject a timeout below one minute.");
+
+		Check(WatchCommandParser.TryParseRecurring(["monkeywatchrepeat", "MAIN", recipient, "60", "5", "(?<count>\\d+)", "gt", "0", "!checkemoticons"], out ParsedWatchCommand? repeatDefault, out string? repeatDefaultError) && repeatDefault != null,
+			$"New recurring syntax should parse: {repeatDefaultError}");
+		Check(repeatDefault!.PanelNotifications && repeatDefault.NotifySteamID == 0 && repeatDefault.IntervalMinutes == 60 && repeatDefault.ReplyTimeoutMinutes == 5 &&
+			repeatDefault.Pattern == "(?<count>\\d+)" && repeatDefault.Comparison == "gt" && repeatDefault.Threshold == 0 && repeatDefault.Message == "!checkemoticons",
+			"New recurring syntax should target the panel and keep the rule values.");
+
+		Check(WatchCommandParser.TryParseRecurring(["monkeywatchrepeat", "MAIN", recipient, "panel", "60", "5", "(?<count>\\d+)", "gte", "10", "!checkemoticons"], out ParsedWatchCommand? repeatOldPanel, out _) && repeatOldPanel != null &&
+			repeatOldPanel.PanelNotifications && repeatOldPanel.IntervalMinutes == 60 && repeatOldPanel.Threshold == 10,
+			"Old recurring form with panel should still parse.");
+		Check(WatchCommandParser.TryParseRecurring(["monkeywatchrepeat", "MAIN", recipient, notify, "60", "5", "(?<count>\\d+)", "gt", "0", "!checkemoticons"], out ParsedWatchCommand? repeatOldNotify, out _) && repeatOldNotify != null &&
+			!repeatOldNotify.PanelNotifications && repeatOldNotify.NotifySteamID == 76561198000000002 && repeatOldNotify.IntervalMinutes == 60,
+			"Old recurring form with a Steam ID should still parse.");
+		Check(WatchCommandParser.TryParseRecurring(["monkeywatchrepeat", "MAIN", recipient, "60", "5", "(?<count>\\d+)", "gt", "0", "!checkemoticons", "--notify", notify], out ParsedWatchCommand? repeatFlagged, out _) && repeatFlagged != null &&
+			!repeatFlagged.PanelNotifications && repeatFlagged.NotifySteamID == 76561198000000002 && repeatFlagged.Message == "!checkemoticons",
+			"New recurring syntax with --notify should target the Steam ID.");
+		Check(!WatchCommandParser.TryParseRecurring(["monkeywatchrepeat", "MAIN", recipient, notify, "60", "5", "(?<count>\\d+)", "gt", "0", "!checkemoticons", "--notify", notify], out _, out _),
+			"Old recurring target and --notify must not be used together.");
 	}
 
 	private static MessageWatch CreateWatch() => new() {

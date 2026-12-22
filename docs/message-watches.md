@@ -3,14 +3,14 @@
 These commands require **Master** access:
 
 ```text
-monkeywatch <bot> <recipient-steamid64> <notify-steamid64|panel> <minutes> <keyword,keyword> <message...>
-monkeywatchrepeat <bot> <recipient-steamid64> <notify-steamid64|panel> <interval-minutes> <timeout-minutes> <pattern> <gt|gte|eq|ne|lt|lte> <number> <message...>
+monkeywatch <bot> <recipient-steamid64> <minutes> <keyword,keyword> <message...> [--notify <steamid64>]
+monkeywatchrepeat <bot> <recipient-steamid64> <interval-minutes> <timeout-minutes> <pattern> <gt|gte|eq|ne|lt|lte> <number> <message...> [--notify <steamid64>]
 monkeywatchlist
 monkeywatchcancel <watch-id>
 monkeywatchnotifications
 ```
 
-For example, `monkeywatch MAIN 76561198000000001 76561198000000002 60 yes,accepted Hello, are you available?` sends the message from `MAIN` to the first Steam ID and watches that user's private replies for 60 minutes. The first reply containing any keyword (case-insensitive substring match) is logged and forwarded to the second Steam ID. Use `panel` instead of a notification SteamID to show matches on the Monkey Business launcher while its ASF IPC page is open. `monkeywatchnotifications` returns recent panel notifications; the panel polls it automatically. List active watches to find the ID needed to cancel one. Specify a timeout from 1 to 525600 minutes and comma-separated single-token keywords.
+For example, `monkeywatch MAIN 76561198000000001 60 yes,accepted Hello, are you available?` sends the message from `MAIN` to the first Steam ID and watches that user's private replies for 60 minutes. The first reply containing any keyword (case-insensitive substring match) is logged and shown on the Monkey Business button while its ASF IPC page is open. Add `--notify 76561198000000002` somewhere after the recipient to send a Steam message to that Steam ID instead. `--notify` is removed from the arguments before the message is sent, so the message text is not changed. The older form that puts `panel` or a notification Steam ID right after the recipient, for example `monkeywatch MAIN 76561198000000001 76561198000000002 60 yes,accepted Hello, are you available?`, still works. Do not use an old-form target and `--notify` in the same command. `monkeywatchnotifications` returns recent panel notifications; the panel polls it automatically. List active watches to find the ID needed to cancel one. Specify a timeout from 1 to 525600 minutes and comma-separated single-token keywords.
 
 Messages sent by watches are plain chat messages: ASF's `SteamMessagePrefix` (`/me ` by default) is not added, so other bots receive the command exactly as written. Messages are limited to 1900 bytes and are not split.
 
@@ -21,10 +21,10 @@ Watches and up to 50 recent panel notifications are stored together in `message-
 `monkeywatchrepeat` sends the message immediately and repeats it at the specified interval until cancelled. For example:
 
 ```text
-monkeywatchrepeat MAIN 76561198000000001 76561198000000002 60 5 (?<count>[0-9][0-9,]*)\s+you\sdon't\sown\. gt 0 !checkemoticons
+monkeywatchrepeat MAIN 76561198000000001 60 5 (?<count>[0-9][0-9,]*)\s+you\sdon't\sown\. gt 0 !checkemoticons
 ```
 
-Replace the first Steam ID with the other bot's ID and the second with your own. Every 60 minutes, `MAIN` sends `!checkemoticons` and waits up to 5 minutes for a reply containing a number followed by `you don't own.`. It forwards the reply to you only if that number is greater than zero. Use `panel` in place of the second Steam ID to show qualifying replies in Monkey Business instead. This selects the missing-item count, not the total inventory count. It does not purchase or transfer items.
+Replace the first Steam ID with the other bot's ID. Every 60 minutes, `MAIN` sends `!checkemoticons` and waits up to 5 minutes for a reply containing a number followed by `you don't own.`. If that number is greater than zero, the match is shown on the Monkey Business button. Add `--notify 76561198000000002` to send the match as a Steam message to your own Steam ID instead. The older form with `panel` or a notification Steam ID before the interval, for example `monkeywatchrepeat MAIN 76561198000000001 76561198000000002 60 5 ...`, still works. This selects the missing-item count, not the total inventory count. It does not purchase or transfer items.
 
 The pattern is a case-insensitive .NET regular expression in a single argument; use `\s` instead of literal spaces. It must include a named `(?<count>...)` capture containing the number to compare. Captured numbers use invariant formatting (for example `1234`, `1,234`, or `12.5`). The operators are `gt` (greater than), `gte`, `eq`, `ne`, `lt`, and `lte`; the threshold uses a decimal point and no thousands separator.
 

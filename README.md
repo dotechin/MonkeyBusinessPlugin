@@ -43,8 +43,8 @@ All plugin commands require **Master** access.
 | Aliases | `mktaliasadd <alias> <command> [arguments]` | Create a shortcut for a supported ASF or plugin command. |
 | Aliases | `mktaliaslist` | List saved shortcuts. |
 | Aliases | `mktaliasremove <alias>` | Remove a shortcut. |
-| Message watches | `monkeywatch <bot> <recipient-steamid64> <notify-steamid64\|panel> <minutes> <keyword,keyword> <message...>` | Send a message and watch for keyword matches. `panel` displays matches on the Monkey Business button. |
-| Message watches | `monkeywatchrepeat <bot> <recipient-steamid64> <notify-steamid64\|panel> <interval-minutes> <timeout-minutes> <pattern> <gt\|gte\|eq\|ne\|lt\|lte> <number> <message...>` | Send a recurring message and evaluate numeric replies. |
+| Message watches | `monkeywatch <bot> <recipient-steamid64> <minutes> <keyword,keyword> <message...> [--notify <steamid64>]` | Send a message and watch for keyword matches. Matches show on the Monkey Business button by default. Add `--notify` for a Steam message. The older form with `<notify-steamid64\|panel>` before the timeout still works. |
+| Message watches | `monkeywatchrepeat <bot> <recipient-steamid64> <interval-minutes> <timeout-minutes> <pattern> <gt\|gte\|eq\|ne\|lt\|lte> <number> <message...> [--notify <steamid64>]` | Send a recurring message and evaluate numeric replies. Matches show on the button by default. Add `--notify` for a Steam message. The older form with `<notify-steamid64\|panel>` before the interval still works. |
 | Message watches | `monkeywatchlist` | List active watches. |
 | Message watches | `monkeywatchcancel <watch-id>` | Cancel a watch. |
 | Message watches | `monkeywatchnotifications` | List recent panel notifications. |
@@ -59,8 +59,8 @@ Whitelist entries are still enforced during transfers, but are managed with the 
 
 | Component | Version | Version metadata |
 |---|---:|---|
-| Monkey Business plugin | `3.4.7` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
-| Monkey Business userscript | `2.5.14` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
+| Monkey Business plugin | `3.4.8` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
+| Monkey Business userscript | `2.5.15` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
 
 ## Documentation
 
