@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.5.9
+// @version      2.5.10
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -415,8 +415,21 @@
 
     '<section role="tabpanel" id="mb-panel-whitelist" aria-labelledby="mb-tab-whitelist">',
     '<section class="card">',
-    '<h2>Whitelist manager</h2>',
-    '<span id="swm-file-state" class="pill">item-whitelist.json not connected</span>',
+    '<div class="row">',
+    '<h2>Whitelist <span id="swm-file-state" class="pill">item-whitelist.json not connected</span><span id="swm-count" class="pill">0 items</span></h2>',
+    '<span id="swm-file-path" class="muted" style="font-size:13px"></span>',
+    '</div>',
+    '<p class="muted note" id="swm-file-help">Press "Connect Whitelist" one time and pick item-whitelist.json in your ASF plugins folder (or make it there). After that the tool loads the file when it opens and saves every change by itself. The items on the whitelist show ticked in your inventory below.</p>',
+    '<div class="actions">',
+    '<button class="primary" id="swm-connect">Connect Whitelist</button>',
+    '<button id="swm-load-btn">Load</button>',
+    '<button id="swm-download">Download</button>',
+    '<input id="swm-load-file" type="file" accept=".json,application/json" class="hide">',
+    '<button id="swm-copy">Copy</button>',
+    '<button class="danger" id="swm-clear">Clear all</button>',
+    '</div>',
+    '<p id="swm-file-error" class="error hide"></p>',
+    '<p id="swm-status" class="ok hide"></p>',
     '</section>',
 
     '<section class="card hide" id="swm-settings">',
@@ -494,24 +507,6 @@
     '<p id="swm-picker-empty" class="muted hide" style="margin-top:12px">No item matches.</p>',
     '<div id="swm-picker-pager" class="pager hide"></div>',
     '</div>',
-    '</section>',
-
-    '<section class="card">',
-    '<div class="row">',
-    '<h2>Whitelist <span id="swm-count" class="pill">0 items</span></h2>',
-    '<span id="swm-file-path" class="muted" style="font-size:13px"></span>',
-    '</div>',
-    '<p class="muted note" id="swm-file-help">Press "Connect Whitelist" one time and pick item-whitelist.json in your ASF plugins folder (or make it there). After that the tool loads the file when it opens and saves every change by itself. The items on the whitelist show ticked in your inventory above.</p>',
-    '<div class="actions">',
-    '<button class="primary" id="swm-connect">Connect Whitelist</button>',
-    '<button id="swm-load-btn">Load</button>',
-    '<button id="swm-download">Download</button>',
-    '<input id="swm-load-file" type="file" accept=".json,application/json" class="hide">',
-    '<button id="swm-copy">Copy</button>',
-    '<button class="danger" id="swm-clear">Clear all</button>',
-    '</div>',
-    '<p id="swm-file-error" class="error hide"></p>',
-    '<p id="swm-status" class="ok hide"></p>',
     '</section>',
 
     '</section>',

@@ -4,6 +4,9 @@ All notable changes to MonkeyTransferPlugin will be documented here.
 
 ## [3.4.6] — 2026-12-22
 
+### Changed
+- Panel: the Whitelist tab now shows one card at the top with the title, file status, item count, file path, help text and buttons. The separate "Whitelist manager" card is removed. Userscript updated to `2.5.10`.
+
 ### Fixed
 - Panel: when the ASF IPC password field is empty, the panel now asks you to enter the password and press Load bots, instead of saying ASF rejected the password. Userscript updated to `2.5.9`.
 - Panel: saving the whitelist now shows an error when the plugin refuses or cannot save `item-whitelist.json`, instead of showing "saved" for every reply. Userscript updated to `2.5.8`.
