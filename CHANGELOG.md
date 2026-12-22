@@ -2,6 +2,12 @@
 
 All notable changes to MonkeyTransferPlugin will be documented here.
 
+## [3.4.9] — 2026-12-22
+
+### Changed
+- Panel: in the Message watches tab, the Watch ID box, **Cancel**, **Refresh**, and **Create** now share one row at the bottom of the watch form. Press Enter in the Watch ID box to cancel that watch.
+- Panel: in the Aliases tab, the alias name box for removal, **Remove**, **Refresh**, and **Create** now share one row at the bottom of the alias form. Press Enter in the removal box to remove that alias. The **Run alias** button now says **Run**. Button labels in these tabs no longer include the words watch, watches, alias, or aliases. Userscript updated to `2.5.16`.
+
 ## [3.4.8] — 2026-12-22
 
 ### Added

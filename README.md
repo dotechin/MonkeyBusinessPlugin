@@ -59,8 +59,8 @@ Whitelist entries are still enforced during transfers, but are managed with the 
 
 | Component | Version | Version metadata |
 |---|---:|---|
-| Monkey Business plugin | `3.4.8` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
-| Monkey Business userscript | `2.5.15` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
+| Monkey Business plugin | `3.4.9` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
+| Monkey Business userscript | `2.5.16` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
 
 ## Documentation
 

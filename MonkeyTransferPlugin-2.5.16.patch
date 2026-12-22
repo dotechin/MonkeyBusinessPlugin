@@ -1,0 +1,139 @@
+diff --git a/MonkeyTransferPlugin-main/CHANGELOG.md b/MonkeyTransferPlugin-main/CHANGELOG.md
+index 3b37e10..a5ade45 100644
+--- a/MonkeyTransferPlugin-main/CHANGELOG.md
++++ b/MonkeyTransferPlugin-main/CHANGELOG.md
+@@ -2,6 +2,12 @@
+ 
+ All notable changes to MonkeyTransferPlugin will be documented here.
+ 
++## [3.4.9] — 2026-12-22
++
++### Changed
++- Panel: in the Message watches tab, the Watch ID box, **Cancel**, **Refresh**, and **Create** now share one row at the bottom of the watch form. Press Enter in the Watch ID box to cancel that watch.
++- Panel: in the Aliases tab, the alias name box for removal, **Remove**, **Refresh**, and **Create** now share one row at the bottom of the alias form. Press Enter in the removal box to remove that alias. The **Run alias** button now says **Run**. Button labels in these tabs no longer include the words watch, watches, alias, or aliases. Userscript updated to `2.5.16`.
++
+ ## [3.4.8] — 2026-12-22
+ 
+ ### Added
+diff --git a/MonkeyTransferPlugin-main/MonkeyTransferPlugin.csproj b/MonkeyTransferPlugin-main/MonkeyTransferPlugin.csproj
+index 13bfdb6..2543489 100644
+--- a/MonkeyTransferPlugin-main/MonkeyTransferPlugin.csproj
++++ b/MonkeyTransferPlugin-main/MonkeyTransferPlugin.csproj
+@@ -6,9 +6,9 @@
+     <OutputType>Library</OutputType>
+     <AssemblyName>MonkeyTransferPlugin</AssemblyName>
+     <RootNamespace>MonkeyTransferPlugin</RootNamespace>
+-    <Version>3.4.8</Version>
+-    <AssemblyVersion>3.4.8.0</AssemblyVersion>
+-    <FileVersion>3.4.8.0</FileVersion>
++    <Version>3.4.9</Version>
++    <AssemblyVersion>3.4.9.0</AssemblyVersion>
++    <FileVersion>3.4.9.0</FileVersion>
+     <Authors>dotechin</Authors>
+     <Description>Monkey Business ASF plugin for managing Steam Community item transfers between bots.</Description>
+     <PackageId>MonkeyTransferPlugin</PackageId>
+diff --git a/MonkeyTransferPlugin-main/README.md b/MonkeyTransferPlugin-main/README.md
+index 8b1baa8..6573d2c 100644
+--- a/MonkeyTransferPlugin-main/README.md
++++ b/MonkeyTransferPlugin-main/README.md
+@@ -59,8 +59,8 @@ Whitelist entries are still enforced during transfers, but are managed with the
+ 
+ | Component | Version | Version metadata |
+ |---|---:|---|
+-| Monkey Business plugin | `3.4.8` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
+-| Monkey Business userscript | `2.5.15` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
++| Monkey Business plugin | `3.4.9` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
++| Monkey Business userscript | `2.5.16` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
+ 
+ ## Documentation
+ 
+diff --git a/MonkeyTransferPlugin-main/userscripts/steam-whitelist.user.js b/MonkeyTransferPlugin-main/userscripts/steam-whitelist.user.js
+index bd98108..bd397b8 100644
+--- a/MonkeyTransferPlugin-main/userscripts/steam-whitelist.user.js
++++ b/MonkeyTransferPlugin-main/userscripts/steam-whitelist.user.js
+@@ -1,7 +1,7 @@
+ // ==UserScript==
+ // @name         Monkey Business
+ // @namespace    steam-whitelist-manager
+-// @version      2.5.15
++// @version      2.5.16
+ // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
+ // @match        http://localhost:1242/*
+ // @match        http://127.0.0.1:1242/*
+@@ -301,6 +301,9 @@
+     '#swm-shell .mb-tabs button[aria-selected="true"]{background:#66c0f4;border-color:#66c0f4;color:#0b1620;font-weight:600}',
+     '#swm-shell .mb-command-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end;margin-top:12px}',
+     '#swm-shell .mb-command-form .wide{grid-column:1/-1}',
++    '#swm-shell .mb-footer-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}',
++    '#swm-shell .mb-footer-row input{flex:1 1 220px;min-width:0;width:auto}',
++    '#swm-shell .mb-footer-row button{flex:0 0 auto;white-space:nowrap}',
+     '#swm-shell textarea{background:#1f2c39;color:#e6edf3;border:1px solid #2c3d4d;border-radius:6px;padding:8px 10px;width:100%;min-height:70px;resize:vertical}',
+     '#swm-shell .mb-output{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;background:#101820;border:1px solid #2c3d4d;border-radius:6px;padding:10px;margin-top:12px}',
+     '#swm-shell .mb-auth{display:flex;align-items:center;gap:8px;flex:0 1 340px}',
+@@ -395,9 +398,13 @@
+     '<label>Threshold<input id="mb-watch-threshold" type="number" step="any" required></label>',
+     '</div>',
+     '<label class="wide">Message<textarea id="mb-watch-message" required></textarea></label>',
+-    '<button type="submit" class="primary">Create watch</button>',
++    '<div class="mb-footer-row wide">',
++    '<input id="mb-watch-cancel-id" type="text" placeholder="Watch ID" aria-label="Watch ID">',
++    '<button type="button" class="danger" id="mb-watch-cancel">Cancel</button>',
++    '<button type="button" id="mb-watch-list">Refresh</button>',
++    '<button type="submit" class="primary">Create</button>',
++    '</div>',
+     '</form>',
+-    '<div class="actions"><button type="button" id="mb-watch-list">Refresh watches</button><input id="mb-watch-cancel-id" type="text" placeholder="Watch ID"><button type="button" class="danger" id="mb-watch-cancel">Cancel watch</button></div>',
+     '<h2 style="margin-top:16px">Recent notifications</h2>',
+     '<div id="mb-watch-notifications" class="mb-output" aria-live="polite">No panel notifications yet.</div>',
+     '<pre id="mb-watches-output" class="mb-output hide" aria-live="polite"></pre>',
+@@ -410,13 +417,17 @@
+     '<label>Alias name<input id="mb-alias-name" pattern="[A-Za-z0-9_]+" required></label>',
+     '<label>Target command<input id="mb-alias-command" placeholder="mkt" required></label>',
+     '<label class="wide">Default arguments<input id="mb-alias-args" placeholder="BOT_A BOT_B cards"></label>',
+-    '<button type="submit" class="primary">Create alias</button>',
++    '<div class="mb-footer-row wide">',
++    '<input id="mb-alias-remove-name" type="text" placeholder="Alias name to remove" aria-label="Alias name to remove">',
++    '<button type="button" class="danger" id="mb-alias-remove">Remove</button>',
++    '<button type="button" id="mb-alias-list">Refresh</button>',
++    '<button type="submit" class="primary">Create</button>',
++    '</div>',
+     '</form>',
+-    '<div class="actions"><button type="button" id="mb-alias-list">Refresh aliases</button><input id="mb-alias-remove-name" type="text" placeholder="Alias name"><button type="button" class="danger" id="mb-alias-remove">Remove alias</button></div>',
+     '<form id="mb-alias-run-form" class="mb-command-form">',
+     '<label>Alias to run<input id="mb-alias-run-name" required></label>',
+     '<label class="wide">Additional arguments<input id="mb-alias-run-args"></label>',
+-    '<button type="submit" class="primary">Run alias</button>',
++    '<button type="submit" class="primary">Run</button>',
+     '</form>',
+     '<pre id="mb-aliases-output" class="mb-output hide" aria-live="polite"></pre>',
+     '</section>',
+@@ -2382,6 +2393,14 @@
+     watchNotifyTarget.addEventListener("change", setWatchNotifyTarget);
+     setWatchNotifyTarget();
+ 
++    /* The watch ID box sits inside the create form, so Enter in it must not create a watch. */
++    document.getElementById("mb-watch-cancel-id").addEventListener("keydown", function (event) {
++      if (event.key === "Enter") {
++        event.preventDefault();
++        document.getElementById("mb-watch-cancel").click();
++      }
++    });
++
+     document.getElementById("mb-watch-form").addEventListener("submit", function (event) {
+       event.preventDefault();
+       var bot = selectedBot("mb-watch-bot");
+@@ -2440,6 +2459,14 @@
+       executePluginCommand(botNames[0], "monkeywatchcancel " + id, document.getElementById("mb-watches-output"), event.currentTarget);
+     });
+ 
++    /* The alias-name box sits inside the create form, so Enter in it must not create an alias. */
++    document.getElementById("mb-alias-remove-name").addEventListener("keydown", function (event) {
++      if (event.key === "Enter") {
++        event.preventDefault();
++        document.getElementById("mb-alias-remove").click();
++      }
++    });
++
+     document.getElementById("mb-alias-form").addEventListener("submit", function (event) {
+       event.preventDefault();
+       var name = document.getElementById("mb-alias-name").value.trim();

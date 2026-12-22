@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.5.15
+// @version      2.5.16
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -301,6 +301,9 @@
     '#swm-shell .mb-tabs button[aria-selected="true"]{background:#66c0f4;border-color:#66c0f4;color:#0b1620;font-weight:600}',
     '#swm-shell .mb-command-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end;margin-top:12px}',
     '#swm-shell .mb-command-form .wide{grid-column:1/-1}',
+    '#swm-shell .mb-footer-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}',
+    '#swm-shell .mb-footer-row input{flex:1 1 220px;min-width:0;width:auto}',
+    '#swm-shell .mb-footer-row button{flex:0 0 auto;white-space:nowrap}',
     '#swm-shell textarea{background:#1f2c39;color:#e6edf3;border:1px solid #2c3d4d;border-radius:6px;padding:8px 10px;width:100%;min-height:70px;resize:vertical}',
     '#swm-shell .mb-output{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;background:#101820;border:1px solid #2c3d4d;border-radius:6px;padding:10px;margin-top:12px}',
     '#swm-shell .mb-auth{display:flex;align-items:center;gap:8px;flex:0 1 340px}',
@@ -395,9 +398,13 @@
     '<label>Threshold<input id="mb-watch-threshold" type="number" step="any" required></label>',
     '</div>',
     '<label class="wide">Message<textarea id="mb-watch-message" required></textarea></label>',
-    '<button type="submit" class="primary">Create watch</button>',
+    '<div class="mb-footer-row wide">',
+    '<input id="mb-watch-cancel-id" type="text" placeholder="Watch ID" aria-label="Watch ID">',
+    '<button type="button" class="danger" id="mb-watch-cancel">Cancel</button>',
+    '<button type="button" id="mb-watch-list">Refresh</button>',
+    '<button type="submit" class="primary">Create</button>',
+    '</div>',
     '</form>',
-    '<div class="actions"><button type="button" id="mb-watch-list">Refresh watches</button><input id="mb-watch-cancel-id" type="text" placeholder="Watch ID"><button type="button" class="danger" id="mb-watch-cancel">Cancel watch</button></div>',
     '<h2 style="margin-top:16px">Recent notifications</h2>',
     '<div id="mb-watch-notifications" class="mb-output" aria-live="polite">No panel notifications yet.</div>',
     '<pre id="mb-watches-output" class="mb-output hide" aria-live="polite"></pre>',
@@ -410,13 +417,17 @@
     '<label>Alias name<input id="mb-alias-name" pattern="[A-Za-z0-9_]+" required></label>',
     '<label>Target command<input id="mb-alias-command" placeholder="mkt" required></label>',
     '<label class="wide">Default arguments<input id="mb-alias-args" placeholder="BOT_A BOT_B cards"></label>',
-    '<button type="submit" class="primary">Create alias</button>',
+    '<div class="mb-footer-row wide">',
+    '<input id="mb-alias-remove-name" type="text" placeholder="Alias name to remove" aria-label="Alias name to remove">',
+    '<button type="button" class="danger" id="mb-alias-remove">Remove</button>',
+    '<button type="button" id="mb-alias-list">Refresh</button>',
+    '<button type="submit" class="primary">Create</button>',
+    '</div>',
     '</form>',
-    '<div class="actions"><button type="button" id="mb-alias-list">Refresh aliases</button><input id="mb-alias-remove-name" type="text" placeholder="Alias name"><button type="button" class="danger" id="mb-alias-remove">Remove alias</button></div>',
     '<form id="mb-alias-run-form" class="mb-command-form">',
     '<label>Alias to run<input id="mb-alias-run-name" required></label>',
     '<label class="wide">Additional arguments<input id="mb-alias-run-args"></label>',
-    '<button type="submit" class="primary">Run alias</button>',
+    '<button type="submit" class="primary">Run</button>',
     '</form>',
     '<pre id="mb-aliases-output" class="mb-output hide" aria-live="polite"></pre>',
     '</section>',
@@ -2382,6 +2393,14 @@
     watchNotifyTarget.addEventListener("change", setWatchNotifyTarget);
     setWatchNotifyTarget();
 
+    /* The watch ID box sits inside the create form, so Enter in it must not create a watch. */
+    document.getElementById("mb-watch-cancel-id").addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        document.getElementById("mb-watch-cancel").click();
+      }
+    });
+
     document.getElementById("mb-watch-form").addEventListener("submit", function (event) {
       event.preventDefault();
       var bot = selectedBot("mb-watch-bot");
@@ -2438,6 +2457,14 @@
       }
       if (!window.confirm("Cancel message watch " + id + "?")) return;
       executePluginCommand(botNames[0], "monkeywatchcancel " + id, document.getElementById("mb-watches-output"), event.currentTarget);
+    });
+
+    /* The alias-name box sits inside the create form, so Enter in it must not create an alias. */
+    document.getElementById("mb-alias-remove-name").addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        document.getElementById("mb-alias-remove").click();
+      }
     });
 
     document.getElementById("mb-alias-form").addEventListener("submit", function (event) {
