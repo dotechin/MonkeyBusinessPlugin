@@ -2,6 +2,12 @@
 
 All notable changes to MonkeyTransferPlugin will be documented here.
 
+## [3.4.5] — 2026-12-21
+
+### Fixed
+- Panel: plugin commands now go to ASF without a bot name in front. ASF runs `/Api/Command` on its default bot and treated the bot name as the command, so the panel got "Unknown command" for whitelist load/save, notifications, watches, aliases, and transfers. Userscript updated to `2.5.7`.
+- Panel: the "unknown command" check now also matches localized ASF replies, such as Italian `Comando sconosciuto!`.
+
 ## [3.4.4] — 2026-12-21
 
 ### Fixed

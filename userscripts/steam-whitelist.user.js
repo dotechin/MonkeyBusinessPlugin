@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.5.6
+// @version      2.5.7
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -1060,10 +1060,17 @@
       });
     }
 
+    /* ASF runs /Api/Command on its default bot. Do not put a bot name in front of the command. */
+    var UNKNOWN_COMMAND_PATTERN = /unknown command|not recognized|unsupported command|sconosciuto|inconnu|unbekannt|desconocid|неизвестн|onbekend|nieznan|ismeretlen|neznám|tuntematon|okänd|ukjent|ukendt|άγνωστ|bilinmeyen/i;
+
+    function isUnknownCommandText(text) {
+      return UNKNOWN_COMMAND_PATTERN.test(String(text || ""));
+    }
+
     function callPluginCommand(requestingBot, command) {
       if (!requestingBot) return Promise.reject(new Error("Load ASF bots before using plugin commands."));
       if (/[\r\n]/.test(command)) return Promise.reject(new Error("Commands cannot contain line breaks."));
-      return apiRequest("Command", "POST", { Command: requestingBot + " " + command }).then(function (result) {
+      return apiRequest("Command", "POST", { Command: command }).then(function (result) {
         return typeof result === "string" ? result : JSON.stringify(result, null, 2);
       });
     }
@@ -1148,7 +1155,7 @@
         var match = /MBNOTIFICATIONS:\s*([A-Za-z0-9+/=]+)/i.exec(result);
         if (!match) {
           var responseText = String(result || "").replace(/\s+/g, " ").trim();
-          if (/unknown command|not recognized|unsupported command/i.test(responseText)) {
+          if (isUnknownCommandText(responseText)) {
             notificationCommandUnsupported = true;
             var target = document.getElementById("mb-watch-notifications");
             if (target) {
@@ -1445,7 +1452,7 @@
         var match = /MBWHITELIST:\s*([A-Za-z0-9+/=]+)/i.exec(String(result || ""));
         if (!match) {
           var text = String(result || "").replace(/\s+/g, " ").trim();
-          if (/unknown command|not recognized|unsupported command/i.test(text)) {
+          if (isUnknownCommandText(text)) {
             pluginWhitelistAvailable = false;
             setFileState("item-whitelist.json not connected");
             return false;
