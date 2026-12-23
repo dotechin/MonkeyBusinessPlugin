@@ -23,7 +23,7 @@ Monkey Business is an ArchiSteamFarm plugin (package: `MonkeyTransferPlugin`) th
 
 ## Monkey Business panel
 
-Install the [Monkey Business userscript](https://raw.githubusercontent.com/dotechin/MonkeyTransferPlugin/main/userscripts/steam-whitelist.user.js) with Tampermonkey or another compatible userscript manager. On the ASF IPC `/commands` page, the monkey-head button opens a panel for unique-item transfers, maxed-badge transfers, message watches, command aliases, and whitelist management.
+Install the [Monkey Business userscript](https://raw.githubusercontent.com/dotechin/MonkeyTransferPlugin/main/userscripts/steam-whitelist.user.js) with Tampermonkey or another compatible userscript manager. On the ASF IPC `/commands` page, the monkey-head button opens a panel for unique-item transfers, maxed-badge transfers, message watches, command aliases, Steam Guard codes, card finding, and whitelist management. The **Steam Guard** tab shows live 2FA codes for ASF bots that have ASF 2FA active, with each bot's Steam avatar, a copy button for each code, and a 30-second timer. The **Card finder** tab reads another user's public inventory, compares it with the trading cards missing from your Steam badges, and builds a trade offer that you review and confirm. It needs a free Steam Web API key and, for users who are not your Steam friends, their trade link. The **Get key** button next to the API key box reads the key of the Steam account that is signed in to this browser.
 
 Use **Load bots** to populate the selectors and load the saved alias and active-watch lists from the plugin. The plugin loads `item-whitelist.json` from its ASF plugin folder when the panel opens and saves whitelist changes to that file by itself. Download and Load remain available as backup. If ASF IPC has a password configured, the panel uses it from the current `?password=` URL when present; otherwise, enter it in the panel. The password field is masked and ignores browser password managers. The panel keeps the password only in the current browser tab, so a page reload still works; the password is not written to disk. Transfer actions show a confirmation before creating trade offers.
 
@@ -59,8 +59,8 @@ Whitelist entries are still enforced during transfers, but are managed with the 
 
 | Component | Version | Version metadata |
 |---|---:|---|
-| Monkey Business plugin | `3.4.9` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
-| Monkey Business userscript | `2.5.16` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
+| Monkey Business plugin | `3.6.3` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
+| Monkey Business userscript | `2.7.3` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
 
 ## Documentation
 

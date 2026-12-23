@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.5.16
+// @version      2.7.3
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -16,6 +16,7 @@
 // @grant        GM_xmlhttpRequest
 // @connect      steamcommunity.com
 // @connect      store.steampowered.com
+// @connect      api.steampowered.com
 // ==/UserScript==
 
 (function () {
@@ -301,9 +302,14 @@
     '#swm-shell .mb-tabs button[aria-selected="true"]{background:#66c0f4;border-color:#66c0f4;color:#0b1620;font-weight:600}',
     '#swm-shell .mb-command-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end;margin-top:12px}',
     '#swm-shell .mb-command-form .wide{grid-column:1/-1}',
+    '#swm-shell .mb-inline-3{grid-template-columns:repeat(3,minmax(0,1fr))}',
+    '#swm-shell .mb-inline-run{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) auto}',
     '#swm-shell .mb-footer-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}',
     '#swm-shell .mb-footer-row input{flex:1 1 220px;min-width:0;width:auto}',
     '#swm-shell .mb-footer-row button{flex:0 0 auto;white-space:nowrap}',
+    '#swm-shell .mb-key-row{display:flex;gap:8px;align-items:center;flex-wrap:nowrap}',
+    '#swm-shell .mb-key-row input{flex:1 1 auto;min-width:0;width:auto}',
+    '#swm-shell .mb-key-row button{flex:0 0 auto;white-space:nowrap}',
     '#swm-shell textarea{background:#1f2c39;color:#e6edf3;border:1px solid #2c3d4d;border-radius:6px;padding:8px 10px;width:100%;min-height:70px;resize:vertical}',
     '#swm-shell .mb-output{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;background:#101820;border:1px solid #2c3d4d;border-radius:6px;padding:10px;margin-top:12px}',
     '#swm-shell .mb-auth{display:flex;align-items:center;gap:8px;flex:0 1 340px}',
@@ -313,7 +319,27 @@
     '#swm-shell .mb-mode-options{display:flex;gap:12px;flex-wrap:wrap}',
     '#swm-shell .mb-mode-options label{display:flex;align-items:center;gap:5px}',
     '#swm-shell .mb-mode-options input{width:auto}',
-    '#swm-shell .mb-tick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;margin-top:8px}'
+    '#swm-shell .mb-tick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;margin-top:8px}',
+    '#swm-shell .guard-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}',
+    '#swm-shell .guard-row{display:flex;align-items:center;gap:12px;background:#16222d;border:1px solid #2c3d4d;border-radius:6px;padding:8px 12px}',
+    '#swm-shell .guard-avatar{flex:none;width:44px;height:44px}',
+    '#swm-shell .guard-avatar img{width:44px;height:44px;border-radius:6px;border:1px solid #2c3d4d;background:#1f2c39;display:block}',
+    '#swm-shell .guard-who{flex:1;min-width:0}',
+    '#swm-shell .guard-name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '#swm-shell .guard-timer{height:4px;background:#2c3d4d;border-radius:2px;overflow:hidden;margin-top:6px}',
+    '#swm-shell .guard-timer span{display:block;height:100%;width:0;background:#66c0f4}',
+    '#swm-shell .guard-msg{font-size:12px;color:#93a4b3;margin-top:3px;overflow-wrap:anywhere}',
+    '#swm-shell .guard-code{flex:none;font:700 22px/1 ui-monospace,Consolas,monospace;letter-spacing:2px;color:#66c0f4}',
+    '#swm-shell .guard-code.guard-off{color:#5b6b7a}',
+    '#swm-shell .guard-left{flex:none;width:30px;text-align:right;font-size:12px;color:#93a4b3}',
+    '#swm-shell .guard-copy{flex:none;padding:6px 10px;font-size:12px;min-width:64px}',
+    '#swm-shell .mb-card-list{display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto;margin-top:8px;border:1px solid #2c3d4d;border-radius:6px;padding:6px;background:#101820}',
+    '#swm-shell .mb-card-row{display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 4px;border-radius:4px}',
+    '#swm-shell .mb-card-row:hover{background:#16222d}',
+    '#swm-shell .mb-card-row input{width:auto;margin:0;accent-color:#66c0f4}',
+    '#swm-shell .mb-card-row .game{color:#93a4b3;font-size:11px;margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}',
+    '#swm-shell .mb-card-empty{font-size:13px;color:#93a4b3;padding:4px}',
+    '#swm-shell #mb-cards-give-filter{margin-top:8px;width:100%}'
   ].join("");
 
   var MARKUP = [
@@ -340,6 +366,8 @@
     '<button type="button" role="tab" id="mb-tab-maxed" aria-selected="false" aria-controls="mb-panel-maxed">Maxed transfer</button>',
     '<button type="button" role="tab" id="mb-tab-watches" aria-selected="false" aria-controls="mb-panel-watches">Message watches</button>',
     '<button type="button" role="tab" id="mb-tab-aliases" aria-selected="false" aria-controls="mb-panel-aliases">Aliases</button>',
+    '<button type="button" role="tab" id="mb-tab-guard" aria-selected="false" aria-controls="mb-panel-guard">Steam Guard</button>',
+    '<button type="button" role="tab" id="mb-tab-cards" aria-selected="false" aria-controls="mb-panel-cards">Card finder</button>',
     '</nav>',
     '<p id="mb-api-status" class="muted note" role="status"></p>',
 
@@ -413,10 +441,10 @@
     '<section class="card hide" role="tabpanel" id="mb-panel-aliases" aria-labelledby="mb-tab-aliases">',
     '<h2>Command aliases</h2>',
     '<p class="muted note">Aliases can target plugin transfer/watch commands or supported ASF commands. Arguments are saved as space-separated tokens.</p>',
-    '<form id="mb-alias-form" class="mb-command-form">',
+    '<form id="mb-alias-form" class="mb-command-form mb-inline-3">',
     '<label>Alias name<input id="mb-alias-name" pattern="[A-Za-z0-9_]+" required></label>',
     '<label>Target command<input id="mb-alias-command" placeholder="mkt" required></label>',
-    '<label class="wide">Default arguments<input id="mb-alias-args" placeholder="BOT_A BOT_B cards"></label>',
+    '<label>Default arguments<input id="mb-alias-args" placeholder="BOT_A BOT_B cards"></label>',
     '<div class="mb-footer-row wide">',
     '<input id="mb-alias-remove-name" type="text" placeholder="Alias name to remove" aria-label="Alias name to remove">',
     '<button type="button" class="danger" id="mb-alias-remove">Remove</button>',
@@ -424,12 +452,50 @@
     '<button type="submit" class="primary">Create</button>',
     '</div>',
     '</form>',
-    '<form id="mb-alias-run-form" class="mb-command-form">',
+    '<form id="mb-alias-run-form" class="mb-command-form mb-inline-run">',
     '<label>Alias to run<input id="mb-alias-run-name" required></label>',
-    '<label class="wide">Additional arguments<input id="mb-alias-run-args"></label>',
+    '<label>Additional arguments<input id="mb-alias-run-args"></label>',
     '<button type="submit" class="primary">Run</button>',
     '</form>',
     '<pre id="mb-aliases-output" class="mb-output hide" aria-live="polite"></pre>',
+    '</section>',
+
+    '<section class="card hide" role="tabpanel" id="mb-panel-guard" aria-labelledby="mb-tab-guard">',
+    '<h2>Steam Guard codes</h2>',
+    '<p class="muted note">Live 2FA codes for ASF bots that have ASF 2FA active. Each code is valid for 30 seconds, then ASF supplies the next code.</p>',
+    '<p id="mb-guard-info" class="muted note" role="status">Load bots, then open this tab to read codes.</p>',
+    '<div id="mb-guard-list" class="guard-list"></div>',
+    '</section>',
+
+    '<section class="card hide" role="tabpanel" id="mb-panel-cards" aria-labelledby="mb-tab-cards">',
+    '<h2>Card finder</h2>',
+    '<p class="muted note">Find tradable trading cards that complete your Steam badges in another user\'s inventory. Then build and send a trade offer from your account. Both inventories must be public. Load your inventory in the Whitelist tab one time first, so the panel knows your Steam account.</p>',
+    '<form id="mb-cards-form" class="mb-command-form">',
+    '<div class="wide"><label for="mb-cards-key">Steam Web API key</label>',
+    '<div class="mb-key-row"><input id="mb-cards-key" type="text" spellcheck="false" autocomplete="off" placeholder="Key from steamcommunity.com/dev/apikey"><button type="button" id="mb-cards-getkey">Get key</button></div></div>',
+    '<label class="wide">Their inventory link, SteamID64, or trade link<input id="mb-cards-partner" type="text" spellcheck="false" placeholder="https://steamcommunity.com/tradeoffer/new/?partner=...&amp;token=..."></label>',
+    '<div class="wide mb-footer-row">',
+    '<button type="submit" class="primary" id="mb-cards-scan">Scan for cards</button>',
+    '<span id="mb-cards-info" class="muted note" role="status"></span>',
+    '</div>',
+    '</form>',
+    '<p class="muted note">The API key is kept in this browser only. A trade link is needed for users who are not your Steam friends. A free Steam Web API key can be made at steamcommunity.com/dev/apikey.</p>',
+    '<div id="mb-cards-results" class="hide">',
+    '<h2>Cards you need</h2>',
+    '<p id="mb-cards-need-info" class="muted note"></p>',
+    '<div id="mb-cards-need" class="mb-card-list"></div>',
+    '<h2>Cards you give</h2>',
+    '<p class="muted note">Tick tradable cards from your inventory to offer in return. You can also send the offer with nothing in return.</p>',
+    '<input id="mb-cards-give-filter" type="text" placeholder="Filter your cards by name" aria-label="Filter your cards by name">',
+    '<div id="mb-cards-give" class="mb-card-list"></div>',
+    '<form id="mb-cards-offer-form" class="mb-command-form">',
+    '<label class="wide">Offer message<input id="mb-cards-message" type="text" maxlength="180" placeholder="Cards to complete my badges"></label>',
+    '<div class="wide mb-footer-row">',
+    '<button type="submit" class="primary" id="mb-cards-send">Review and send offer</button>',
+    '</div>',
+    '</form>',
+    '<pre id="mb-cards-output" class="mb-output hide" aria-live="polite"></pre>',
+    '</div>',
     '</section>',
 
     '<section role="tabpanel" id="mb-panel-whitelist" aria-labelledby="mb-tab-whitelist">',
@@ -612,7 +678,7 @@
             "Cache-Control": "no-cache"
           },
           onload: function (reply) {
-            resolve({ status: reply.status, text: reply.responseText || "" });
+            resolve({ status: reply.status, text: reply.responseText || "", finalUrl: reply.finalUrl || "" });
           },
           onerror: function () {
             reject(new Error("No answer from Steam. Check the internet connection, then try again."));
@@ -914,6 +980,14 @@
     var steamid = "";
     var accountid = "";
     var botNames = [];
+    var guardBots = {};
+    var guardCodes = {};
+    var guardErrors = {};
+    var guardRows = [];
+    var guardPeriod = 0;
+    var guardVisible = false;
+    var guardFetching = false;
+    var guardTimer = null;
     var watchNotifications = [];
     var notificationPollInProgress = false;
     var notificationCommandUnsupported = false;
@@ -1056,6 +1130,14 @@
         var bots = result && typeof result === "object" ? Object.keys(result).sort() : [];
         if (!bots.length) throw new Error("ASF returned no bots.");
         botNames = bots;
+        guardBots = {};
+        bots.forEach(function (name) {
+          var info = (result && result[name]) || {};
+          guardBots[name] = {
+            avatarHash: info.AvatarHash || info.avatarHash || "",
+            steamId: info.SteamID || info.SteamId || ""
+          };
+        });
         ["mb-transfer-source", "mb-transfer-target", "mb-maxed-source", "mb-maxed-target", "mb-watch-bot"].forEach(function (id) {
           var select = document.getElementById(id);
           var previous = select.value;
@@ -1077,6 +1159,10 @@
         loadWhitelistFromPlugin();
         refreshMaxedInfo();
         pollWatchNotifications();
+        if (guardVisible) {
+          renderGuardRows();
+          fetchGuardCodes();
+        }
       }).catch(function (error) {
         setApiStatus(error.message || "Failed to load ASF bots.", true);
       });
@@ -2293,9 +2379,660 @@
       }
     }
 
+    /* ---------- Steam Guard codes (ASF 2FA) ---------- */
+    var GUARD_DEFAULT_AVATAR = "fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb";
+
+    function guardBotName(raw) {
+      var name = String(raw || "");
+      for (var i = 0; i < botNames.length; i++) {
+        if (botNames[i].toLowerCase() === name.toLowerCase()) return botNames[i];
+      }
+      return "";
+    }
+
+    function setGuardInfo(message, isError) {
+      var info = document.getElementById("mb-guard-info");
+      info.textContent = message || "";
+      info.classList.toggle("error", Boolean(isError));
+      info.classList.toggle("muted", !isError);
+    }
+
+    function copyGuardCode(text, button) {
+      function done() {
+        var old = button.textContent;
+        button.textContent = "Copied";
+        window.setTimeout(function () {
+          if (button.textContent === "Copied") button.textContent = old || "Copy";
+        }, 1200);
+      }
+      function fallback() {
+        var area = document.createElement("textarea");
+        area.value = text;
+        document.body.appendChild(area);
+        area.select();
+        try { document.execCommand("copy"); done(); }
+        catch (error) { button.textContent = "Copy failed"; }
+        area.remove();
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fallback);
+      } else {
+        fallback();
+      }
+    }
+
+    function renderGuardRows() {
+      var list = document.getElementById("mb-guard-list");
+      list.textContent = "";
+      guardRows = [];
+      if (!botNames.length) {
+        setGuardInfo("Load bots first to see their Steam Guard codes.", false);
+        return;
+      }
+      botNames.forEach(function (name) {
+        var bot = guardBots[name] || {};
+        var row = document.createElement("div");
+        row.className = "guard-row";
+        var avatar = document.createElement("div");
+        avatar.className = "guard-avatar";
+        var img = document.createElement("img");
+        img.alt = "";
+        img.src = "https://avatars.steamstatic.com/" + (bot.avatarHash || GUARD_DEFAULT_AVATAR) + "_medium.jpg";
+        avatar.appendChild(img);
+        var who = document.createElement("div");
+        who.className = "guard-who";
+        var label = document.createElement("div");
+        label.className = "guard-name";
+        label.textContent = name;
+        var timer = document.createElement("div");
+        timer.className = "guard-timer";
+        var bar = document.createElement("span");
+        timer.appendChild(bar);
+        var msg = document.createElement("div");
+        msg.className = "guard-msg hide";
+        who.appendChild(label);
+        who.appendChild(timer);
+        who.appendChild(msg);
+        var code = document.createElement("div");
+        code.className = "guard-code";
+        code.textContent = "\u2026";
+        var copy = document.createElement("button");
+        copy.type = "button";
+        copy.className = "guard-copy";
+        copy.textContent = "Copy";
+        copy.title = "Copy this Steam Guard code";
+        copy.disabled = true;
+        copy.addEventListener("click", function () {
+          var text = (code.textContent || "").trim();
+          if (!/^[A-Za-z0-9]{4,}$/.test(text)) return;
+          copyGuardCode(text, copy);
+        });
+        var left = document.createElement("div");
+        left.className = "guard-left";
+        row.appendChild(avatar);
+        row.appendChild(who);
+        row.appendChild(code);
+        row.appendChild(copy);
+        row.appendChild(left);
+        list.appendChild(row);
+        guardRows.push({ name: name, code: code, bar: bar, left: left, msg: msg, timer: timer, copy: copy, period: 0 });
+      });
+      updateGuardClocks();
+    }
+
+    function updateGuardClocks() {
+      var now = Date.now();
+      var period = Math.floor(now / 30000);
+      var remaining = 30 - ((now / 1000) % 30);
+      var pct = Math.max(0, Math.min(100, (remaining / 30) * 100));
+      guardRows.forEach(function (row) {
+        if (guardErrors[row.name]) {
+          row.code.textContent = "\u2014";
+          row.code.classList.add("guard-off");
+          row.timer.classList.add("hide");
+          row.msg.textContent = guardErrors[row.name];
+          row.msg.classList.remove("hide");
+          row.left.textContent = "";
+          if (row.copy) row.copy.disabled = true;
+          return;
+        }
+        row.code.classList.remove("guard-off");
+        row.timer.classList.remove("hide");
+        row.msg.classList.add("hide");
+        if (guardCodes[row.name] && row.period === period) {
+          row.code.textContent = guardCodes[row.name];
+          row.left.textContent = Math.ceil(remaining) + "s";
+          row.bar.style.width = pct.toFixed(1) + "%";
+          if (row.copy) row.copy.disabled = false;
+        } else {
+          row.code.textContent = "\u2026";
+          row.left.textContent = "";
+          row.bar.style.width = "0%";
+          if (row.copy) row.copy.disabled = true;
+        }
+      });
+    }
+
+    function fetchGuardCodes() {
+      if (guardFetching || !botNames.length) return Promise.resolve();
+      var requestPeriod = Math.floor(Date.now() / 30000);
+      guardFetching = true;
+      setGuardInfo("Reading Steam Guard codes from ASF...", false);
+      return callPluginCommand(botNames[0], "2fa " + botNames.join(",")).then(function (text) {
+        guardFetching = false;
+        guardPeriod = requestPeriod;
+        guardCodes = {};
+        guardErrors = {};
+        var found = 0;
+        String(text || "").split(/\r?\n/).forEach(function (line) {
+          var match = /^<([^>]+)>\s*(.*)$/.exec(line.trim());
+          if (!match) return;
+          var name = guardBotName(match[1]);
+          if (!name) return;
+          var token = /2FA Token:\s*([A-Za-z0-9]+)/i.exec(match[2]);
+          if (token) {
+            guardCodes[name] = token[1].toUpperCase();
+            found++;
+          } else {
+            guardErrors[name] = match[2].replace(/\s+/g, " ").trim() || "ASF did not return a code.";
+          }
+        });
+        guardRows.forEach(function (row) { row.period = guardPeriod; });
+        if (guardVisible) updateGuardClocks();
+        if (found) {
+          setGuardInfo("Showing " + found + " Steam Guard code" + (found === 1 ? "" : "s") + ". Codes change every 30 seconds.", false);
+        } else {
+          setGuardInfo("ASF returned no Steam Guard codes. Check that ASF 2FA is active on at least one bot.", true);
+        }
+      }).catch(function (error) {
+        guardFetching = false;
+        setGuardInfo(error && error.message ? error.message : "Could not read Steam Guard codes.", true);
+      });
+    }
+
+    function guardTick() {
+      if (!guardVisible) return;
+      if (Math.floor(Date.now() / 30000) !== guardPeriod && !guardFetching) fetchGuardCodes();
+      updateGuardClocks();
+    }
+
+    function openGuardTab() {
+      guardVisible = true;
+      renderGuardRows();
+      if (!guardTimer) guardTimer = window.setInterval(guardTick, 250);
+      fetchGuardCodes();
+    }
+
+    function closeGuardTab() {
+      guardVisible = false;
+      if (guardTimer) {
+        window.clearInterval(guardTimer);
+        guardTimer = null;
+      }
+    }
+
+    /* ---------- Card finder ---------- */
+    var CARD_API_KEY_STORAGE = "mb-card-api-key-v1";
+    var STEAM_ACCOUNT_OFFSET = "76561197960265728";
+    var cardState = { me: "", partner: null, needs: {}, targets: [], give: [] };
+
+    function normalizeCardName(text) {
+      return String(text || "").replace(/\s+/g, " ").trim().toLowerCase();
+    }
+
+    function steamIdFromAccount(accountId) {
+      return (BigInt(STEAM_ACCOUNT_OFFSET) + BigInt(String(accountId))).toString();
+    }
+
+    function accountIdFromSteamId(id) {
+      return (BigInt(String(id)) - BigInt(STEAM_ACCOUNT_OFFSET)).toString();
+    }
+
+    function setCardsInfo(message, isError) {
+      var info = document.getElementById("mb-cards-info");
+      info.textContent = message || "";
+      info.classList.toggle("error", Boolean(isError));
+      info.classList.toggle("muted", !isError);
+    }
+
+    /* The key page shows the key as "Key: <32 hex letters and digits>" in the
+       page text. The exact HTML around it can change, so read the label first,
+       then any 32-hex value on the page. Steam sends no other 32-hex value. */
+    function findCardApiKey(html) {
+      var text = String(html || "");
+      var labeled = /Key:(?:&nbsp;|\s|<[^>]*>)*([0-9A-Fa-f]{32})\b/i.exec(text);
+      if (labeled) return labeled[1];
+      var inValue = /(?:value|data-[a-z-]+)\s*=\s*["']([0-9A-Fa-f]{32})["']/i.exec(text);
+      if (inValue) return inValue[1];
+      var any = /\b[0-9A-Fa-f]{32}\b/.exec(text);
+      return any ? any[0] : "";
+    }
+
+    function getCardApiKey() {
+      var button = document.getElementById("mb-cards-getkey");
+      var input = document.getElementById("mb-cards-key");
+      if (button.disabled) return;
+      button.disabled = true;
+      setCardsInfo("Reading your API key from Steam...", false);
+      steamGet("https://steamcommunity.com/dev/apikey?l=english").then(function (reply) {
+        var html = reply.text || "";
+        if (reply.status !== 200) throw new Error("Steam answered with error " + reply.status + ". Sign in to steamcommunity.com in this browser, then try again.");
+        var key = findCardApiKey(html);
+        if (key) {
+          input.value = key;
+          try { localStorage.setItem(CARD_API_KEY_STORAGE, key); } catch (error) { /* ignored */ }
+          setCardsInfo("API key loaded from your Steam account.", false);
+          return;
+        }
+        if (/Access Denied/i.test(html)) {
+          throw new Error("Steam denied access to the API key page. Use an account that can use the Steam Web API (it must have spent at least $5 USD on Steam).");
+        }
+        if (/Register for a new Steam Web API Key|dev\/registerkey|name=["']domain["']/i.test(html)) {
+          setCardsInfo("No Steam Web API key on this account yet. Open steamcommunity.com/dev/apikey, register one, then press Get key again.", false);
+          return;
+        }
+        if (/\/login\b/i.test(reply.finalUrl || "") || /id=["']login_form["']|mainLoginForm/i.test(html)) {
+          throw new Error("This browser is not signed in to steamcommunity.com. Sign in at steamcommunity.com, then try again.");
+        }
+        throw new Error("Steam did not show an API key. Open steamcommunity.com/dev/apikey in this browser to check your account, then try again.");
+      }).catch(function (error) {
+        setCardsInfo(error && error.message ? error.message : "Could not read the API key from Steam.", true);
+      }).then(function () {
+        button.disabled = false;
+      });
+    }
+
+    function parseCardPartner(text) {
+      var value = String(text || "").trim();
+      if (!value) return { error: "Paste their inventory link, SteamID64, or trade link." };
+      var trade = /tradeoffer\/new\/?(?:\?|#)[^#]*?partner=(\d{1,12})(?:&(?:amp;)?token=([A-Za-z0-9_-]+))?/i.exec(value);
+      if (trade) return { steamid: steamIdFromAccount(trade[1]), vanity: "", token: trade[2] || "" };
+      if (/^\d{17}$/.test(value)) return { steamid: value, vanity: "", token: "" };
+      if (/^\d{5,12}$/.test(value)) return { steamid: steamIdFromAccount(value), vanity: "", token: "" };
+      var link = parseInventoryLink(value);
+      if (!link) return { error: "Use their inventory link, profile link, SteamID64, or trade link." };
+      return { steamid: link.steamid || "", vanity: link.vanity || "", token: "" };
+    }
+
+    function getMySteamId() {
+      if (/^\d{17}$/.test(steamid)) return Promise.resolve(steamid);
+      var link = savedLink();
+      var parsed = link ? parseInventoryLink(link) : null;
+      if (!parsed || (!parsed.steamid && !parsed.vanity)) {
+        return Promise.reject(new Error("Open the Whitelist tab and press Load my inventory one time, so the panel knows your Steam account."));
+      }
+      return readProfile(parsed.steamid || parsed.vanity).then(function (profile) {
+        if (!profile || !profile.steamid) throw new Error("Could not read your Steam profile. Check your saved inventory link.");
+        steamid = profile.steamid;
+        return steamid;
+      });
+    }
+
+    function readBadges(apiKey, me) {
+      var url = "https://api.steampowered.com/IPlayerService/GetBadges/v1/?key=" + encodeURIComponent(apiKey) +
+        "&steamid=" + encodeURIComponent(me) + "&format=json";
+      return steamGet(url).then(function (reply) {
+        if (reply.status === 403) throw new Error("Steam rejected the API key. Check the key from steamcommunity.com/dev/apikey.");
+        if (reply.status !== 200) throw new Error("Steam badges request failed with error " + reply.status + ".");
+        var data = null;
+        try { data = JSON.parse(reply.text || "{}"); } catch (error) { data = null; }
+        return (data && data.response && Array.isArray(data.response.badges)) ? data.response.badges : [];
+      });
+    }
+
+    function collectCardAssets(data) {
+      var descriptions = {};
+      (data.descriptions || []).forEach(function (d) {
+        descriptions[String(d.classid) + "_" + String(d.instanceid || "0")] = d;
+      });
+      var assets = [];
+      var owned = {};
+      (data.assets || []).forEach(function (a) {
+        var d = descriptions[String(a.classid) + "_" + String(a.instanceid || "0")];
+        if (!d) return;
+        if (mapSteamType(d) !== "TradingCard") return;
+        var name = String(d.market_hash_name || d.name || "").replace(/\s+/g, " ").trim();
+        if (!name) return;
+        var real = realAppId(d);
+        if (!real || real === "753") return;
+        owned[real] = owned[real] || {};
+        owned[real][normalizeCardName(name)] = true;
+        assets.push({ assetid: String(a.assetid), appid: String(a.appid || "753"), name: name, realAppId: real, tradable: tradableFlag(d) });
+      });
+      return { assets: assets, owned: owned };
+    }
+
+    function parseBadgeSet(html, appid, ownedMap) {
+      var doc = new DOMParser().parseFromString(String(html || ""), "text/html");
+      var cards = doc.querySelectorAll(".badge_card_set_card");
+      var all = [];
+      var unowned = [];
+      for (var i = 0; i < cards.length; i++) {
+        var textNode = cards[i].querySelector(".badge_card_set_text") || cards[i];
+        var name = String(textNode.textContent || "").replace(/\s+/g, " ").trim();
+        if (!name) continue;
+        all.push(name);
+        if (cards[i].classList.contains("unowned")) unowned.push(name);
+      }
+      if (!all.length) return null;
+      var missing = unowned.length ? unowned : all.filter(function (name) {
+        return !ownedMap[normalizeCardName(name)];
+      });
+      var appName = String(doc.title || "").split("::").pop().trim();
+      return { appid: appid, appName: appName || ("App " + appid), missing: missing };
+    }
+
+    function cardRow(name, appName, checked) {
+      var label = document.createElement("label");
+      label.className = "mb-card-row";
+      var box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = Boolean(checked);
+      var text = document.createElement("span");
+      text.textContent = name;
+      var game = document.createElement("span");
+      game.className = "game";
+      game.textContent = appName || "";
+      label.appendChild(box);
+      label.appendChild(text);
+      label.appendChild(game);
+      return label;
+    }
+
+    function renderCardResults() {
+      var box = document.getElementById("mb-cards-results");
+      var needList = document.getElementById("mb-cards-need");
+      var giveList = document.getElementById("mb-cards-give");
+      var needInfo = document.getElementById("mb-cards-need-info");
+      needList.textContent = "";
+      giveList.textContent = "";
+      document.getElementById("mb-cards-output").classList.add("hide");
+      box.classList.remove("hide");
+      var gameCount = Object.keys(cardState.needs).length;
+      var partnerName = (cardState.partner && cardState.partner.name) ? cardState.partner.name : (cardState.partner ? cardState.partner.steamid : "");
+      if (!cardState.targets.length) {
+        needInfo.textContent = "No tradable cards you need were found in " + partnerName + "'s inventory. Checked " + gameCount + " badge set(s) in progress.";
+        var empty = document.createElement("div");
+        empty.className = "mb-card-empty";
+        empty.textContent = "No matching cards found.";
+        needList.appendChild(empty);
+      } else {
+        var games = {};
+        cardState.targets.forEach(function (t) { (games[t.appName] = games[t.appName] || []).push(t); });
+        needInfo.textContent = cardState.targets.length + " card(s) found in " + partnerName + "'s inventory from " + Object.keys(games).length + " game(s). Untick any card you do not want.";
+        Object.keys(games).sort().forEach(function (game) {
+          games[game].sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; }).forEach(function (t) {
+            var row = cardRow(t.name, t.appName, true);
+            var input = row.querySelector("input");
+            input.dataset.assetid = t.assetid;
+            input.dataset.name = t.name;
+            input.dataset.appid = t.appid;
+            needList.appendChild(row);
+          });
+        });
+      }
+      if (!cardState.give.length) {
+        var none = document.createElement("div");
+        none.className = "mb-card-empty";
+        none.textContent = "You have no tradable trading cards to give.";
+        giveList.appendChild(none);
+      } else {
+        cardState.give.slice().sort(function (a, b) {
+          var an = a.name.toLowerCase(), bn = b.name.toLowerCase();
+          return an === bn ? (a.assetid < b.assetid ? -1 : 1) : (an < bn ? -1 : 1);
+        }).forEach(function (a) {
+          var row = cardRow(a.name, "App " + a.realAppId, false);
+          row.dataset.name = normalizeCardName(a.name);
+          var input = row.querySelector("input");
+          input.dataset.assetid = a.assetid;
+          input.dataset.name = a.name;
+          giveList.appendChild(row);
+        });
+      }
+      filterCardGive();
+    }
+
+    function filterCardGive() {
+      var q = normalizeCardName(document.getElementById("mb-cards-give-filter").value);
+      var rows = document.getElementById("mb-cards-give").children;
+      for (var i = 0; i < rows.length; i++) {
+        var row = rows[i];
+        if (!row.dataset || row.dataset.name === undefined) continue;
+        row.classList.toggle("hide", Boolean(q) && row.dataset.name.indexOf(q) < 0);
+      }
+    }
+
+    function runCardScan(event) {
+      event.preventDefault();
+      var keyInput = document.getElementById("mb-cards-key");
+      var key = keyInput.value.trim();
+      if (!key) return setCardsInfo("Paste your Steam Web API key first.", true);
+      if (/\s/.test(key)) return setCardsInfo("The Steam Web API key must not contain spaces.", true);
+      try { localStorage.setItem(CARD_API_KEY_STORAGE, key); } catch (error) { /* ignored */ }
+      var parsed = parseCardPartner(document.getElementById("mb-cards-partner").value);
+      if (parsed.error) return setCardsInfo(parsed.error, true);
+      var button = document.getElementById("mb-cards-scan");
+      button.disabled = true;
+      document.getElementById("mb-cards-results").classList.add("hide");
+      setCardsInfo("Reading your account and inventory...", false);
+      var partnerResolve = parsed.steamid
+        ? Promise.resolve({ steamid: parsed.steamid, token: parsed.token, name: "" })
+        : readProfile(parsed.vanity).then(function (p) { return { steamid: p.steamid, token: parsed.token, name: p.name || "" }; });
+      var myId = "";
+      getMySteamId().then(function (me) {
+        myId = me;
+        return partnerResolve.then(function (partner) {
+          cardState = { me: me, partner: partner, needs: {}, targets: [], give: [] };
+          setCardsInfo("Reading both inventories and your badge levels...", false);
+          return Promise.all([
+            readInventory(me, "753", "6"),
+            readInventory(partner.steamid, "753", "6"),
+            readBadges(key, me),
+            readProfile(partner.steamid).catch(function () { return { name: "" }; })
+          ]);
+        });
+      }).then(function (all) {
+        var mine = collectCardAssets(all[0]);
+        var theirs = collectCardAssets(all[1]);
+        var badges = all[2];
+        var theirProfile = all[3];
+        cardState.theirsAssets = theirs.assets;
+        if (!cardState.partner.name && theirProfile && theirProfile.name) cardState.partner.name = theirProfile.name;
+        cardState.give = mine.assets.filter(function (a) { return a.tradable; });
+        var maxed = {};
+        (badges || []).forEach(function (b) {
+          if (Number(b.appid) > 0 && Number(b.border_color || 0) === 0 && Number(b.level || 0) >= 5) maxed[String(b.appid)] = true;
+        });
+        var candidates = [];
+        function addCandidate(id) {
+          if (id && !maxed[id] && candidates.indexOf(id) < 0) candidates.push(id);
+        }
+        Object.keys(mine.owned).sort().forEach(addCandidate);
+        (badges || []).forEach(function (b) {
+          if (Number(b.appid) > 0 && Number(b.border_color || 0) === 0 && Number(b.level || 0) < 5) addCandidate(String(b.appid));
+        });
+        if (!candidates.length) {
+          setCardsInfo("No badges in progress were found for your account.", true);
+          return null;
+        }
+        var needs = {};
+        var index = 0;
+        function next() {
+          if (index >= candidates.length) return Promise.resolve(needs);
+          var appid = candidates[index++];
+          setCardsInfo("Reading badge card sets... " + index + " of " + candidates.length, false);
+          var url = STEAM + "/profiles/" + encodeURIComponent(myId) + "/gamecards/" +
+            encodeURIComponent(appid) + "/?l=english";
+          return steamGet(url).then(function (reply) {
+            if (reply.status !== 200) return null;
+            return parseBadgeSet(reply.text, appid, mine.owned[appid] || {});
+          }).catch(function () { return null; }).then(function (set) {
+            if (set && set.missing.length) needs[appid] = set;
+            return waitMs(350).then(next);
+          });
+        }
+        return next();
+      }).then(function (needs) {
+        if (!needs) return;
+        cardState.needs = needs;
+        var lookup = {};
+        Object.keys(needs).forEach(function (appid) {
+          needs[appid].missing.forEach(function (name) {
+            lookup[appid + "|" + normalizeCardName(name)] = { appid: appid, appName: needs[appid].appName, name: name };
+          });
+        });
+        var seen = {};
+        var targets = [];
+        (cardState.theirsAssets || []).forEach(function (asset) {
+          if (!asset.tradable) return;
+          var key = asset.realAppId + "|" + normalizeCardName(asset.name);
+          var need = lookup[key];
+          if (!need || seen[key]) return;
+          seen[key] = true;
+          targets.push({ assetid: asset.assetid, name: need.name, appid: need.appid, appName: need.appName });
+        });
+        cardState.targets = targets;
+        renderCardResults();
+      }).catch(function (error) {
+        setCardsInfo(error && error.message ? error.message : "The scan failed.", true);
+      }).then(function () {
+        button.disabled = false;
+      });
+    }
+
+    function steamPostForm(url, fields, referer) {
+      return new Promise(function (resolve, reject) {
+        if (!gmRequest) {
+          reject(new Error("The browser add-on did not give this script network access. Install the script again and allow steamcommunity.com."));
+          return;
+        }
+        var body = Object.keys(fields).map(function (key) {
+          return encodeURIComponent(key) + "=" + encodeURIComponent(fields[key] == null ? "" : String(fields[key]));
+        }).join("&");
+        try {
+          gmRequest({
+            method: "POST",
+            url: url,
+            timeout: 45000,
+            data: body,
+            headers: {
+              "Accept": "application/json, text/javascript, */*; q=0.01",
+              "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+              "Referer": referer || (STEAM + "/"),
+              "Origin": STEAM
+            },
+            onload: function (reply) { resolve({ status: reply.status, text: reply.responseText || "" }); },
+            onerror: function () { reject(new Error("No answer from Steam. Check the internet connection, then try again.")); },
+            ontimeout: function () { reject(new Error("Steam did not answer in time. Try again.")); }
+          });
+        } catch (error) {
+          reject(new Error("The request to Steam failed. " + (error && error.message ? error.message : "")));
+        }
+      });
+    }
+
+    function sendCardOffer(event) {
+      event.preventDefault();
+      var output = document.getElementById("mb-cards-output");
+      if (!cardState.partner || !cardState.partner.steamid) {
+        return showCommandOutput(output, "Run a scan first, so the panel knows who to send the offer to.", true);
+      }
+      var checked = document.querySelectorAll("#mb-cards-need input:checked");
+      var targets = [];
+      for (var i = 0; i < checked.length; i++) {
+        targets.push({ assetid: checked[i].dataset.assetid, name: checked[i].dataset.name, appid: checked[i].dataset.appid });
+      }
+      if (!targets.length) return showCommandOutput(output, "Tick at least one card you want from the other user.", true);
+      var giveBoxes = document.querySelectorAll("#mb-cards-give input:checked");
+      var give = [];
+      for (var j = 0; j < giveBoxes.length; j++) {
+        give.push({ assetid: giveBoxes[j].dataset.assetid, name: giveBoxes[j].dataset.name });
+      }
+      var partner = cardState.partner;
+      var partnerName = partner.name || partner.steamid;
+      var message = document.getElementById("mb-cards-message").value.replace(/\s+/g, " ").trim();
+      function names(list) {
+        var first = list.slice(0, 8).map(function (x) { return "- " + x.name; });
+        if (list.length > 8) first.push("- and " + (list.length - 8) + " more");
+        return first.join("\n");
+      }
+      var text = "Send this trade offer to " + partnerName + "?\n\n" +
+        "You receive (" + targets.length + "):\n" + names(targets) + "\n\n" +
+        "You give (" + give.length + "):\n" + (give.length ? names(give) : "- nothing") + "\n\n" +
+        "Steam will ask you to confirm the offer in your Steam Guard app.";
+      if (!window.confirm(text)) return;
+      var button = document.getElementById("mb-cards-send");
+      button.disabled = true;
+      showCommandOutput(output, "Sending trade offer to Steam...", false);
+      var accountid = accountIdFromSteamId(partner.steamid);
+      var referer = STEAM + "/tradeoffer/new/?partner=" + encodeURIComponent(accountid) +
+        (partner.token ? "&token=" + encodeURIComponent(partner.token) : "");
+      var sessionId = encodeBase64Text(cardState.me);
+      steamGet(referer).then(function (reply) {
+        var found = /g_sessionID\s*=\s*"([^"]+)"/.exec(reply.text || "");
+        if (found) sessionId = found[1];
+      }).catch(function () { /* use the computed value */ }).then(function () {
+        var offer = {
+          newversion: true,
+          version: 4,
+          me: {
+            assets: give.map(function (a) { return { appid: 753, contextid: "6", amount: 1, assetid: a.assetid }; }),
+            currency: [],
+            ready: false
+          },
+          them: {
+            assets: targets.map(function (a) { return { appid: 753, contextid: "6", amount: 1, assetid: a.assetid }; }),
+            currency: [],
+            ready: false
+          }
+        };
+        return steamPostForm(STEAM + "/tradeoffer/new/send", {
+          sessionid: sessionId,
+          serverid: "1",
+          partner: partner.steamid,
+          tradeoffermessage: message,
+          json_tradeoffer: JSON.stringify(offer),
+          captcha: "",
+          trade_offer_create_params: partner.token ? JSON.stringify({ trade_offer_access_token: partner.token }) : "{}",
+          tradeofferid_countered: ""
+        }, referer);
+      }).then(function (reply) {
+        var data = null;
+        try { data = JSON.parse(reply.text || "{}"); } catch (error) { data = null; }
+        if (reply.status !== 200) {
+          throw new Error((data && (data.strError || data.message)) || ("Steam refused the offer with error " + reply.status + ". Check that you are signed in to steamcommunity.com in this browser."));
+        }
+        if (!data) throw new Error("Steam sent an invalid answer. Check your sent trade offers on Steam.");
+        if (data.strError) throw new Error(data.strError);
+        if (!data.tradeofferid) throw new Error("Steam did not return a trade offer ID. Check your sent trade offers on Steam.");
+        var lines = [
+          "Trade offer sent to " + partnerName + ".",
+          "Offer ID: " + data.tradeofferid,
+          "Offer link: https://steamcommunity.com/tradeoffer/" + data.tradeofferid + "/"
+        ];
+        if (data.needs_mobile_confirmation || data.needs_email_confirmation) {
+          lines.push("Steam asks you to confirm this offer in your Steam Guard app.");
+        } else {
+          lines.push("If Steam asks for confirmation, confirm the offer in your Steam Guard app.");
+        }
+        showCommandOutput(output, lines.join("\n"), false);
+      }).catch(function (error) {
+        showCommandOutput(output, error && error.message ? error.message : "Could not send the trade offer.", true);
+      }).then(function () {
+        button.disabled = false;
+      });
+    }
+
     /* ---------- wiring ---------- */
 
     document.getElementById("mb-load-bots").addEventListener("click", loadBots);
+
+    var cardKeyInput = document.getElementById("mb-cards-key");
+    try { cardKeyInput.value = localStorage.getItem(CARD_API_KEY_STORAGE) || ""; } catch (error) { /* ignored */ }
+    document.getElementById("mb-cards-getkey").addEventListener("click", getCardApiKey);
+    document.getElementById("mb-cards-form").addEventListener("submit", runCardScan);
+    document.getElementById("mb-cards-offer-form").addEventListener("submit", sendCardOffer);
+    document.getElementById("mb-cards-give-filter").addEventListener("input", filterCardGive);
 
     document.querySelectorAll(".mb-tabs [role='tab']").forEach(function (tab) {
       tab.addEventListener("click", function () {
@@ -2307,6 +3044,8 @@
         });
         if (tab.id === "mb-tab-watches") markNotificationsSeen();
         if (tab.id === "mb-tab-maxed") refreshMaxedInfo();
+        if (tab.id === "mb-tab-guard") openGuardTab();
+        else closeGuardTab();
       });
     });
 

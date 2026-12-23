@@ -2,6 +2,30 @@
 
 All notable changes to MonkeyTransferPlugin will be documented here.
 
+## [3.6.3] — 2026-12-23
+
+### Fixed
+- Panel: the **Get key** button in the **Card finder** tab now finds the key in the whole Steam API key page, not only in one page block. It also says clearly when the browser is not signed in to steamcommunity.com, when the account has no key yet, and when Steam denies access. Userscript updated to `2.7.3`.
+
+## [3.6.2] — 2026-12-23
+
+### Added
+- Panel: the **Card finder** tab now has a **Get key** button on the same row as the Steam Web API key box. It reads the Web API key of the Steam account that is signed in to this browser, fills the box, and saves the key in this browser. If the account has no key yet, the panel says how to register one. Userscript updated to `2.7.2`.
+
+## [3.6.1] — 2026-12-23
+
+### Added
+- Panel: each row in the **Steam Guard** tab now has a **Copy** button. It copies that bot's current 2FA code. It is off while no code is shown. Userscript updated to `2.7.1`.
+
+## [3.6.0] — 2026-12-23
+
+### Added
+- Panel: new **Steam Guard** tab. It lists every ASF bot with its Steam avatar, its live 2FA code from the ASF `2fa` command, and a 30-second progress bar. Codes refresh by themselves when the 30-second window ends. Bots without ASF 2FA show the ASF message instead of a code.
+- Panel: new **Card finder** tab. Paste a Steam Web API key and another user's inventory link, SteamID64, or trade link. The tab reads your badges, finds tradable cards missing from your incomplete badges in the other inventory, and lets you tick cards from your own inventory to give in return. **Review and send offer** shows a summary, then sends a Steam trade offer from your account. Steam asks you to confirm the offer in your Steam Guard app. Userscript updated to `2.7.0`.
+
+### Changed
+- Panel: in the Aliases tab, **Alias name**, **Target command**, and **Default arguments** now share one line. **Alias to run**, **Additional arguments**, and **Run** now share one line.
+
 ## [3.4.9] — 2026-12-22
 
 ### Changed
