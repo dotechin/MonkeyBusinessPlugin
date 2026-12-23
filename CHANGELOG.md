@@ -2,6 +2,48 @@
 
 All notable changes to MonkeyTransferPlugin will be documented here.
 
+## [3.6.11] — 2026-12-23
+
+### Changed
+- Panel: the tab buttons now run in this order: **Whitelist**, **Transfer**, **Maxed transfer**, **Card finder**, **Message watches**, **Aliases**, **Steam Guard**. Userscript updated to `2.7.11`.
+
+## [3.6.10] — 2026-12-23
+
+### Changed
+- Panel: the script icon in the userscript manager menu is now the same monkey head as the Monkey Business button, not the Steam logo. The browser tab favicon is no longer changed. Userscript updated to `2.7.10`.
+
+## [3.6.9] — 2026-12-23
+
+### Added
+- Panel: the browser tab now shows the same monkey head as the Monkey Business button as its favicon. Userscript updated to `2.7.9`.
+
+## [3.6.8] — 2026-12-23
+
+### Fixed
+- Panel: in the **Card finder** **Cards you give** list, game names now also work for games the Steam store does not list. The panel reads the game's Steam Community page when the store has no name. Store requests wait and try again when Steam is busy. Game names from badge sets are now saved in the browser too. Userscript updated to `2.7.8`.
+
+## [3.6.7] — 2026-12-23
+
+### Fixed
+- Panel: in the **Card finder** **Cards you give** list, games now show their name for all groups, not only the games whose badge sets were read. The panel uses game names saved in this browser, and reads the other names from the Steam store. Userscript updated to `2.7.7`.
+
+## [3.6.6] — 2026-12-23
+
+### Added
+- Panel: the **Card finder** scan now also reads the badges of the other user. It ticks the cards in your inventory that they still need, so you can trade cards across different badge sets. When their badges are private, the panel says so and you tick your cards by hand.
+- Panel: the **Card finder** results now show card pictures in tiles, one group per game with a card count, in two side-by-side lists: **Cards you need** and **Cards you give**. Userscript updated to `2.7.6`.
+
+## [3.6.5] — 2026-12-23
+
+### Changed
+- Panel: the **Card finder** scan is much faster. It now reads only the badge sets of games where the other user has a tradable card, reads 5 sets at the same time, and waits less between requests. If Steam says "slow down" or fails, the panel waits and tries that set again. Userscript updated to `2.7.5`.
+- Panel: the **Card finder** matches are not limited to the same badge set. You can get cards for any of your incomplete badges and give any of your tradable cards in return.
+
+## [3.6.4] — 2026-12-23
+
+### Added
+- Panel: the **Card finder** tab now accepts more ways to identify the other user: profile link, inventory link, trade link, SteamID64, account ID, Steam2 ID (`STEAM_0:1:12345`), Steam3 ID (`[U:1:12345]`), or a vanity ID name by itself. The scan result also shows all ID forms of that user: SteamID64, account ID, Steam3, Steam2, vanity ID, and profile link. Userscript updated to `2.7.4`.
+
 ## [3.6.3] — 2026-12-23
 
 ### Fixed

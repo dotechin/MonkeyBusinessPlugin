@@ -1,0 +1,73 @@
+diff --git a/MonkeyTransferPlugin-main/CHANGELOG.md b/MonkeyTransferPlugin-main/CHANGELOG.md
+index 3772101..2c85257 100644
+--- a/MonkeyTransferPlugin-main/CHANGELOG.md
++++ b/MonkeyTransferPlugin-main/CHANGELOG.md
+@@ -2,6 +2,11 @@
+ 
+ All notable changes to MonkeyTransferPlugin will be documented here.
+ 
++## [3.6.11] — 2026-12-23
++
++### Changed
++- Panel: the tab buttons now run in this order: **Whitelist**, **Transfer**, **Maxed transfer**, **Card finder**, **Message watches**, **Aliases**, **Steam Guard**. Userscript updated to `2.7.11`.
++
+ ## [3.6.10] — 2026-12-23
+ 
+ ### Changed
+diff --git a/MonkeyTransferPlugin-main/MonkeyTransferPlugin.csproj b/MonkeyTransferPlugin-main/MonkeyTransferPlugin.csproj
+index 6ecb857..9c11780 100644
+--- a/MonkeyTransferPlugin-main/MonkeyTransferPlugin.csproj
++++ b/MonkeyTransferPlugin-main/MonkeyTransferPlugin.csproj
+@@ -6,9 +6,9 @@
+     <OutputType>Library</OutputType>
+     <AssemblyName>MonkeyTransferPlugin</AssemblyName>
+     <RootNamespace>MonkeyTransferPlugin</RootNamespace>
+-    <Version>3.6.10</Version>
+-    <AssemblyVersion>3.6.10.0</AssemblyVersion>
+-    <FileVersion>3.6.10.0</FileVersion>
++    <Version>3.6.11</Version>
++    <AssemblyVersion>3.6.11.0</AssemblyVersion>
++    <FileVersion>3.6.11.0</FileVersion>
+     <Authors>dotechin</Authors>
+     <Description>Monkey Business ASF plugin for managing Steam Community item transfers between bots.</Description>
+     <PackageId>MonkeyTransferPlugin</PackageId>
+diff --git a/MonkeyTransferPlugin-main/README.md b/MonkeyTransferPlugin-main/README.md
+index 8629785..b15aefc 100644
+--- a/MonkeyTransferPlugin-main/README.md
++++ b/MonkeyTransferPlugin-main/README.md
+@@ -59,8 +59,8 @@ Whitelist entries are still enforced during transfers, but are managed with the
+ 
+ | Component | Version | Version metadata |
+ |---|---:|---|
+-| Monkey Business plugin | `3.6.10` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
+-| Monkey Business userscript | `2.7.10` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
++| Monkey Business plugin | `3.6.11` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
++| Monkey Business userscript | `2.7.11` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
+ 
+ ## Documentation
+ 
+diff --git a/MonkeyTransferPlugin-main/userscripts/steam-whitelist.user.js b/MonkeyTransferPlugin-main/userscripts/steam-whitelist.user.js
+index 875965b..dc44d2f 100644
+--- a/MonkeyTransferPlugin-main/userscripts/steam-whitelist.user.js
++++ b/MonkeyTransferPlugin-main/userscripts/steam-whitelist.user.js
+@@ -1,7 +1,7 @@
+ // ==UserScript==
+ // @name         Monkey Business
+ // @namespace    steam-whitelist-manager
+-// @version      2.7.10
++// @version      2.7.11
+ // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
+ // @match        http://localhost:1242/*
+ // @match        http://127.0.0.1:1242/*
+@@ -375,10 +375,10 @@
+     '<button type="button" role="tab" id="mb-tab-whitelist" aria-selected="true" aria-controls="mb-panel-whitelist">Whitelist</button>',
+     '<button type="button" role="tab" id="mb-tab-transfer" aria-selected="false" aria-controls="mb-panel-transfer">Transfer</button>',
+     '<button type="button" role="tab" id="mb-tab-maxed" aria-selected="false" aria-controls="mb-panel-maxed">Maxed transfer</button>',
++    '<button type="button" role="tab" id="mb-tab-cards" aria-selected="false" aria-controls="mb-panel-cards">Card finder</button>',
+     '<button type="button" role="tab" id="mb-tab-watches" aria-selected="false" aria-controls="mb-panel-watches">Message watches</button>',
+     '<button type="button" role="tab" id="mb-tab-aliases" aria-selected="false" aria-controls="mb-panel-aliases">Aliases</button>',
+     '<button type="button" role="tab" id="mb-tab-guard" aria-selected="false" aria-controls="mb-panel-guard">Steam Guard</button>',
+-    '<button type="button" role="tab" id="mb-tab-cards" aria-selected="false" aria-controls="mb-panel-cards">Card finder</button>',
+     '</nav>',
+     '<p id="mb-api-status" class="muted note" role="status"></p>',
+ 

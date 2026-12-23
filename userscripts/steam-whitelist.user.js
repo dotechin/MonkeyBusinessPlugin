@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.7.3
+// @version      2.7.11
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -9,8 +9,8 @@
 // @match        https://127.0.0.1:1242/*
 // @match        http://100.100.184.61:1242/*
 // @match        https://100.100.184.61:1242/*
-// @icon         https://steamcommunity.com/favicon.ico
-// @icon64       https://steamcommunity.com/favicon.ico
+// @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48ZyBzdHJva2U9IiMzODM4MzIiIHN0cm9rZS13aWR0aD0iMTMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZmlsbD0iI2JjODA1NiIgZD0iTTMxMCA0MzRjOTEtMiAxNDctNDggMTYwLTEyMyAxMC01OC05LTExMS00NC0xMzMtMjgtMTgtNjAtNi03NyAyMS05IDE0LTcgMjYgNSAzMyAxMiA3IDIzIDMgMzEtMTAgMTItMTkgMzEtMTggNDYtMiAxOSAyMCAyNSA1NyAxNiA5Mi0xNyA2My02NiA5Ni0xNDUgOThaIi8+PHBhdGggZmlsbD0iI2JjODA1NiIgZD0iTTE0NyAxOTBjNTUtMzMgMTEzLTE3IDE0OCAyMyAzMiAzNyA1OSAxMDUgNjUgMTY4IDcgNzAtMjIgMTE1LTc1IDEyM0gxMTJjLTIzLTEtMjgtMjYtMTMtNDEgMTAtMTAgMjgtMTQgNDgtMTUtOS0zNi0yLTcyIDI0LTk5bC01LTgxWiIvPjxwYXRoIGZpbGw9IiNhOTZjNDUiIGQ9Ik0xNTUgMTg4YzQ5LTI0IDk2LTExIDEyOSAxOWwtMTUgNThjLTIxIDI1LTYzIDM5LTEwNiAzN1oiIHN0cm9rZT0ibm9uZSIvPjxwYXRoIGZpbGw9Im5vbmUiIGQ9Ik0yMzEgMjY3YzE0IDM3IDI0IDY1IDI0IDg0IDAgMjItMTggMzQtNDYgMzRoLTk0Ii8+PHBhdGggZmlsbD0iI2YwZDkwMCIgZD0iTTcwIDI4NWMtMTYgMTMtMjEgMzUtMTggNjAgMyAyMS0zIDQzLTE5IDY4LTE0IDIxLTE5IDM1LTExIDQzIDcgNyAyMCAxIDM2LTEyIDI2LTIxIDQ1LTQ5IDUzLTgybDExLTUyWiIvPjxwYXRoIGZpbGw9Im5vbmUiIGQ9Ik04NCAyNjZjLTE1IDUtMjcgMTEtMzggMTdtMzctMTUtOC0yMCIvPjxwYXRoIGZpbGw9IiNiYzgwNTYiIGQ9Ik0xMDMgMzAzYzM1IDggNzUgMTMgMTEzIDIwIDI1IDUgMzggMjAgMzUgNDItMyAyMi0xOSAzMy00MyAzM2gtOTFjLTI0IDAtNDAtMTMtNDEtMzQtMS0yNCA4LTQ3IDI3LTYxWiIvPjxwYXRoIGZpbGw9IiNiYzgwNTYiIGQ9Ik03OCAxNDVjLTMwLTQtNDkgMTYtNDYgNDMgMiAyMSAxNyAzNiAzOSAzNCA4IDM4IDQxIDYxIDg0IDYxIDQ0IDAgNzYtMjMgODQtNjEgMjMgMiAzOC0xMyA0MC0zNCAzLTI3LTE2LTQ3LTQ2LTQzLTEzLTMxLTQwLTQ4LTc4LTQ4cy02NCAxNy03NyA0OFoiLz48cGF0aCBmaWxsPSIjZmZkZGQ0IiBkPSJNOTIgMTU5Yy0yMCAyMS0yNiA0OC0yMyA3OSA0IDM0IDI4IDU0IDYyIDU2aDQ5YzM0LTIgNTgtMjIgNjItNTYgMy0zMS0zLTU4LTIzLTc5LTE2LTE2LTM0LTIxLTUyLTE0LTEwIDQtMTUgMTAtMTcgMTMtMi0zLTctOS0xNy0xMy0xOC03LTM2LTItNTIgMTRaIi8+PGNpcmNsZSBjeD0iMTExIiBjeT0iMTY4IiByPSI2IiBmaWxsPSIjMzgzODMyIi8+PGNpcmNsZSBjeD0iMTk5IiBjeT0iMTY4IiByPSI2IiBmaWxsPSIjMzgzODMyIi8+PHBhdGggZmlsbD0ibm9uZSIgZD0iTTEyOSAyMDdjMjAgMTcgNDIgMTcgNjIgMCIvPjxwYXRoIGZpbGw9Im5vbmUiIGQ9Ik0xNTEgMjYzdjM2bTAgMCA0MSA4Ii8+PC9nPjwvc3ZnPg==
+// @icon64       data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48ZyBzdHJva2U9IiMzODM4MzIiIHN0cm9rZS13aWR0aD0iMTMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZmlsbD0iI2JjODA1NiIgZD0iTTMxMCA0MzRjOTEtMiAxNDctNDggMTYwLTEyMyAxMC01OC05LTExMS00NC0xMzMtMjgtMTgtNjAtNi03NyAyMS05IDE0LTcgMjYgNSAzMyAxMiA3IDIzIDMgMzEtMTAgMTItMTkgMzEtMTggNDYtMiAxOSAyMCAyNSA1NyAxNiA5Mi0xNyA2My02NiA5Ni0xNDUgOThaIi8+PHBhdGggZmlsbD0iI2JjODA1NiIgZD0iTTE0NyAxOTBjNTUtMzMgMTEzLTE3IDE0OCAyMyAzMiAzNyA1OSAxMDUgNjUgMTY4IDcgNzAtMjIgMTE1LTc1IDEyM0gxMTJjLTIzLTEtMjgtMjYtMTMtNDEgMTAtMTAgMjgtMTQgNDgtMTUtOS0zNi0yLTcyIDI0LTk5bC01LTgxWiIvPjxwYXRoIGZpbGw9IiNhOTZjNDUiIGQ9Ik0xNTUgMTg4YzQ5LTI0IDk2LTExIDEyOSAxOWwtMTUgNThjLTIxIDI1LTYzIDM5LTEwNiAzN1oiIHN0cm9rZT0ibm9uZSIvPjxwYXRoIGZpbGw9Im5vbmUiIGQ9Ik0yMzEgMjY3YzE0IDM3IDI0IDY1IDI0IDg0IDAgMjItMTggMzQtNDYgMzRoLTk0Ii8+PHBhdGggZmlsbD0iI2YwZDkwMCIgZD0iTTcwIDI4NWMtMTYgMTMtMjEgMzUtMTggNjAgMyAyMS0zIDQzLTE5IDY4LTE0IDIxLTE5IDM1LTExIDQzIDcgNyAyMCAxIDM2LTEyIDI2LTIxIDQ1LTQ5IDUzLTgybDExLTUyWiIvPjxwYXRoIGZpbGw9Im5vbmUiIGQ9Ik04NCAyNjZjLTE1IDUtMjcgMTEtMzggMTdtMzctMTUtOC0yMCIvPjxwYXRoIGZpbGw9IiNiYzgwNTYiIGQ9Ik0xMDMgMzAzYzM1IDggNzUgMTMgMTEzIDIwIDI1IDUgMzggMjAgMzUgNDItMyAyMi0xOSAzMy00MyAzM2gtOTFjLTI0IDAtNDAtMTMtNDEtMzQtMS0yNCA4LTQ3IDI3LTYxWiIvPjxwYXRoIGZpbGw9IiNiYzgwNTYiIGQ9Ik03OCAxNDVjLTMwLTQtNDkgMTYtNDYgNDMgMiAyMSAxNyAzNiAzOSAzNCA4IDM4IDQxIDYxIDg0IDYxIDQ0IDAgNzYtMjMgODQtNjEgMjMgMiAzOC0xMyA0MC0zNCAzLTI3LTE2LTQ3LTQ2LTQzLTEzLTMxLTQwLTQ4LTc4LTQ4cy02NCAxNy03NyA0OFoiLz48cGF0aCBmaWxsPSIjZmZkZGQ0IiBkPSJNOTIgMTU5Yy0yMCAyMS0yNiA0OC0yMyA3OSA0IDM0IDI4IDU0IDYyIDU2aDQ5YzM0LTIgNTgtMjIgNjItNTYgMy0zMS0zLTU4LTIzLTc5LTE2LTE2LTM0LTIxLTUyLTE0LTEwIDQtMTUgMTAtMTcgMTMtMi0zLTctOS0xNy0xMy0xOC03LTM2LTItNTIgMTRaIi8+PGNpcmNsZSBjeD0iMTExIiBjeT0iMTY4IiByPSI2IiBmaWxsPSIjMzgzODMyIi8+PGNpcmNsZSBjeD0iMTk5IiBjeT0iMTY4IiByPSI2IiBmaWxsPSIjMzgzODMyIi8+PHBhdGggZmlsbD0ibm9uZSIgZD0iTTEyOSAyMDdjMjAgMTcgNDIgMTcgNjIgMCIvPjxwYXRoIGZpbGw9Im5vbmUiIGQ9Ik0xNTEgMjYzdjM2bTAgMCA0MSA4Ii8+PC9nPjwvc3ZnPg==
 // @run-at       document-idle
 // @noframes
 // @grant        GM_xmlhttpRequest
@@ -152,6 +152,22 @@
     if (button.parentNode !== document.body) document.body.appendChild(button);
   }
 
+  /* The monkey head is used by the launcher button and as the script icon. */
+  var MONKEY_HEAD = '<g stroke="#383832" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path fill="#bc8056" d="M310 434c91-2 147-48 160-123 10-58-9-111-44-133-28-18-60-6-77 21-9 14-7 26 5 33 12 7 23 3 31-10 12-19 31-18 46-2 19 20 25 57 16 92-17 63-66 96-145 98Z"/>' +
+    '<path fill="#bc8056" d="M147 190c55-33 113-17 148 23 32 37 59 105 65 168 7 70-22 115-75 123H112c-23-1-28-26-13-41 10-10 28-14 48-15-9-36-2-72 24-99l-5-81Z"/>' +
+    '<path fill="#a96c45" d="M155 188c49-24 96-11 129 19l-15 58c-21 25-63 39-106 37Z" stroke="none"/>' +
+    '<path fill="none" d="M231 267c14 37 24 65 24 84 0 22-18 34-46 34h-94"/>' +
+    '<path fill="#f0d900" d="M70 285c-16 13-21 35-18 60 3 21-3 43-19 68-14 21-19 35-11 43 7 7 20 1 36-12 26-21 45-49 53-82l11-52Z"/>' +
+    '<path fill="none" d="M84 266c-15 5-27 11-38 17m37-15-8-20"/>' +
+    '<path fill="#bc8056" d="M103 303c35 8 75 13 113 20 25 5 38 20 35 42-3 22-19 33-43 33h-91c-24 0-40-13-41-34-1-24 8-47 27-61Z"/>' +
+    '<path fill="#bc8056" d="M78 145c-30-4-49 16-46 43 2 21 17 36 39 34 8 38 41 61 84 61 44 0 76-23 84-61 23 2 38-13 40-34 3-27-16-47-46-43-13-31-40-48-78-48s-64 17-77 48Z"/>' +
+    '<path fill="#ffddd4" d="M92 159c-20 21-26 48-23 79 4 34 28 54 62 56h49c34-2 58-22 62-56 3-31-3-58-23-79-16-16-34-21-52-14-10 4-15 10-17 13-2-3-7-9-17-13-18-7-36-2-52 14Z"/>' +
+    '<circle cx="111" cy="168" r="6" fill="#383832"/><circle cx="199" cy="168" r="6" fill="#383832"/>' +
+    '<path fill="none" d="M129 207c20 17 42 17 62 0"/>' +
+    '<path fill="none" d="M151 263v36m0 0 41 8"/>' +
+    '</g>';
+
   function addLauncher() {
     if (document.getElementById("swm-launch") || !document.body) return;
     var button = document.createElement("button");
@@ -166,20 +182,7 @@
       "filter:drop-shadow(0 3px 5px rgba(0,0,0,.5))"
     ].join(";");
     button.innerHTML = '<svg width="76" height="76" viewBox="0 0 512 512" aria-hidden="true">' +
-      '<g stroke="#383832" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">' +
-      '<path fill="#bc8056" d="M310 434c91-2 147-48 160-123 10-58-9-111-44-133-28-18-60-6-77 21-9 14-7 26 5 33 12 7 23 3 31-10 12-19 31-18 46-2 19 20 25 57 16 92-17 63-66 96-145 98Z"/>' +
-      '<path fill="#bc8056" d="M147 190c55-33 113-17 148 23 32 37 59 105 65 168 7 70-22 115-75 123H112c-23-1-28-26-13-41 10-10 28-14 48-15-9-36-2-72 24-99l-5-81Z"/>' +
-      '<path fill="#a96c45" d="M155 188c49-24 96-11 129 19l-15 58c-21 25-63 39-106 37Z" stroke="none"/>' +
-      '<path fill="none" d="M231 267c14 37 24 65 24 84 0 22-18 34-46 34h-94"/>' +
-      '<path fill="#f0d900" d="M70 285c-16 13-21 35-18 60 3 21-3 43-19 68-14 21-19 35-11 43 7 7 20 1 36-12 26-21 45-49 53-82l11-52Z"/>' +
-      '<path fill="none" d="M84 266c-15 5-27 11-38 17m37-15-8-20"/>' +
-      '<path fill="#bc8056" d="M103 303c35 8 75 13 113 20 25 5 38 20 35 42-3 22-19 33-43 33h-91c-24 0-40-13-41-34-1-24 8-47 27-61Z"/>' +
-      '<path fill="#bc8056" d="M78 145c-30-4-49 16-46 43 2 21 17 36 39 34 8 38 41 61 84 61 44 0 76-23 84-61 23 2 38-13 40-34 3-27-16-47-46-43-13-31-40-48-78-48s-64 17-77 48Z"/>' +
-      '<path fill="#ffddd4" d="M92 159c-20 21-26 48-23 79 4 34 28 54 62 56h49c34-2 58-22 62-56 3-31-3-58-23-79-16-16-34-21-52-14-10 4-15 10-17 13-2-3-7-9-17-13-18-7-36-2-52 14Z"/>' +
-      '<circle cx="111" cy="168" r="6" fill="#383832"/><circle cx="199" cy="168" r="6" fill="#383832"/>' +
-      '<path fill="none" d="M129 207c20 17 42 17 62 0"/>' +
-      '<path fill="none" d="M151 263v36m0 0 41 8"/>' +
-      '</g></svg><span id="mb-button-badge" aria-hidden="true" style="display:none;position:absolute;right:1px;top:2px;min-width:21px;height:21px;padding:0 5px;border-radius:11px;background:#d94b4b;color:#fff;font:700 12px/21px sans-serif;text-align:center;filter:none"></span>';
+      MONKEY_HEAD + '</svg><span id="mb-button-badge" aria-hidden="true" style="display:none;position:absolute;right:1px;top:2px;min-width:21px;height:21px;padding:0 5px;border-radius:11px;background:#d94b4b;color:#fff;font:700 12px/21px sans-serif;text-align:center;filter:none"></span>';
     button.addEventListener("click", function () {
       openPanel();
     });
@@ -333,11 +336,19 @@
     '#swm-shell .guard-code.guard-off{color:#5b6b7a}',
     '#swm-shell .guard-left{flex:none;width:30px;text-align:right;font-size:12px;color:#93a4b3}',
     '#swm-shell .guard-copy{flex:none;padding:6px 10px;font-size:12px;min-width:64px}',
-    '#swm-shell .mb-card-list{display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto;margin-top:8px;border:1px solid #2c3d4d;border-radius:6px;padding:6px;background:#101820}',
-    '#swm-shell .mb-card-row{display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 4px;border-radius:4px}',
-    '#swm-shell .mb-card-row:hover{background:#16222d}',
-    '#swm-shell .mb-card-row input{width:auto;margin:0;accent-color:#66c0f4}',
-    '#swm-shell .mb-card-row .game{color:#93a4b3;font-size:11px;margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}',
+    '#swm-shell .mb-cards-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:12px}',
+    '#swm-shell .mb-cards-col{min-width:0;padding:12px}',
+    '#swm-shell .mb-card-list{display:flex;flex-direction:column;gap:10px;max-height:420px;overflow:auto;margin-top:8px;border:1px solid #2c3d4d;border-radius:6px;padding:8px;background:#101820}',
+    '#swm-shell .mb-card-group-title{font-size:12px;font-weight:600;color:#8fa3bf;letter-spacing:.03em;padding:0 2px 5px;display:flex;gap:6px;align-items:center}',
+    '#swm-shell .mb-card-group-title .pill{margin:0;font-size:11px;padding:0 7px}',
+    '#swm-shell .mb-card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}',
+    '#swm-shell .mb-card-tile{position:relative;display:grid;gap:4px;background:#1f2c39;border:1px solid #2c3d4d;border-radius:8px;padding:6px;cursor:pointer;min-width:0}',
+    '#swm-shell .mb-card-tile:hover{border-color:#66c0f4}',
+    '#swm-shell .mb-card-tile input[type="checkbox"]{position:absolute;top:5px;right:5px;width:auto;margin:0;accent-color:#66c0f4}',
+    '#swm-shell .mb-card-tile .thumb{height:48px;display:flex;align-items:center;justify-content:center}',
+    '#swm-shell .mb-card-tile .thumb img{max-height:48px;max-width:100%}',
+    '#swm-shell .mb-card-tile .item-name{font-size:11px;line-height:1.25;word-break:break-word}',
+    '#swm-shell .mb-card-tile.suggested{border-color:#3f6b45}',
     '#swm-shell .mb-card-empty{font-size:13px;color:#93a4b3;padding:4px}',
     '#swm-shell #mb-cards-give-filter{margin-top:8px;width:100%}'
   ].join("");
@@ -364,10 +375,10 @@
     '<button type="button" role="tab" id="mb-tab-whitelist" aria-selected="true" aria-controls="mb-panel-whitelist">Whitelist</button>',
     '<button type="button" role="tab" id="mb-tab-transfer" aria-selected="false" aria-controls="mb-panel-transfer">Transfer</button>',
     '<button type="button" role="tab" id="mb-tab-maxed" aria-selected="false" aria-controls="mb-panel-maxed">Maxed transfer</button>',
+    '<button type="button" role="tab" id="mb-tab-cards" aria-selected="false" aria-controls="mb-panel-cards">Card finder</button>',
     '<button type="button" role="tab" id="mb-tab-watches" aria-selected="false" aria-controls="mb-panel-watches">Message watches</button>',
     '<button type="button" role="tab" id="mb-tab-aliases" aria-selected="false" aria-controls="mb-panel-aliases">Aliases</button>',
     '<button type="button" role="tab" id="mb-tab-guard" aria-selected="false" aria-controls="mb-panel-guard">Steam Guard</button>',
-    '<button type="button" role="tab" id="mb-tab-cards" aria-selected="false" aria-controls="mb-panel-cards">Card finder</button>',
     '</nav>',
     '<p id="mb-api-status" class="muted note" role="status"></p>',
 
@@ -473,7 +484,7 @@
     '<form id="mb-cards-form" class="mb-command-form">',
     '<div class="wide"><label for="mb-cards-key">Steam Web API key</label>',
     '<div class="mb-key-row"><input id="mb-cards-key" type="text" spellcheck="false" autocomplete="off" placeholder="Key from steamcommunity.com/dev/apikey"><button type="button" id="mb-cards-getkey">Get key</button></div></div>',
-    '<label class="wide">Their inventory link, SteamID64, or trade link<input id="mb-cards-partner" type="text" spellcheck="false" placeholder="https://steamcommunity.com/tradeoffer/new/?partner=...&amp;token=..."></label>',
+    '<label class="wide">Their profile link, inventory link, trade link, SteamID64, account ID, or vanity ID<input id="mb-cards-partner" type="text" spellcheck="false" placeholder="dotechin, 76561197960287930, or https://steamcommunity.com/tradeoffer/new/?partner=...&amp;token=..."></label>',
     '<div class="wide mb-footer-row">',
     '<button type="submit" class="primary" id="mb-cards-scan">Scan for cards</button>',
     '<span id="mb-cards-info" class="muted note" role="status"></span>',
@@ -481,13 +492,21 @@
     '</form>',
     '<p class="muted note">The API key is kept in this browser only. A trade link is needed for users who are not your Steam friends. A free Steam Web API key can be made at steamcommunity.com/dev/apikey.</p>',
     '<div id="mb-cards-results" class="hide">',
+    '<p id="mb-cards-partner-info" class="muted note"></p>',
+    '<div class="mb-cards-cols">',
+    '<section class="card mb-cards-col">',
     '<h2>Cards you need</h2>',
     '<p id="mb-cards-need-info" class="muted note"></p>',
     '<div id="mb-cards-need" class="mb-card-list"></div>',
+    '</section>',
+    '<section class="card mb-cards-col">',
     '<h2>Cards you give</h2>',
-    '<p class="muted note">Tick tradable cards from your inventory to offer in return. You can also send the offer with nothing in return.</p>',
+    '<p id="mb-cards-give-info" class="muted note"></p>',
+    '<p class="muted note">Tick tradable cards from your inventory to offer in return. The scan ticks the cards the other user needs. You can also send the offer with nothing in return.</p>',
     '<input id="mb-cards-give-filter" type="text" placeholder="Filter your cards by name" aria-label="Filter your cards by name">',
     '<div id="mb-cards-give" class="mb-card-list"></div>',
+    '</section>',
+    '</div>',
     '<form id="mb-cards-offer-form" class="mb-command-form">',
     '<label class="wide">Offer message<input id="mb-cards-message" type="text" maxlength="180" placeholder="Cards to complete my badges"></label>',
     '<div class="wide mb-footer-row">',
@@ -788,10 +807,12 @@
       }
       var name = /<steamID><!\[CDATA\[([\s\S]*?)\]\]><\/steamID>/.exec(text);
       var avatar = /<avatarFull><!\[CDATA\[([\s\S]*?)\]\]><\/avatarFull>/.exec(text);
+      var vanity = /<customURL><!\[CDATA\[([\s\S]*?)\]\]><\/customURL>/.exec(text);
       return {
         steamid: idMatch[1],
         name: name ? name[1].trim() : "",
-        avatar: avatar ? avatar[1].trim() : ""
+        avatar: avatar ? avatar[1].trim() : "",
+        vanity: vanity ? vanity[1].trim() : ""
       };
     });
   }
@@ -804,10 +825,20 @@
       if (!idMatch) throw new Error("Steam did not send the profile. Set your profile to public, then try again.");
       var name = /"personaname"\s*:\s*"([^"]*)"/.exec(text);
       var avatar = /<meta\s+property="og:image"\s+content="([^"]+)"/i.exec(text);
+      var vanity = /"customurl"\s*:\s*"([^"]*)"/.exec(text);
+      if (!vanity) {
+        var canon = /steamcommunity\.com\/id\/([^\/"'?]+)/i.exec(text);
+        vanity = canon ? [null, canon[1]] : null;
+      }
+      var vanityValue = "";
+      if (vanity && vanity[1]) {
+        try { vanityValue = decodeURIComponent(vanity[1]).trim(); } catch (error) { vanityValue = String(vanity[1]).trim(); }
+      }
       return {
         steamid: idMatch[1],
         name: name ? name[1].trim() : "",
-        avatar: avatar ? avatar[1].replace(/&amp;/g, "&") : ""
+        avatar: avatar ? avatar[1].replace(/&amp;/g, "&") : "",
+        vanity: vanityValue
       };
     });
   }
@@ -2588,6 +2619,34 @@
       return (BigInt(String(id)) - BigInt(STEAM_ACCOUNT_OFFSET)).toString();
     }
 
+    /* All ID forms of one account: SteamID64, account ID, Steam3, Steam2, vanity. */
+    function steamIdForms(steamid, vanity) {
+      if (!/^\d{17}$/.test(String(steamid || ""))) return null;
+      var account = accountIdFromSteamId(steamid);
+      var number = BigInt(account);
+      return {
+        steamid: String(steamid),
+        account: account,
+        steam3: "[U:1:" + account + "]",
+        steam2: "STEAM_0:" + (number % BigInt(2)).toString() + ":" + (number / BigInt(2)).toString(),
+        vanity: String(vanity || "")
+      };
+    }
+
+    function partnerIdText(partner) {
+      var ids = partner ? steamIdForms(partner.steamid, partner.vanity) : null;
+      if (!ids) return "";
+      var profile = ids.vanity
+        ? "https://steamcommunity.com/id/" + encodeURIComponent(ids.vanity) + "/"
+        : "https://steamcommunity.com/profiles/" + ids.steamid + "/";
+      return "SteamID64: " + ids.steamid +
+        " | Account ID: " + ids.account +
+        " | Steam3: " + ids.steam3 +
+        " | Steam2: " + ids.steam2 +
+        " | Vanity ID: " + (ids.vanity || "none set") +
+        " | Profile: " + profile;
+    }
+
     function setCardsInfo(message, isError) {
       var info = document.getElementById("mb-cards-info");
       info.textContent = message || "";
@@ -2644,14 +2703,26 @@
 
     function parseCardPartner(text) {
       var value = String(text || "").trim();
-      if (!value) return { error: "Paste their inventory link, SteamID64, or trade link." };
+      if (!value) return { error: "Paste their profile link, inventory link, trade link, SteamID64, account ID, or vanity ID." };
       var trade = /tradeoffer\/new\/?(?:\?|#)[^#]*?partner=(\d{1,12})(?:&(?:amp;)?token=([A-Za-z0-9_-]+))?/i.exec(value);
       if (trade) return { steamid: steamIdFromAccount(trade[1]), vanity: "", token: trade[2] || "" };
+      var steam3 = /^\[U:1:(\d{1,12})\]$/i.exec(value);
+      if (steam3) return { steamid: steamIdFromAccount(steam3[1]), vanity: "", token: "" };
+      var steam2 = /^STEAM_[01]:(\d):(\d{1,12})$/i.exec(value);
+      if (steam2) {
+        var account = (BigInt(steam2[2]) * BigInt(2) + BigInt(steam2[1])).toString();
+        return { steamid: steamIdFromAccount(account), vanity: "", token: "" };
+      }
       if (/^\d{17}$/.test(value)) return { steamid: value, vanity: "", token: "" };
       if (/^\d{5,12}$/.test(value)) return { steamid: steamIdFromAccount(value), vanity: "", token: "" };
       var link = parseInventoryLink(value);
-      if (!link) return { error: "Use their inventory link, profile link, SteamID64, or trade link." };
-      return { steamid: link.steamid || "", vanity: link.vanity || "", token: "" };
+      if (link) return { steamid: link.steamid || "", vanity: link.vanity || "", token: "" };
+      var vanityName = value.replace(/^https?:\/\/(?:www\.)?steamcommunity\.com\/id\//i, "").replace(/\/+$/, "");
+      if (/^[A-Za-z0-9_-]{2,32}$/.test(vanityName)) return { steamid: "", vanity: vanityName, token: "" };
+      if (value.indexOf("/") >= 0 || value.indexOf(" ") >= 0) {
+        return { error: "Use their profile link, inventory link, trade link, SteamID64, account ID, or vanity ID." };
+      }
+      return { steamid: "", vanity: value, token: "" };
     }
 
     function getMySteamId() {
@@ -2680,6 +2751,60 @@
       });
     }
 
+    /* One badge set page. Wait and try again when Steam says "slow down" or fails. */
+    function readBadgeSetPage(steamid, appid, attempt) {
+      var url = STEAM + "/profiles/" + encodeURIComponent(steamid) + "/gamecards/" +
+        encodeURIComponent(appid) + "/?l=english";
+      return steamGet(url).then(function (reply) {
+        if ((reply.status === 429 || reply.status >= 500) && attempt < 2) {
+          return waitMs(3000 * (attempt + 1)).then(function () {
+            return readBadgeSetPage(steamid, appid, attempt + 1);
+          });
+        }
+        return reply;
+      });
+    }
+
+    /* Games to check for one user: their incomplete badges and the games where
+       they own cards, but only when the other user has a tradable card there. */
+    function missingSetCandidates(ownedMap, badges, otherHas) {
+      var maxed = {};
+      var candidates = [];
+      (badges || []).forEach(function (b) {
+        if (Number(b.appid) > 0 && Number(b.border_color || 0) === 0 && Number(b.level || 0) >= 5) maxed[String(b.appid)] = true;
+      });
+      function add(id) {
+        if (id && otherHas[id] && !maxed[id] && candidates.indexOf(id) < 0) candidates.push(id);
+      }
+      Object.keys(ownedMap).sort().forEach(add);
+      (badges || []).forEach(function (b) {
+        if (Number(b.appid) > 0 && Number(b.border_color || 0) === 0 && Number(b.level || 0) < 5) add(String(b.appid));
+      });
+      return candidates;
+    }
+
+    /* Read card set pages 5 at a time and return the missing cards for each app. */
+    function readMissingSets(steamid, candidates, ownedMap, onDone) {
+      var needs = {};
+      var total = candidates.length;
+      var nextIndex = 0;
+      function readCardSet() {
+        if (nextIndex >= total) return Promise.resolve();
+        var appid = candidates[nextIndex++];
+        return readBadgeSetPage(steamid, appid, 0).then(function (reply) {
+          if (!reply || reply.status !== 200) return null;
+          return parseBadgeSet(reply.text, appid, ownedMap[appid] || {});
+        }).catch(function () { return null; }).then(function (set) {
+          if (set && set.missing.length) needs[appid] = set;
+          if (onDone) onDone();
+          return waitMs(80).then(readCardSet);
+        });
+      }
+      var workers = [];
+      for (var w = 0; w < Math.min(5, total); w++) workers.push(readCardSet());
+      return Promise.all(workers).then(function () { return needs; });
+    }
+
     function collectCardAssets(data) {
       var descriptions = {};
       (data.descriptions || []).forEach(function (d) {
@@ -2697,7 +2822,7 @@
         if (!real || real === "753") return;
         owned[real] = owned[real] || {};
         owned[real][normalizeCardName(name)] = true;
-        assets.push({ assetid: String(a.assetid), appid: String(a.appid || "753"), name: name, realAppId: real, tradable: tradableFlag(d) });
+        assets.push({ assetid: String(a.assetid), appid: String(a.appid || "753"), name: name, realAppId: real, tradable: tradableFlag(d), icon: iconUrl(d.icon_url) });
       });
       return { assets: assets, owned: owned };
     }
@@ -2722,21 +2847,70 @@
       return { appid: appid, appName: appName || ("App " + appid), missing: missing };
     }
 
-    function cardRow(name, appName, checked) {
+    function cardTile(name, appName, icon, checked, suggested) {
       var label = document.createElement("label");
-      label.className = "mb-card-row";
+      label.className = "mb-card-tile" + (suggested ? " suggested" : "");
+      label.title = appName ? (name + " | " + appName) : name;
       var box = document.createElement("input");
       box.type = "checkbox";
       box.checked = Boolean(checked);
-      var text = document.createElement("span");
-      text.textContent = name;
-      var game = document.createElement("span");
-      game.className = "game";
-      game.textContent = appName || "";
       label.appendChild(box);
+      var thumb = document.createElement("div");
+      thumb.className = "thumb";
+      if (icon) {
+        var image = document.createElement("img");
+        image.src = icon;
+        image.alt = "";
+        image.loading = "lazy";
+        image.addEventListener("error", function () { image.remove(); });
+        thumb.appendChild(image);
+      }
+      label.appendChild(thumb);
+      var text = document.createElement("div");
+      text.className = "item-name";
+      text.textContent = name;
       label.appendChild(text);
-      label.appendChild(game);
       return label;
+    }
+
+    /* Add the cards as one group per game, with a title and a grid of tiles. */
+    function appendCardGroups(container, items, options) {
+      var games = {};
+      items.forEach(function (item) {
+        var title = item.appName || ("App " + item.appid);
+        (games[title] = games[title] || []).push(item);
+      });
+      Object.keys(games).sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; }).forEach(function (title) {
+        var list = games[title];
+        var group = document.createElement("div");
+        group.className = "mb-card-group";
+        var head = document.createElement("div");
+        head.className = "mb-card-group-title";
+        var titleText = document.createElement("span");
+        titleText.textContent = title;
+        var count = document.createElement("span");
+        count.className = "pill";
+        count.textContent = String(list.length);
+        head.appendChild(titleText);
+        head.appendChild(count);
+        group.appendChild(head);
+        var grid = document.createElement("div");
+        grid.className = "mb-card-grid";
+        list.slice().sort(function (a, b) {
+          var an = a.name.toLowerCase(), bn = b.name.toLowerCase();
+          return an < bn ? -1 : (an > bn ? 1 : 0);
+        }).forEach(function (item) {
+          var tile = cardTile(item.name, title, item.icon, options.checked(item), options.suggested && options.suggested(item));
+          tile.dataset.name = normalizeCardName(item.name);
+          var input = tile.querySelector("input");
+          input.dataset.assetid = item.assetid;
+          input.dataset.name = item.name;
+          if (item.appid) input.dataset.appid = item.appid;
+          grid.appendChild(tile);
+        });
+        group.appendChild(grid);
+        container.appendChild(group);
+      });
     }
 
     function renderCardResults() {
@@ -2744,12 +2918,14 @@
       var needList = document.getElementById("mb-cards-need");
       var giveList = document.getElementById("mb-cards-give");
       var needInfo = document.getElementById("mb-cards-need-info");
+      var giveInfo = document.getElementById("mb-cards-give-info");
       needList.textContent = "";
       giveList.textContent = "";
       document.getElementById("mb-cards-output").classList.add("hide");
       box.classList.remove("hide");
       var gameCount = Object.keys(cardState.needs).length;
       var partnerName = (cardState.partner && cardState.partner.name) ? cardState.partner.name : (cardState.partner ? cardState.partner.steamid : "");
+      document.getElementById("mb-cards-partner-info").textContent = partnerIdText(cardState.partner);
       if (!cardState.targets.length) {
         needInfo.textContent = "No tradable cards you need were found in " + partnerName + "'s inventory. Checked " + gameCount + " badge set(s) in progress.";
         var empty = document.createElement("div");
@@ -2758,35 +2934,29 @@
         needList.appendChild(empty);
       } else {
         var games = {};
-        cardState.targets.forEach(function (t) { (games[t.appName] = games[t.appName] || []).push(t); });
+        cardState.targets.forEach(function (t) { games[t.appName] = true; });
         needInfo.textContent = cardState.targets.length + " card(s) found in " + partnerName + "'s inventory from " + Object.keys(games).length + " game(s). Untick any card you do not want.";
-        Object.keys(games).sort().forEach(function (game) {
-          games[game].sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; }).forEach(function (t) {
-            var row = cardRow(t.name, t.appName, true);
-            var input = row.querySelector("input");
-            input.dataset.assetid = t.assetid;
-            input.dataset.name = t.name;
-            input.dataset.appid = t.appid;
-            needList.appendChild(row);
-          });
-        });
+        appendCardGroups(needList, cardState.targets, { checked: function () { return true; } });
       }
       if (!cardState.give.length) {
+        giveInfo.textContent = "";
         var none = document.createElement("div");
         none.className = "mb-card-empty";
         none.textContent = "You have no tradable trading cards to give.";
         giveList.appendChild(none);
       } else {
-        cardState.give.slice().sort(function (a, b) {
-          var an = a.name.toLowerCase(), bn = b.name.toLowerCase();
-          return an === bn ? (a.assetid < b.assetid ? -1 : 1) : (an < bn ? -1 : 1);
-        }).forEach(function (a) {
-          var row = cardRow(a.name, "App " + a.realAppId, false);
-          row.dataset.name = normalizeCardName(a.name);
-          var input = row.querySelector("input");
-          input.dataset.assetid = a.assetid;
-          input.dataset.name = a.name;
-          giveList.appendChild(row);
+        var suggested = 0;
+        cardState.give.forEach(function (a) { if (a.suggested) suggested++; });
+        if (!cardState.theirNeedsKnown) {
+          giveInfo.textContent = "Could not read the badges of " + partnerName + " (the profile or badges are private). Tick any cards you want to give.";
+        } else if (suggested) {
+          giveInfo.textContent = suggested + " card(s) in your inventory match what " + partnerName + " needs. They are ticked for you. Untick any card you do not want to give.";
+        } else {
+          giveInfo.textContent = "No card in your inventory matches what " + partnerName + " needs. Tick any cards you want to give.";
+        }
+        appendCardGroups(giveList, cardState.give, {
+          checked: function (item) { return Boolean(item.suggested); },
+          suggested: function (item) { return Boolean(item.suggested); }
         });
       }
       filterCardGive();
@@ -2794,12 +2964,76 @@
 
     function filterCardGive() {
       var q = normalizeCardName(document.getElementById("mb-cards-give-filter").value);
-      var rows = document.getElementById("mb-cards-give").children;
-      for (var i = 0; i < rows.length; i++) {
-        var row = rows[i];
-        if (!row.dataset || row.dataset.name === undefined) continue;
-        row.classList.toggle("hide", Boolean(q) && row.dataset.name.indexOf(q) < 0);
+      var groups = document.getElementById("mb-cards-give").querySelectorAll(".mb-card-group");
+      for (var i = 0; i < groups.length; i++) {
+        var tiles = groups[i].querySelectorAll(".mb-card-tile");
+        var shown = 0;
+        for (var j = 0; j < tiles.length; j++) {
+          var hide = Boolean(q) && tiles[j].dataset.name.indexOf(q) < 0;
+          tiles[j].classList.toggle("hide", hide);
+          if (!hide) shown++;
+        }
+        groups[i].classList.toggle("hide", shown === 0);
       }
+    }
+
+    /* Game name from the page title "Steam Community :: Game". */
+    function appNameFromPageTitle(html) {
+      var found = /<title>\s*Steam Community\s*::\s*([^<]+?)\s*<\/title>/i.exec(String(html || ""));
+      if (!found) return "";
+      var name = found[1].replace(/\s+/g, " ").trim();
+      if (!name || /^App \d+$/i.test(name)) return "";
+      return name;
+    }
+
+    /* Ask the Steam store for one game name. If the store has no name,
+       read the game's Steam Community page instead. Wait and try again
+       when Steam fails. */
+    function readCardAppName(id, attempt) {
+      var url = STORE + "/api/appdetails?appids=" + encodeURIComponent(id) + "&l=english&filters=basic";
+      return steamGet(url).then(function (reply) {
+        if ((reply.status === 429 || reply.status >= 500 || reply.status === 0) && attempt < 2) {
+          return waitMs(1500 * (attempt + 1)).then(function () { return readCardAppName(id, attempt + 1); });
+        }
+        if (reply.status === 200) {
+          var data = null;
+          try { data = JSON.parse(reply.text); } catch (error) { data = null; }
+          var row = data && data[String(id)];
+          if (row && row.success && row.data && row.data.name) return String(row.data.name);
+        }
+        return steamGet(STEAM + "/app/" + encodeURIComponent(id) + "/?l=english").then(function (page) {
+          return page.status === 200 ? appNameFromPageTitle(page.text) : "";
+        }).catch(function () { return ""; });
+      }).catch(function () {
+        if (attempt < 2) {
+          return waitMs(1500 * (attempt + 1)).then(function () { return readCardAppName(id, attempt + 1); });
+        }
+        return "";
+      });
+    }
+
+    /* Make sure every game ID has a name. Use the names cached in this browser,
+       then read the missing ones from Steam. */
+    function fillCardAppNames(ids) {
+      var missing = [];
+      ids.forEach(function (id) {
+        if (!id || appNames[id] || missing.indexOf(id) >= 0) return;
+        missing.push(id);
+      });
+      if (!missing.length) return Promise.resolve();
+      var next = 0;
+      function worker() {
+        if (next >= missing.length) return Promise.resolve();
+        var id = missing[next++];
+        return readCardAppName(id, 0).then(function (name) {
+          if (name && String(name).trim()) appNames[id] = String(name).trim();
+        }).then(function () {
+          return waitMs(100).then(worker);
+        });
+      }
+      var jobs = [];
+      for (var w = 0; w < Math.min(4, missing.length); w++) jobs.push(worker());
+      return Promise.all(jobs).then(function () { saveNames(); });
     }
 
     function runCardScan(event) {
@@ -2815,66 +3049,83 @@
       button.disabled = true;
       document.getElementById("mb-cards-results").classList.add("hide");
       setCardsInfo("Reading your account and inventory...", false);
-      var partnerResolve = parsed.steamid
-        ? Promise.resolve({ steamid: parsed.steamid, token: parsed.token, name: "" })
-        : readProfile(parsed.vanity).then(function (p) { return { steamid: p.steamid, token: parsed.token, name: p.name || "" }; });
+      var partnerResolve = readProfile(parsed.steamid || parsed.vanity).then(function (p) {
+        if (!p || !p.steamid) throw new Error("Could not read the Steam profile of that ID. Check the ID, then try again.");
+        return { steamid: p.steamid, token: parsed.token, name: p.name || "", vanity: p.vanity || parsed.vanity || "" };
+      });
       var myId = "";
       getMySteamId().then(function (me) {
         myId = me;
         return partnerResolve.then(function (partner) {
-          cardState = { me: me, partner: partner, needs: {}, targets: [], give: [] };
+          cardState = { me: me, partner: partner, needs: {}, targets: [], give: [], giveAll: [], theirNeedsKnown: false };
           setCardsInfo("Reading both inventories and your badge levels...", false);
           return Promise.all([
             readInventory(me, "753", "6"),
             readInventory(partner.steamid, "753", "6"),
             readBadges(key, me),
-            readProfile(partner.steamid).catch(function () { return { name: "" }; })
+            partner.name ? Promise.resolve({ name: partner.name, vanity: partner.vanity || "" })
+              : readProfile(partner.steamid).catch(function () { return { name: "", vanity: partner.vanity || "" }; }),
+            readBadges(key, partner.steamid).catch(function () { return null; })
           ]);
         });
       }).then(function (all) {
+        if (!all) return null;
         var mine = collectCardAssets(all[0]);
         var theirs = collectCardAssets(all[1]);
         var badges = all[2];
         var theirProfile = all[3];
+        var theirBadges = all[4];
         cardState.theirsAssets = theirs.assets;
+        cardState.giveAll = mine.assets.filter(function (a) { return a.tradable; });
         if (!cardState.partner.name && theirProfile && theirProfile.name) cardState.partner.name = theirProfile.name;
-        cardState.give = mine.assets.filter(function (a) { return a.tradable; });
-        var maxed = {};
-        (badges || []).forEach(function (b) {
-          if (Number(b.appid) > 0 && Number(b.border_color || 0) === 0 && Number(b.level || 0) >= 5) maxed[String(b.appid)] = true;
+        if (!cardState.partner.vanity && theirProfile && theirProfile.vanity) cardState.partner.vanity = theirProfile.vanity;
+        /* Check your sets only where they have a tradable card, and their sets
+           only where you have a tradable card to give. */
+        var partnerHas = {};
+        theirs.assets.forEach(function (a) {
+          if (a.tradable) partnerHas[a.realAppId] = true;
         });
-        var candidates = [];
-        function addCandidate(id) {
-          if (id && !maxed[id] && candidates.indexOf(id) < 0) candidates.push(id);
-        }
-        Object.keys(mine.owned).sort().forEach(addCandidate);
-        (badges || []).forEach(function (b) {
-          if (Number(b.appid) > 0 && Number(b.border_color || 0) === 0 && Number(b.level || 0) < 5) addCandidate(String(b.appid));
-        });
-        if (!candidates.length) {
-          setCardsInfo("No badges in progress were found for your account.", true);
+        var mineHas = {};
+        cardState.giveAll.forEach(function (a) { mineHas[a.realAppId] = true; });
+        var myCandidates = missingSetCandidates(mine.owned, badges, partnerHas);
+        var theirCandidates = theirBadges ? missingSetCandidates(theirs.owned, theirBadges, mineHas) : [];
+        if (!myCandidates.length && !theirCandidates.length) {
+          setCardsInfo("No card sets to check. No incomplete badge matches a tradable card in the other inventory.", true);
           return null;
         }
-        var needs = {};
-        var index = 0;
-        function next() {
-          if (index >= candidates.length) return Promise.resolve(needs);
-          var appid = candidates[index++];
-          setCardsInfo("Reading badge card sets... " + index + " of " + candidates.length, false);
-          var url = STEAM + "/profiles/" + encodeURIComponent(myId) + "/gamecards/" +
-            encodeURIComponent(appid) + "/?l=english";
-          return steamGet(url).then(function (reply) {
-            if (reply.status !== 200) return null;
-            return parseBadgeSet(reply.text, appid, mine.owned[appid] || {});
-          }).catch(function () { return null; }).then(function (set) {
-            if (set && set.missing.length) needs[appid] = set;
-            return waitMs(350).then(next);
-          });
+        var total = myCandidates.length + theirCandidates.length;
+        var done = 0;
+        function onSetDone() {
+          done++;
+          setCardsInfo("Reading badge card sets... " + done + " of " + total, false);
         }
-        return next();
-      }).then(function (needs) {
-        if (!needs) return;
+        return Promise.all([
+          readMissingSets(myId, myCandidates, mine.owned, onSetDone),
+          theirBadges && theirCandidates.length
+            ? readMissingSets(cardState.partner.steamid, theirCandidates, theirs.owned, onSetDone)
+            : Promise.resolve(null)
+        ]).then(function (res) {
+          return { myNeeds: res[0] || {}, theirNeeds: res[1], theirBadges: theirBadges };
+        });
+      }).then(function (result) {
+        if (!result) return;
+        var needs = result.myNeeds || {};
+        var theirNeeds = result.theirNeeds || {};
         cardState.needs = needs;
+        var setNames = {};
+        var namesChanged = false;
+        [needs, theirNeeds].forEach(function (sets) {
+          Object.keys(sets).forEach(function (appid) {
+            var fromSet = sets[appid].appName;
+            if (!fromSet) return;
+            setNames[appid] = fromSet;
+            if (!appNames[appid] && !/^App \d+$/i.test(fromSet)) {
+              appNames[appid] = fromSet;
+              namesChanged = true;
+            }
+          });
+        });
+        if (namesChanged) saveNames();
         var lookup = {};
         Object.keys(needs).forEach(function (appid) {
           needs[appid].missing.forEach(function (name) {
@@ -2889,10 +3140,40 @@
           var need = lookup[key];
           if (!need || seen[key]) return;
           seen[key] = true;
-          targets.push({ assetid: asset.assetid, name: need.name, appid: need.appid, appName: need.appName });
+          targets.push({ assetid: asset.assetid, name: need.name, appid: need.appid, appName: need.appName, icon: asset.icon || "" });
         });
         cardState.targets = targets;
-        renderCardResults();
+        /* Tick your cards that match a card the other user still needs. */
+        var theirLookup = {};
+        Object.keys(theirNeeds).forEach(function (appid) {
+          theirNeeds[appid].missing.forEach(function (name) {
+            theirLookup[appid + "|" + normalizeCardName(name)] = true;
+          });
+        });
+        var taken = {};
+        var giveIds = [];
+        cardState.give = (cardState.giveAll || []).map(function (a) {
+          var gameName = setNames[a.realAppId] || appNames[a.realAppId] || "";
+          if (!gameName && giveIds.indexOf(a.realAppId) < 0) giveIds.push(a.realAppId);
+          var copy = {
+            assetid: a.assetid, name: a.name, appid: a.realAppId,
+            appName: gameName,
+            icon: a.icon || "", suggested: false
+          };
+          var key = a.realAppId + "|" + normalizeCardName(a.name);
+          if (theirLookup[key] && !taken[key]) {
+            copy.suggested = true;
+            taken[key] = true;
+          }
+          return copy;
+        });
+        cardState.theirNeedsKnown = Boolean(result.theirBadges && result.theirBadges.length);
+        return fillCardAppNames(giveIds).then(function () {
+          cardState.give.forEach(function (item) {
+            if (!item.appName) item.appName = appNames[item.appid] || "";
+          });
+          renderCardResults();
+        });
       }).catch(function (error) {
         setCardsInfo(error && error.message ? error.message : "The scan failed.", true);
       }).then(function () {
