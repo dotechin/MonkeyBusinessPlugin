@@ -33,11 +33,11 @@ jobs:
           done
           base64 -d /tmp/payload.b64 > /tmp/payload.tgz
           tar -xzf /tmp/payload.tgz -C .
+          git checkout HEAD -- .github/workflows
           rm -f MonkeyTransferPlugin.cs MonkeyTransferPlugin.csproj \
             MonkeyTransferPlugin-3.6.17-to-3.6.18.patch \
             MonkeyTransferPlugin-3.6.18-to-3.6.23.patch \
-            MonkeyTransferPlugin-3.6.23.patch \
-            .github/workflows/sync-from-payload.yml
+            MonkeyTransferPlugin-3.6.23.patch
       - name: Commit and push
         run: |
           set -euo pipefail
