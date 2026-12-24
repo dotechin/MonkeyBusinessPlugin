@@ -62,6 +62,14 @@ internal static class CommandHelp {
 				Usage: mktwhitelistsave <base64-json>
 				Replace the saved item whitelist. Used by the Monkey Business panel.
 				""",
+			"mktpanelload" => """
+				Usage: mktpanelload
+				Return the saved panel data (settings, game names, last inventory) for the Monkey Business panel.
+				""",
+			"mktpanelsave" => """
+				Usage: mktpanelsave <base64-json>
+				Replace the saved panel data. Used by the Monkey Business panel.
+				""",
 			_ => throw new ArgumentOutOfRangeException(nameof(command), command, "Unknown plugin command.")
 		};
 
@@ -81,6 +89,8 @@ internal static class CommandHelp {
 			monkeywatchnotifications | List panel notifications
 			mktwhitelist | Load whitelist
 			mktwhitelistsave | Save whitelist
+			mktpanelload | Load panel data
+			mktpanelsave | Save panel data
 
 			Use <command> --help for details.
 			""";

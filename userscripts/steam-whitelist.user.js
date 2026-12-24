@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.7.12
+// @version      2.7.14
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -25,6 +25,7 @@
   var STORAGE_KEY = "swm-whitelist-v1";
   var ICONS_KEY = "swm-icons-v1";
   var NAMES_KEY = "swm-appnames-v1";
+  var CARD_API_KEY_STORAGE = "mb-card-api-key-v1";
   var SETTINGS_KEY = "swm-settings-v1";
   var SIGNED_OUT_KEY = "swm-signed-out-v1";
   var IPC_PASSWORD_SESSION_KEY = "swm-ipc-password-v1";
@@ -77,6 +78,11 @@
     if (!raw) return;
     var saved = null;
     try { saved = JSON.parse(raw); } catch (error) { saved = null; }
+    applySettingsData(saved);
+  }
+
+  /* Copy valid settings from a saved object into the current settings. */
+  function applySettingsData(saved) {
     if (!saved || typeof saved !== "object") return;
     ["cards", "backgrounds", "emoticons"].forEach(function (key) {
       if (typeof saved[key] === "boolean") settings[key] = saved[key];
@@ -106,6 +112,20 @@
       if (signedOutHere) localStorage.setItem(SIGNED_OUT_KEY, "1");
       else localStorage.removeItem(SIGNED_OUT_KEY);
     } catch (error) { /* ignored */ }
+  }
+
+  /* The Steam Web API key stays only in this browser tab. It is not written
+     to browser storage on disk. */
+  function readCardApiKey() {
+    try { return sessionStorage.getItem(CARD_API_KEY_STORAGE) || ""; } catch (error) { return ""; }
+  }
+
+  function storeCardApiKey(key) {
+    try {
+      if (key) sessionStorage.setItem(CARD_API_KEY_STORAGE, key);
+      else sessionStorage.removeItem(CARD_API_KEY_STORAGE);
+    } catch (error) { /* ignored */ }
+    try { localStorage.removeItem(CARD_API_KEY_STORAGE); } catch (error) { /* ignored */ }
   }
 
   var STEAM = "https://steamcommunity.com";
@@ -359,7 +379,7 @@
 
     '<div class="bar">',
     '<h1>Monkey Business</h1>',
-    '<div class="mb-auth"><input id="mb-ipc-password" type="text" class="mb-secret" autocomplete="off" autocapitalize="off" autocorrect="off" name="mb-ipc-credential" spellcheck="false" data-lpignore="true" data-lpignore64="true" data-bwignore="true" data-1p-ignore="true" data-form-type="other" aria-label="ASF IPC credential" placeholder="ASF IPC password (if required)"><button type="button" id="mb-load-bots">Load bots</button></div>',
+    '<div class="mb-auth"><input id="mb-ipc-password" type="password" class="mb-secret" autocomplete="off" autocapitalize="off" autocorrect="off" name="mb-ipc-credential" spellcheck="false" data-lpignore="true" data-lpignore64="true" data-bwignore="true" data-1p-ignore="true" data-form-type="other" aria-label="ASF IPC credential" placeholder="ASF IPC password (if required)"><button type="button" id="mb-load-bots">Load bots</button></div>',
     '<button type="button" id="swm-settings-btn" title="Settings" aria-label="Settings">Settings</button>',
     '<button type="button" id="swm-close" class="close-x" title="Close" aria-label="Close">',
     '<svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true">',
@@ -483,14 +503,14 @@
     '<p class="muted note">Find tradable trading cards that complete your Steam badges in another user\'s inventory. Then build and send a trade offer from your account. Both inventories must be public. Load your inventory in the Whitelist tab one time first, so the panel knows your Steam account.</p>',
     '<form id="mb-cards-form" class="mb-command-form">',
     '<div class="wide"><label for="mb-cards-key">Steam Web API key</label>',
-    '<div class="mb-key-row"><input id="mb-cards-key" type="text" spellcheck="false" autocomplete="off" placeholder="Key from steamcommunity.com/dev/apikey"><button type="button" id="mb-cards-getkey">Get key</button></div></div>',
-    '<label class="wide">Their profile link, inventory link, trade link, SteamID64, account ID, or vanity ID<input id="mb-cards-partner" type="text" spellcheck="false" placeholder="dotechin, 76561197960287930, or https://steamcommunity.com/tradeoffer/new/?partner=...&amp;token=..."></label>',
+    '<div class="mb-key-row"><input id="mb-cards-key" type="password" class="mb-secret" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" name="mb-card-key" maxlength="64" data-lpignore="true" data-lpignore64="true" data-bwignore="true" data-1p-ignore="true" data-form-type="other" aria-label="Steam Web API key" placeholder="Key from steamcommunity.com/dev/apikey"><button type="button" id="mb-cards-getkey">Get key</button></div></div>',
+    '<label class="wide">Their profile link, inventory link, trade link, SteamID64, account ID, or vanity ID<input id="mb-cards-partner" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" maxlength="500" data-lpignore="true" data-bwignore="true" data-1p-ignore="true" data-form-type="other" aria-label="Their profile link, inventory link, trade link or ID" placeholder="dotechin, 76561197960287930, or https://steamcommunity.com/tradeoffer/new/?partner=...&amp;token=..."></label>',
     '<div class="wide mb-footer-row">',
     '<button type="submit" class="primary" id="mb-cards-scan">Scan for cards</button>',
     '<span id="mb-cards-info" class="muted note" role="status"></span>',
     '</div>',
     '</form>',
-    '<p class="muted note">The API key is kept in this browser only. A trade link is needed for users who are not your Steam friends. A free Steam Web API key can be made at steamcommunity.com/dev/apikey.</p>',
+    '<p class="muted note">The API key is kept only in this browser tab and is not saved to disk. A trade link is needed for users who are not your Steam friends. A free Steam Web API key can be made at steamcommunity.com/dev/apikey.</p>',
     '<div id="mb-cards-results" class="hide">',
     '<p id="mb-cards-partner-info" class="muted note"></p>',
     '<div class="mb-cards-cols">',
@@ -536,7 +556,7 @@
 
     '<form id="swm-load-form" autocomplete="off">',
     '<label style="flex:1 1 340px">Inventory link',
-    '<input id="swm-inv-url" type="text" spellcheck="false" placeholder="https://steamcommunity.com/id/yourname/inventory/" style="min-width:300px">',
+    '<input id="swm-inv-url" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" maxlength="500" data-lpignore="true" data-bwignore="true" data-1p-ignore="true" data-form-type="other" aria-label="Inventory link" placeholder="https://steamcommunity.com/id/yourname/inventory/" style="min-width:300px">',
     '</label>',
     '<button class="primary" type="submit">Load my inventory</button>',
     '</form>',
@@ -644,16 +664,47 @@
     if (!overlay) return;
     overlay.classList.remove("hide");
     document.documentElement.style.overflow = "hidden";
+    restoreSecretBoxes();
     var whitelistTab = document.getElementById("mb-tab-whitelist");
     if (whitelistTab) whitelistTab.click();
     var close = document.getElementById("swm-close");
     if (close) close.focus();
   }
 
+  /* Take secrets out of the boxes and off the page when the panel closes.
+     The tab session keeps the password and the API key for the next open. */
+  function clearSecretBoxes() {
+    var pw = document.getElementById("mb-ipc-password");
+    if (pw) {
+      if (pw.value) {
+        try { sessionStorage.setItem(IPC_PASSWORD_SESSION_KEY, pw.value); } catch (error) { /* ignored */ }
+      }
+      pw.value = "";
+    }
+    var key = document.getElementById("mb-cards-key");
+    if (key) {
+      if (key.value) storeCardApiKey(key.value);
+      key.value = "";
+    }
+    /* A trade link holds a secret token. Do not leave it in the box. */
+    var partner = document.getElementById("mb-cards-partner");
+    if (partner && /token=/i.test(partner.value)) partner.value = "";
+  }
+
+  function restoreSecretBoxes() {
+    var pw = document.getElementById("mb-ipc-password");
+    if (pw && !pw.value) {
+      try { pw.value = sessionStorage.getItem(IPC_PASSWORD_SESSION_KEY) || ""; } catch (error) { /* ignored */ }
+    }
+    var key = document.getElementById("mb-cards-key");
+    if (key && !key.value) key.value = readCardApiKey();
+  }
+
   function closePanel() {
     var overlay = document.getElementById("swm-overlay");
     if (overlay) overlay.classList.add("hide");
     document.documentElement.style.overflow = "";
+    clearSecretBoxes();
   }
 
   /* Close from one place, so it works even if the panel code stops early. */
@@ -1188,6 +1239,7 @@
         setApiStatus("Loaded " + bots.length + " ASF bot(s).");
         refreshPluginConfiguration();
         loadWhitelistFromPlugin();
+        loadPanelDataFromPlugin();
         refreshMaxedInfo();
         pollWatchNotifications();
         if (guardVisible) {
@@ -1483,6 +1535,7 @@
       } catch (error) {
         /* ignored */
       }
+      schedulePanelSave();
     }
 
     /* Write IDs as exact JSON integers, so large class IDs do not lose digits. */
@@ -1583,6 +1636,8 @@
     var saveTimer = null;
     var pluginWhitelistAvailable = null;
     var pluginSaveTimer = null;
+    var pluginPanelAvailable = null;
+    var panelSaveTimer = null;
 
     function idbOpen() {
       return new Promise(function (resolve, reject) {
@@ -1685,6 +1740,112 @@
         if (pluginWhitelistAvailable === null) pluginWhitelistAvailable = false;
         setFileState("item-whitelist.json not loaded from ASF");
         showError(el.fileError, "Could not load item-whitelist.json from the ASF plugin folder: " + (error.message || "ASF error"));
+        return false;
+      });
+    }
+
+    /* The panel saves its settings, game names and last inventory with the
+       plugin in the ASF plugin folder (panel-data.json). The browser copy
+       stays as a backup. Secrets (passwords, API keys, trade tokens) are
+       never part of this data. */
+    function panelDataSnapshot() {
+      return {
+        version: 1,
+        settings: settings,
+        appNames: appNames,
+        inventory: {
+          link: savedLink(),
+          account: signedOutHere ? null : savedAccount(),
+          items: loaded
+        }
+      };
+    }
+
+    function schedulePanelSave() {
+      clearTimeout(panelSaveTimer);
+      panelSaveTimer = setTimeout(savePanelDataToPlugin, 600);
+    }
+
+    function savePanelDataToPlugin() {
+      if (pluginPanelAvailable !== true || !botNames.length) return Promise.resolve(false);
+      var payload;
+      try {
+        payload = encodeBase64Text(JSON.stringify(panelDataSnapshot()));
+      } catch (error) {
+        return Promise.resolve(false);
+      }
+      return callPluginCommand(botNames[0], "mktpanelsave " + payload).then(function (result) {
+        var reply = String(result || "").replace(/\s+/g, " ").trim();
+        return /Panel data saved/i.test(reply);
+      }).catch(function () {
+        return false;
+      });
+    }
+
+    function applyPanelData(data) {
+      if (!data || typeof data !== "object") return;
+      if (data.settings && typeof data.settings === "object") {
+        applySettingsData(data.settings);
+        saveSettings();
+        fillSettingsBoxes();
+      }
+      if (data.appNames && typeof data.appNames === "object") {
+        Object.keys(data.appNames).forEach(function (id) {
+          if (/^\d+$/.test(id) && typeof data.appNames[id] === "string" && data.appNames[id]) {
+            appNames[id] = data.appNames[id];
+          }
+        });
+        try { localStorage.setItem(NAMES_KEY, JSON.stringify(appNames)); } catch (error) { /* ignored */ }
+      }
+      var inv = data.inventory;
+      if (!loaded.length && inv && typeof inv === "object" && Array.isArray(inv.items) && inv.items.length) {
+        var items = inv.items.filter(function (item) {
+          return item && isDigits(String(item.AppID || "")) && isDigits(String(item.ClassID || "")) && item.Name;
+        });
+        if (!items.length) return;
+        if (typeof inv.link === "string" && inv.link) {
+          rememberLink(inv.link);
+          el.invUrl.value = inv.link;
+        }
+        if (inv.account && /^\d{17}$/.test(String(inv.account.steamid || "")) && !signedOutHere) {
+          showAccount(inv.account);
+          saveAccount(inv.account);
+        }
+        loaded = items;
+        loaded.forEach(function (item) {
+          if (!item.AppName) item.AppName = appNames[item.AppID] || "";
+        });
+        fillTypeFilter();
+        sortItems(loaded);
+        page = 1;
+        renderPicker();
+        focusWhitelisted();
+        el.loadNote.textContent = "Loaded " + itemLabel(loaded.length) + " items from the copy saved in the ASF plugin folder. Press Load my inventory to read Steam again.";
+        el.loadNote.classList.remove("hide");
+      }
+    }
+
+    function loadPanelDataFromPlugin() {
+      if (!botNames.length) return Promise.resolve(false);
+      return callPluginCommand(botNames[0], "mktpanelload").then(function (result) {
+        var match = /MBPANEL:\s*([A-Za-z0-9+/=]+)/i.exec(String(result || ""));
+        if (!match) {
+          var text = String(result || "").replace(/\s+/g, " ").trim();
+          if (isUnknownCommandText(text)) {
+            pluginPanelAvailable = false;
+            return false;
+          }
+          throw new Error(text ? text.slice(0, 200) : "ASF gave an empty response.");
+        }
+        pluginPanelAvailable = true;
+        var data = null;
+        try { data = JSON.parse(decodeBase64Text(match[1])); } catch (error) { data = null; }
+        if (!data || typeof data !== "object") throw new Error("The saved panel data is not valid.");
+        applyPanelData(data);
+        return true;
+      }).catch(function (error) {
+        if (pluginPanelAvailable === null) pluginPanelAvailable = false;
+        setApiStatus("Could not load panel data from the ASF plugin folder: " + (error.message || "ASF error"), true);
         return false;
       });
     }
@@ -2261,6 +2422,7 @@
       /* The link belongs to the account we just left, so it goes too. */
       el.invUrl.value = "";
       rememberLink("");
+      schedulePanelSave();
       el.loadNote.textContent = "Signed out of this tool. Your Steam sign-in in this browser did not change. The whitelist stays.";
       el.loadNote.classList.remove("hide");
       showStatus("Signed out of this tool.");
@@ -2338,6 +2500,7 @@
           tickedKeys = {};
           page = 1;
           loaded = normalizeInventory(result);
+          if (loaded.length) schedulePanelSave();
           fillTypeFilter();
 
           if (!loaded.length) {
@@ -2391,6 +2554,7 @@
 
     function applySettings() {
       saveSettings();
+      schedulePanelSave();
       fillSettingsBoxes();
       fillTypeFilter();
       sortItems(loaded);
@@ -2603,7 +2767,6 @@
     }
 
     /* ---------- Card finder ---------- */
-    var CARD_API_KEY_STORAGE = "mb-card-api-key-v1";
     var STEAM_ACCOUNT_OFFSET = "76561197960265728";
     var cardState = { me: "", partner: null, needs: {}, targets: [], give: [] };
     var cardScanSeq = 0;
@@ -2680,7 +2843,7 @@
         var key = findCardApiKey(html);
         if (key) {
           input.value = key;
-          try { localStorage.setItem(CARD_API_KEY_STORAGE, key); } catch (error) { /* ignored */ }
+          storeCardApiKey(key);
           setCardsInfo("API key loaded from your Steam account.", false);
           return;
         }
@@ -3010,6 +3173,41 @@
       return name;
     }
 
+    /* Read many game names in one request from the Steam store catalog API.
+       Returns an object of the names found. Wait and try again when Steam is
+       busy or fails. */
+    function readCardAppNameBatch(ids, attempt) {
+      var input = {
+        ids: ids.map(function (id) { return { appid: Number(id) }; }),
+        context: { language: "english", country_code: "US" },
+        data_request: { include_basic_info: false }
+      };
+      var url = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=" +
+        encodeURIComponent(JSON.stringify(input));
+      return steamGet(url).then(function (reply) {
+        if ((reply.status === 429 || reply.status >= 500 || reply.status === 0) && attempt < 2) {
+          return waitMs(1500 * (attempt + 1)).then(function () { return readCardAppNameBatch(ids, attempt + 1); });
+        }
+        var found = {};
+        if (reply.status === 200) {
+          var data = null;
+          try { data = JSON.parse(reply.text); } catch (error) { data = null; }
+          var items = (data && data.response && Array.isArray(data.response.store_items)) ? data.response.store_items : [];
+          items.forEach(function (item) {
+            if (item && item.success === 1 && item.name && item.appid) {
+              found[String(item.appid)] = String(item.name).trim();
+            }
+          });
+        }
+        return found;
+      }).catch(function () {
+        if (attempt < 2) {
+          return waitMs(1500 * (attempt + 1)).then(function () { return readCardAppNameBatch(ids, attempt + 1); });
+        }
+        return {};
+      });
+    }
+
     /* Ask the Steam store for one game name. If the store has no name,
        read the game's Steam Community page instead. Wait and try again
        when Steam fails. */
@@ -3036,32 +3234,65 @@
       });
     }
 
+    /* How many game IDs go in one catalog request. */
+    var CARD_NAME_BATCH = 50;
+
     /* Make sure every game ID has a name. Use the names cached in this browser,
-       then read the missing ones from Steam. */
+       then read the missing ones from Steam in batches. */
     function fillCardAppNames(ids, onProgress) {
       var missing = [];
       ids.forEach(function (id) {
-        if (!id || appNames[id] || missing.indexOf(id) >= 0) return;
+        if (!id || !/^\d+$/.test(String(id)) || appNames[id] || missing.indexOf(id) >= 0) return;
         missing.push(id);
       });
       if (!missing.length) return Promise.resolve();
       var total = missing.length;
       var done = 0;
-      var next = 0;
-      function worker() {
-        if (next >= total) return Promise.resolve();
-        var id = missing[next++];
-        return readCardAppName(id, 0).then(function (name) {
-          if (name && String(name).trim()) appNames[id] = String(name).trim();
-        }).then(function () {
-          done++;
-          if (onProgress) onProgress(done, total);
-          return waitMs(100).then(worker);
-        });
+      function report() { if (onProgress) onProgress(done, total); }
+      function runBatches() {
+        var batches = [];
+        for (var i = 0; i < missing.length; i += CARD_NAME_BATCH) batches.push(missing.slice(i, i + CARD_NAME_BATCH));
+        var next = 0;
+        var left = [];
+        function worker() {
+          if (next >= batches.length) return Promise.resolve();
+          var batch = batches[next++];
+          return readCardAppNameBatch(batch, 0).then(function (found) {
+            batch.forEach(function (id) {
+              if (found[id]) {
+                appNames[id] = found[id];
+                done++;
+              } else {
+                left.push(id);
+              }
+            });
+            saveNames();
+            report();
+            return worker();
+          });
+        }
+        var jobs = [];
+        for (var w = 0; w < Math.min(2, batches.length); w++) jobs.push(worker());
+        return Promise.all(jobs).then(function () { return left; });
       }
-      var jobs = [];
-      for (var w = 0; w < Math.min(4, total); w++) jobs.push(worker());
-      return Promise.all(jobs).then(function () { saveNames(); });
+      return runBatches().then(function (left) {
+        if (!left.length) return;
+        var next = 0;
+        function worker() {
+          if (next >= left.length) return Promise.resolve();
+          var id = left[next++];
+          return readCardAppName(id, 0).then(function (name) {
+            if (name && String(name).trim()) appNames[id] = String(name).trim();
+          }).then(function () {
+            done++;
+            report();
+            return waitMs(100).then(worker);
+          });
+        }
+        var jobs = [];
+        for (var w = 0; w < Math.min(4, left.length); w++) jobs.push(worker());
+        return Promise.all(jobs);
+      }).then(function () { saveNames(); });
     }
 
     function runCardScan(event) {
@@ -3071,9 +3302,13 @@
       var key = keyInput.value.trim();
       if (!key) return setCardsInfo("Paste your Steam Web API key first.", true);
       if (/\s/.test(key)) return setCardsInfo("The Steam Web API key must not contain spaces.", true);
-      try { localStorage.setItem(CARD_API_KEY_STORAGE, key); } catch (error) { /* ignored */ }
+      storeCardApiKey(key);
       var parsed = parseCardPartner(document.getElementById("mb-cards-partner").value);
       if (parsed.error) return setCardsInfo(parsed.error, true);
+      if (parsed.token) {
+        /* Replace the trade link with the plain ID, so the token does not stay in the box. */
+        document.getElementById("mb-cards-partner").value = parsed.steamid || parsed.vanity || "";
+      }
       var button = document.getElementById("mb-cards-scan");
       button.disabled = true;
       document.getElementById("mb-cards-results").classList.add("hide");
@@ -3357,7 +3592,12 @@
     document.getElementById("mb-load-bots").addEventListener("click", loadBots);
 
     var cardKeyInput = document.getElementById("mb-cards-key");
-    try { cardKeyInput.value = localStorage.getItem(CARD_API_KEY_STORAGE) || ""; } catch (error) { /* ignored */ }
+    /* Move a key saved by an older version out of browser storage on disk. */
+    try {
+      var oldCardKey = localStorage.getItem(CARD_API_KEY_STORAGE) || "";
+      if (oldCardKey) storeCardApiKey(oldCardKey);
+    } catch (error) { /* ignored */ }
+    cardKeyInput.value = readCardApiKey();
     document.getElementById("mb-cards-getkey").addEventListener("click", getCardApiKey);
     document.getElementById("mb-cards-form").addEventListener("submit", runCardScan);
     document.getElementById("mb-cards-offer-form").addEventListener("submit", sendCardOffer);

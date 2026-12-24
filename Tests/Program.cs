@@ -32,7 +32,8 @@ try {
 	string[] pluginCommands = [
 		"mkt", "maxedtransfer",
 		"mktaliasadd", "mktaliaslist", "mktaliasremove", "monkeywatch", "monkeywatchrepeat",
-		"monkeywatchlist", "monkeywatchcancel", "monkeywatchnotifications", "mktwhitelist", "mktwhitelistsave"
+		"monkeywatchlist", "monkeywatchcancel", "monkeywatchnotifications", "mktwhitelist", "mktwhitelistsave",
+		"mktpanelload", "mktpanelsave"
 	];
 	foreach (string pluginCommand in pluginCommands) {
 		string help = CommandHelp.BuildMessage(pluginCommand.ToUpperInvariant());

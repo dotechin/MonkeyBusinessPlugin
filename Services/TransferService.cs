@@ -21,11 +21,14 @@ public sealed class TransferService {
 	private const string WatchNotificationsCommand = "monkeywatchnotifications";
 	private const string WhitelistCommand = "mktwhitelist";
 	private const string WhitelistSaveCommand = "mktwhitelistsave";
+	private const string PanelLoadCommand = "mktpanelload";
+	private const string PanelSaveCommand = "mktpanelsave";
 	public static TransferService Instance { get; } = new();
 
 	private readonly BatchingService batchingService = new();
 	private readonly InventoryService inventoryService = new();
 	private readonly WhitelistService whitelistService;
+	private readonly PanelDataService panelDataService;
 	private readonly CommandAliasService aliasService;
 	private readonly MessageWatchService watchService;
 
@@ -34,6 +37,7 @@ public sealed class TransferService {
 		pluginDirectory = string.IsNullOrEmpty(pluginDirectory) ? AppContext.BaseDirectory : pluginDirectory;
 		Directory.CreateDirectory(pluginDirectory);
 		whitelistService = new WhitelistService(Path.Combine(pluginDirectory, "item-whitelist.json"));
+		panelDataService = new PanelDataService(Path.Combine(pluginDirectory, "panel-data.json"));
 		aliasService = new CommandAliasService(Path.Combine(pluginDirectory, "command-aliases.json"), IsTargetCommand, IsKnownCommand);
 		watchService = new MessageWatchService(Path.Combine(pluginDirectory, "message-watches.json"));
 	}
@@ -77,6 +81,7 @@ public sealed class TransferService {
 			MaxedTransferService.MaxedTransferCommand => await MaxedTransferService.Instance.HandleMaxedTransferAsync(bot, access, args).ConfigureAwait(false),
 			MaxedTransferService.MaxedInfoCommand => await MaxedTransferService.Instance.HandleMaxedInfoAsync(bot, access, args).ConfigureAwait(false),
 			WhitelistCommand or WhitelistSaveCommand => HandleWhitelistCommand(bot, access, command, args),
+			PanelLoadCommand or PanelSaveCommand => HandlePanelDataCommand(bot, access, command, args),
 			_ => null
 		};
 	}
@@ -207,7 +212,7 @@ public sealed class TransferService {
 
 	private static bool IsTargetCommand(string command) => IsPluginTargetCommand(command) || command is WatchCommand or WatchRepeatCommand or WatchListCommand or WatchCancelCommand or WatchNotificationsCommand || CommandAliasService.IsAsfCommand(command);
 
-	private static bool IsKnownCommand(string command) => IsPluginTargetCommand(command) || command is AliasAddCommand or AliasListCommand or AliasRemoveCommand or WatchCommand or WatchRepeatCommand or WatchListCommand or WatchCancelCommand or WatchNotificationsCommand or WhitelistCommand or WhitelistSaveCommand or MaxedTransferService.MaxedInfoCommand;
+	private static bool IsKnownCommand(string command) => IsPluginTargetCommand(command) || command is AliasAddCommand or AliasListCommand or AliasRemoveCommand or WatchCommand or WatchRepeatCommand or WatchListCommand or WatchCancelCommand or WatchNotificationsCommand or WhitelistCommand or WhitelistSaveCommand or PanelLoadCommand or PanelSaveCommand or MaxedTransferService.MaxedInfoCommand;
 
 	internal void StartWatchScheduler() => _ = WatchSchedulerAsync();
 
@@ -405,6 +410,41 @@ public sealed class TransferService {
 		} catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException or ArgumentException) {
 			bot.ArchiLogger.LogGenericWarningException(exception);
 			return bot.Commands.FormatBotResponse($"Whitelist command failed: {exception.Message}");
+		}
+	}
+
+	private string? HandlePanelDataCommand(Bot bot, EBotUserAccess access, string command, IReadOnlyList<string> args) {
+		if (access < EBotUserAccess.Master) {
+			return access > EBotUserAccess.None ? bot.Commands.FormatBotResponse($"Access denied. {command} requires Master access.") : null;
+		}
+
+		try {
+			if (command == PanelLoadCommand) {
+				if (args.Count != 1) {
+					return bot.Commands.FormatBotResponse($"Usage: {PanelLoadCommand}");
+				}
+
+				string json = panelDataService.Load();
+				string payload = Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
+				return bot.Commands.FormatBotResponse($"MBPANEL:{payload}");
+			}
+
+			if ((args.Count != 2) || string.IsNullOrWhiteSpace(args[1])) {
+				return bot.Commands.FormatBotResponse($"Usage: {PanelSaveCommand} <base64-json>");
+			}
+
+			byte[] bytes;
+			try {
+				bytes = Convert.FromBase64String(args[1]);
+			} catch (FormatException) {
+				return bot.Commands.FormatBotResponse("The panel data is not valid base64.");
+			}
+
+			panelDataService.Save(Encoding.UTF8.GetString(bytes));
+			return bot.Commands.FormatBotResponse("Panel data saved.");
+		} catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException or ArgumentException) {
+			bot.ArchiLogger.LogGenericWarningException(exception);
+			return bot.Commands.FormatBotResponse($"Panel data command failed: {exception.Message}");
 		}
 	}
 

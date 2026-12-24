@@ -2,6 +2,18 @@
 
 All notable changes to MonkeyTransferPlugin will be documented here.
 
+## [3.6.14] — 2026-12-24
+
+### Changed
+- Security: the ASF IPC password box and the Card finder **Steam Web API key** box are now masked password boxes. The API key is kept only in the current browser tab (session storage), not in browser storage on disk. A key saved by an older version is moved out of browser storage on first load.
+- Security: the panel clears the password and API key boxes from the page when it closes and fills them again from the tab session on the next open. After a Card finder scan starts, a trade link in the box becomes the plain SteamID, so the trade token does not stay in the box. The text boxes also turn off browser autofill and spellcheck.
+- Panel: settings, cached game names and the last loaded inventory are now saved with the plugin in `panel-data.json` in the ASF plugin folder and loaded on startup, in addition to the browser copy. Secrets (passwords, API keys, trade tokens) are never part of this file. New plugin commands `mktpanelload` and `mktpanelsave`. Userscript updated to `2.7.14`.
+
+## [3.6.13] — 2026-12-24
+
+### Changed
+- Card finder: game names that are not in the browser cache are now read in groups of up to 50 with the Steam store catalog API (`IStoreBrowseService/GetItems`), so a large inventory needs far fewer Steam store requests. Games the catalog API does not list still fall back to the Steam store page and then the Steam Community page. Names are saved in the browser after each group, so an interrupted scan keeps the names it already read. Userscript updated to `2.7.13`.
+
 ## [3.6.12] — 2026-12-23
 
 ### Fixed
