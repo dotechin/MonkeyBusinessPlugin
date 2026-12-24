@@ -2,6 +2,11 @@
 
 All notable changes to MonkeyTransferPlugin will be documented here.
 
+## [3.6.12] — 2026-12-23
+
+### Fixed
+- Card finder: the scan now shows the card lists right after it reads the badge sets. Game names that are not in the browser cache are read after that, with progress text ("Reading game names... x of y"), and the lists redraw when the names arrive. Before, the panel stayed on "Reading badge card sets... x of x" and showed nothing when a game name lookup was slow or blocked. Userscript updated to `2.7.12`.
+
 ## [3.6.11] — 2026-12-23
 
 ### Changed

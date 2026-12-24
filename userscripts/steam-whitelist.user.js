@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.7.11
+// @version      2.7.12
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -2606,6 +2606,7 @@
     var CARD_API_KEY_STORAGE = "mb-card-api-key-v1";
     var STEAM_ACCOUNT_OFFSET = "76561197960265728";
     var cardState = { me: "", partner: null, needs: {}, targets: [], give: [] };
+    var cardScanSeq = 0;
 
     function normalizeCardName(text) {
       return String(text || "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -2913,6 +2914,29 @@
       });
     }
 
+    /* Remember which boxes the user ticked, so a redraw keeps them. */
+    function cardTicks() {
+      var ticks = { need: {}, give: {} };
+      document.querySelectorAll("#mb-cards-need input[type='checkbox']").forEach(function (box) {
+        if (box.checked && box.dataset.assetid) ticks.need[box.dataset.assetid] = true;
+      });
+      document.querySelectorAll("#mb-cards-give input[type='checkbox']").forEach(function (box) {
+        if (box.dataset.assetid) ticks.give[box.dataset.assetid] = box.checked;
+      });
+      return ticks;
+    }
+
+    function applyCardTicks(ticks) {
+      document.querySelectorAll("#mb-cards-need input[type='checkbox']").forEach(function (box) {
+        if (box.dataset.assetid && ticks.need[box.dataset.assetid]) box.checked = true;
+      });
+      document.querySelectorAll("#mb-cards-give input[type='checkbox']").forEach(function (box) {
+        if (box.dataset.assetid && Object.prototype.hasOwnProperty.call(ticks.give, box.dataset.assetid)) {
+          box.checked = ticks.give[box.dataset.assetid];
+        }
+      });
+    }
+
     function renderCardResults() {
       var box = document.getElementById("mb-cards-results");
       var needList = document.getElementById("mb-cards-need");
@@ -3014,30 +3038,35 @@
 
     /* Make sure every game ID has a name. Use the names cached in this browser,
        then read the missing ones from Steam. */
-    function fillCardAppNames(ids) {
+    function fillCardAppNames(ids, onProgress) {
       var missing = [];
       ids.forEach(function (id) {
         if (!id || appNames[id] || missing.indexOf(id) >= 0) return;
         missing.push(id);
       });
       if (!missing.length) return Promise.resolve();
+      var total = missing.length;
+      var done = 0;
       var next = 0;
       function worker() {
-        if (next >= missing.length) return Promise.resolve();
+        if (next >= total) return Promise.resolve();
         var id = missing[next++];
         return readCardAppName(id, 0).then(function (name) {
           if (name && String(name).trim()) appNames[id] = String(name).trim();
         }).then(function () {
+          done++;
+          if (onProgress) onProgress(done, total);
           return waitMs(100).then(worker);
         });
       }
       var jobs = [];
-      for (var w = 0; w < Math.min(4, missing.length); w++) jobs.push(worker());
+      for (var w = 0; w < Math.min(4, total); w++) jobs.push(worker());
       return Promise.all(jobs).then(function () { saveNames(); });
     }
 
     function runCardScan(event) {
       event.preventDefault();
+      var seq = ++cardScanSeq;
       var keyInput = document.getElementById("mb-cards-key");
       var key = keyInput.value.trim();
       if (!key) return setCardsInfo("Paste your Steam Web API key first.", true);
@@ -3168,11 +3197,30 @@
           return copy;
         });
         cardState.theirNeedsKnown = Boolean(result.theirBadges && result.theirBadges.length);
-        return fillCardAppNames(giveIds).then(function () {
+        /* Show the cards first. Then read the missing game names in the
+           background and redraw. A slow name lookup must not hide the cards. */
+        cardState.give.forEach(function (item) {
+          if (!item.appName) item.appName = appNames[item.appid] || "";
+        });
+        renderCardResults();
+        if (!giveIds.length) {
+          setCardsInfo("Scan complete.", false);
+          return;
+        }
+        setCardsInfo("Reading game names...", false);
+        return fillCardAppNames(giveIds, function (done, total) {
+          if (seq === cardScanSeq) setCardsInfo("Reading game names... " + done + " of " + total, false);
+        }).then(function () {
+          if (seq !== cardScanSeq) return;
+          var ticks = cardTicks();
           cardState.give.forEach(function (item) {
             if (!item.appName) item.appName = appNames[item.appid] || "";
           });
           renderCardResults();
+          applyCardTicks(ticks);
+          setCardsInfo("Scan complete.", false);
+        }).catch(function () {
+          if (seq === cardScanSeq) setCardsInfo("Scan complete. Some game names could not be read.", false);
         });
       }).catch(function (error) {
         setCardsInfo(error && error.message ? error.message : "The scan failed.", true);
