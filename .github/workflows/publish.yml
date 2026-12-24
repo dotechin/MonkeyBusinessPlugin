@@ -23,7 +23,7 @@ jobs:
         env:
           INPUT_TAG: ${{ inputs.tag }}
         run: |
-          VERSION=$(grep -oP '<Version>\K[^<]+' MonkeyTransferPlugin.csproj)
+          VERSION=$(grep -oP '<Version>\K[^<]+' MonkeyBusinessPlugin.csproj)
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
             TAG=$(printf '%s' "${INPUT_TAG}" | tr -d '[:space:]')
             TAG="${TAG#v}"
@@ -43,24 +43,24 @@ jobs:
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "zip=MonkeyTransferPlugin-v${VERSION}-V7.zip" >> "$GITHUB_OUTPUT"
+          echo "zip=MonkeyBusinessPlugin-v${VERSION}-V7.zip" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 11.0.x
       - name: Restore
-        run: dotnet restore MonkeyTransferPlugin.csproj
+        run: dotnet restore MonkeyBusinessPlugin.csproj
       - name: Build
-        run: dotnet build MonkeyTransferPlugin.csproj -c Release --no-restore
+        run: dotnet build MonkeyBusinessPlugin.csproj -c Release --no-restore
       - name: Create plugin bundle
         run: |
           mkdir -p package
-          cp bin/Release/net11.0/MonkeyTransferPlugin.dll package/
-          cp bin/Release/net11.0/MonkeyTransferPlugin.deps.json package/
+          cp bin/Release/net11.0/MonkeyBusinessPlugin.dll package/
+          cp bin/Release/net11.0/MonkeyBusinessPlugin.deps.json package/
           cp README.md LICENSE.txt package/
           cd package && zip -r "../${{ steps.version.outputs.zip }}" .
       - uses: actions/upload-artifact@v4
         with:
-          name: MonkeyTransferPlugin-v${{ steps.version.outputs.version }}
+          name: MonkeyBusinessPlugin-v${{ steps.version.outputs.version }}
           path: ${{ steps.version.outputs.zip }}
       - name: Prepare draft release
         env:

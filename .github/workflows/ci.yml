@@ -16,8 +16,8 @@ jobs:
         with:
           dotnet-version: 11.0.x
       - name: Restore
-        run: dotnet restore MonkeyTransferPlugin.csproj
+        run: dotnet restore MonkeyBusinessPlugin.csproj
       - name: Build
-        run: dotnet build MonkeyTransferPlugin.csproj -c Release --no-restore
+        run: dotnet build MonkeyBusinessPlugin.csproj -c Release --no-restore
       - name: Test
         run: dotnet run --project Tests/CommandAliases.Tests.csproj -c Release
