@@ -2,6 +2,41 @@
 
 All notable changes to MonkeyTransferPlugin will be documented here.
 
+## [3.6.23] — 2026-12-24
+
+### Changed
+- Panel: the **Dupe finder** **Max friends** box now takes values from 0 to 5000, and `0` scans all of your Steam friends. Userscript updated to `2.7.23`.
+- Panel: the **Dupe finder** now starts with a quick first pass. It reads one page of each inventory, drops private inventories, inventories over the item limit, and failed reads, and shows how many sources remain available. The full inventory scan then runs only on the available sources, so unavailable sources do not slow it down. Userscript updated to `2.7.23`.
+
+## [3.6.22] — 2026-12-24
+
+### Added
+- Panel: the **Dupe finder** now has an optional **Steam friends** source and a **Max friends** box (default 100). It reads your own friends list from the Steam Web API with the same API key as the Card finder, reads each friend's public inventory, and finds the same mutual trades as for ASF bots and group members. The API key must belong to your Steam account, and your friends list must be public. Friends go into the same combined scan list, so no user is scanned twice when a user is a bot, a group member and a friend. The scan status shows how many users were already in the list and not added again. Friends have no trade token, so paste their trade link to send an offer. Userscript updated to `2.7.22`.
+
+### Changed
+- Panel: the **Dupe finder** message for an empty source pick now names all three sources. Userscript updated to `2.7.22`.
+
+## [3.6.21] — 2026-12-24
+
+### Changed
+- Panel: the **Dupe finder** now puts ASF bots and Steam group members into one combined scan list. Each user is scanned only one time. A bot that is also a group member keeps its bot name, trade token and item count, and bots skipped by the item type or item limit are not added again as group members. The scan status shows how many users were already in the list and not added again. Userscript updated to `2.7.21`.
+
+## [3.6.20] — 2026-12-24
+
+### Changed
+- Panel: the **Dupe finder** now reads 6 inventories at the same time instead of 4, so full scans finish in less time. Userscript updated to `2.7.20`.
+
+## [3.6.19] — 2026-12-24
+
+### Added
+- Panel: new **Dupe finder** tab, after **Card finder**. It scans ASF STM bots from the public ASF bot list, and members of a Steam group when you give a group link or name. The panel reads each user's public inventory and looks for a trade that helps both sides: cards and foils you miss for your badges, cards the other side holds as duplicates, and duplicate backgrounds and emoticons on both sides. You need the Steam Web API key from the Card finder tab. Both inventories must be public. Load your inventory in the Whitelist tab one time first.
+- Panel: the **Dupe finder** reads 4 inventories at the same time, waits and tries again when Steam asks it to slow down, keeps your own inventory and badge cards in this browser tab for 5 minutes, and remembers the game names in the browser. You can set the maximum number of ASF bots, the maximum number of group members, and an item limit per inventory. Very large inventories are skipped after the first page. The scan shows live progress and has a **Stop** button, and you can choose the item types: cards, foils, backgrounds, and emoticons.
+- Panel: each **Dupe finder** match shows the items you can receive and the items you can give, with up to 256 items per side ticked for the offer. You can review the offer and send it from your account, as in the Card finder. ASF bots already have a trade token. For group members without a token, paste their trade link in the offer form.
+- The userscript now asks the browser for network access to `asf.justarchi.net` for the ASF bot list. Userscript updated to `2.7.19`.
+
+### Changed
+- Panel: the Card finder and the Dupe finder now share one trade offer sender, so both tabs send offers the same way. The Card finder behavior is unchanged.
+
 ## [3.6.18] — 2026-12-24
 
 ### Changed
