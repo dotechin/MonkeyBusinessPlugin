@@ -1,0 +1,103 @@
+diff --git a/MonkeyTransferPlugin-main/CHANGELOG.md b/MonkeyTransferPlugin-main/CHANGELOG.md
+index 7f932a4..3da831e 100644
+--- a/MonkeyTransferPlugin-main/CHANGELOG.md
++++ b/MonkeyTransferPlugin-main/CHANGELOG.md
+@@ -2,6 +2,11 @@
+ 
+ All notable changes to MonkeyTransferPlugin will be documented here.
+ 
++## [3.6.18] — 2026-12-24
++
++### Changed
++- Panel: the ASF IPC password box no longer clears when the panel closes. The password stays in the box and in the browser tab until the browser tab closes, so you do not need to type it again each time the panel opens. Userscript updated to `2.7.18`.
++
+ ## [3.6.17] — 2026-12-24
+ 
+ ### Changed
+diff --git a/MonkeyTransferPlugin-main/MonkeyTransferPlugin.csproj b/MonkeyTransferPlugin-main/MonkeyTransferPlugin.csproj
+index c0a24ee..df7b898 100644
+--- a/MonkeyTransferPlugin-main/MonkeyTransferPlugin.csproj
++++ b/MonkeyTransferPlugin-main/MonkeyTransferPlugin.csproj
+@@ -6,9 +6,9 @@
+     <OutputType>Library</OutputType>
+     <AssemblyName>MonkeyTransferPlugin</AssemblyName>
+     <RootNamespace>MonkeyTransferPlugin</RootNamespace>
+-    <Version>3.6.17</Version>
+-    <AssemblyVersion>3.6.17.0</AssemblyVersion>
+-    <FileVersion>3.6.17.0</FileVersion>
++    <Version>3.6.18</Version>
++    <AssemblyVersion>3.6.18.0</AssemblyVersion>
++    <FileVersion>3.6.18.0</FileVersion>
+     <Authors>dotechin</Authors>
+     <Description>Monkey Business ASF plugin for managing Steam Community item transfers between bots.</Description>
+     <PackageId>MonkeyTransferPlugin</PackageId>
+diff --git a/MonkeyTransferPlugin-main/README.md b/MonkeyTransferPlugin-main/README.md
+index 4f5bd2d..ec19868 100644
+--- a/MonkeyTransferPlugin-main/README.md
++++ b/MonkeyTransferPlugin-main/README.md
+@@ -25,7 +25,7 @@ Monkey Business is an ArchiSteamFarm plugin (package: `MonkeyTransferPlugin`) th
+ 
+ Install the [Monkey Business userscript](https://raw.githubusercontent.com/dotechin/MonkeyTransferPlugin/main/userscripts/steam-whitelist.user.js) with Tampermonkey or another compatible userscript manager. On the ASF IPC `/commands` page, the monkey-head button opens a panel for unique-item transfers, maxed-badge transfers, message watches, command aliases, Steam Guard codes, card finding, and whitelist management. The **Steam Guard** tab shows live 2FA codes for ASF bots that have ASF 2FA active, with each bot's Steam avatar, a copy button for each code, and a 30-second timer. The **Card finder** tab reads another user's public inventory, compares it with the trading cards missing from your Steam badges, and builds a trade offer that you review and confirm. It needs a free Steam Web API key and, for users who are not your Steam friends, their trade link. The **Get key** button next to the API key box reads the key of the Steam account that is signed in to this browser. The card finder accepts a profile link, an inventory link, a trade link, a SteamID64, an account ID, a Steam2 or Steam3 ID, or a vanity ID, and shows all ID forms of the other user. The scan checks only the badge sets of games where the other user has a tradable card, and reads several sets at the same time. It also reads the other user's badges and ticks the cards they need from your inventory, so trades can cross badge sets. Results show card pictures in tiles, grouped per game, in two side-by-side lists: **Cards you need** and **Cards you give**. Game names come from your badge sets, from game names already saved in this browser, and for other games from the Steam store catalog (up to 50 games in one request), the Steam store page, or the game's Steam Community page. Game names are saved in this browser after each request, so later scans do not ask Steam again for them. The script icon in the userscript manager menu is the same monkey head as the Monkey Business button.
+ 
+-Use **Load bots** to populate the selectors and load the saved alias and active-watch lists from the plugin. The plugin loads `item-whitelist.json` from its ASF plugin folder when the panel opens and saves whitelist changes to that file by itself. Download and Load remain available as backup. If ASF IPC has a password configured, the panel uses it from the current `?password=` URL when present; otherwise, enter it in the panel. The password field is masked and ignores browser password managers. The panel keeps the password only in the current browser tab, so a page reload still works; the password is not written to disk. The ASF IPC password and the card finder Steam Web API key are masked text boxes. Both stay only in the current browser tab, and the panel clears them from the boxes when it closes. A trade link is replaced by the plain SteamID after a scan starts, so its token does not stay in the box. The panel saves its settings, game names and last loaded inventory with the plugin in `panel-data.json` in the ASF plugin folder, and loads them on startup. Secrets are never part of this data. Transfer actions show a confirmation before creating trade offers.
++Use **Load bots** to populate the selectors and load the saved alias and active-watch lists from the plugin. The plugin loads `item-whitelist.json` from its ASF plugin folder when the panel opens and saves whitelist changes to that file by itself. Download and Load remain available as backup. If ASF IPC has a password configured, the panel uses it from the current `?password=` URL when present; otherwise, enter it in the panel. The password field is masked and ignores browser password managers. The panel keeps the password only in the current browser tab, so a page reload still works; the password is not written to disk. The ASF IPC password and the card finder Steam Web API key are masked text boxes. Both stay only in the current browser tab until the browser tab closes. The IPC password stays in its box when the panel closes, so you do not need to type it again. The panel clears the API key box when it closes. A trade link is replaced by the plain SteamID after a scan starts, so its token does not stay in the box. The panel saves its settings, game names and last loaded inventory with the plugin in `panel-data.json` in the ASF plugin folder, and loads them on startup. Secrets are never part of this data. Transfer actions show a confirmation before creating trade offers.
+ 
+ Panel notifications require the installed plugin DLL to include the `monkeywatchnotifications` command. After updating the plugin, restart ASF; updating the userscript alone cannot add plugin commands. If ASF rejects the IPC password, use the original password rather than a stored hash and avoid repeated attempts.
+ 
+@@ -61,8 +61,8 @@ Whitelist entries are still enforced during transfers, but are managed with the
+ 
+ | Component | Version | Version metadata |
+ |---|---:|---|
+-| Monkey Business plugin | `3.6.17` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
+-| Monkey Business userscript | `2.7.17` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
++| Monkey Business plugin | `3.6.18` | [`MonkeyTransferPlugin.csproj`](MonkeyTransferPlugin.csproj) |
++| Monkey Business userscript | `2.7.18` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
+ 
+ ## Documentation
+ 
+diff --git a/MonkeyTransferPlugin-main/userscripts/steam-whitelist.user.js b/MonkeyTransferPlugin-main/userscripts/steam-whitelist.user.js
+index 3c859a5..910450d 100644
+--- a/MonkeyTransferPlugin-main/userscripts/steam-whitelist.user.js
++++ b/MonkeyTransferPlugin-main/userscripts/steam-whitelist.user.js
+@@ -1,7 +1,7 @@
+ // ==UserScript==
+ // @name         Monkey Business
+ // @namespace    steam-whitelist-manager
+-// @version      2.7.17
++// @version      2.7.18
+ // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
+ // @match        http://localhost:1242/*
+ // @match        http://127.0.0.1:1242/*
+@@ -671,16 +671,12 @@
+     if (close) close.focus();
+   }
+ 
+-  /* Take secrets out of the boxes and off the page when the panel closes.
+-     The tab session keeps the password and the API key for the next open. */
++  /* Take the API key out of the box and off the page when the panel closes.
++     The tab session keeps the key for the next open. The IPC password stays
++     in its box and in the tab session until the browser tab closes. */
+   function clearSecretBoxes() {
+     var pw = document.getElementById("mb-ipc-password");
+-    if (pw) {
+-      if (pw.value) {
+-        try { sessionStorage.setItem(IPC_PASSWORD_SESSION_KEY, pw.value); } catch (error) { /* ignored */ }
+-      }
+-      pw.value = "";
+-    }
++    if (pw && pw.value) storeSessionPassword(pw.value);
+     var key = document.getElementById("mb-cards-key");
+     if (key) {
+       if (key.value) storeCardApiKey(key.value);
+@@ -1126,9 +1122,11 @@
+ 
+     ipcPasswordInput.addEventListener("input", function () {
+       ipcAuthenticationRejected = false;
++      storeSessionPassword(ipcPasswordInput.value);
+     });
+     ipcPasswordInput.addEventListener("change", function () {
+       ipcAuthenticationRejected = false;
++      storeSessionPassword(ipcPasswordInput.value);
+     });
+     var seenNotificationIds = [];
+     var notificationStorageKey = "mb-notification-seen-v1";

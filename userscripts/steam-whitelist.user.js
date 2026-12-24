@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.7.14
+// @version      2.7.18
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -408,7 +408,7 @@
     '<form id="mb-transfer-form" class="mb-command-form">',
     '<label>Source bot<select id="mb-transfer-source" required><option value="">Load bots first</option></select></label>',
     '<label>Destination bot<select id="mb-transfer-target" required><option value="">Load bots first</option></select></label>',
-    '<label>Game ID (optional)<input id="mb-transfer-game" inputmode="numeric" pattern="[0-9]*" placeholder="e.g. 730"></label>',
+    '<label>Game ID (optional)<input id="mb-transfer-game" inputmode="numeric" pattern="[0-9]*" maxlength="10" autocomplete="off" placeholder="e.g. 730"></label>',
     '<div class="wide"><span class="settings-title">Item types</span><div class="mb-mode-options">',
     '<label><input type="checkbox" name="mb-mode" value="cards" checked> Cards</label>',
     '<label><input type="checkbox" name="mb-mode" value="bgs" checked> Backgrounds</label>',
@@ -440,25 +440,25 @@
     '<p class="muted note">Create keyword or recurring numeric watches, list active watches, and cancel by watch ID.</p>',
     '<form id="mb-watch-form" class="mb-command-form">',
     '<label>Sending bot<select id="mb-watch-bot" required><option value="">Load bots first</option></select></label>',
-    '<label>Recipient SteamID64<input id="mb-watch-recipient" inputmode="numeric" pattern="[0-9]{17}" required></label>',
+    '<label>Recipient SteamID64<input id="mb-watch-recipient" inputmode="numeric" pattern="[0-9]{17}" maxlength="17" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" required></label>',
     '<label>Watch type<select id="mb-watch-type"><option value="keyword">Keyword reply</option><option value="repeat">Recurring numeric</option></select></label>',
     '<label>Notification target<select id="mb-watch-notify-target"><option value="panel">Monkey Business button</option><option value="steamid">Steam message</option></select></label>',
-    '<label id="mb-watch-notify-id-field" class="hide">Notify SteamID64<input id="mb-watch-notify-id" inputmode="numeric" pattern="[0-9]{17}"></label>',
+    '<label id="mb-watch-notify-id-field" class="hide">Notify SteamID64<input id="mb-watch-notify-id" inputmode="numeric" pattern="[0-9]{17}" maxlength="17" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off"></label>',
     '<p class="muted note wide">Matching replies appear on the Monkey Business button while this ASF commands page is open. Choose Steam message to send them to a SteamID64 instead. Recent notifications are kept with the existing message-watches.json file.</p>',
     '<div id="mb-watch-keyword-fields" class="mb-command-form wide">',
-    '<label>Timeout (minutes)<input id="mb-watch-minutes" type="number" min="1" max="525600" value="60" required></label>',
-    '<label>Keywords (comma-separated)<input id="mb-watch-keywords" required></label>',
+    '<label>Timeout (minutes)<input id="mb-watch-minutes" type="number" min="1" max="525600" value="60" autocomplete="off" required></label>',
+    '<label>Keywords (comma-separated)<input id="mb-watch-keywords" maxlength="300" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" required></label>',
     '</div>',
     '<div id="mb-watch-repeat-fields" class="mb-command-form wide hide">',
-    '<label>Interval (minutes)<input id="mb-watch-interval" type="number" min="1" max="525600" value="60"></label>',
-    '<label>Reply timeout (minutes)<input id="mb-watch-timeout" type="number" min="1" value="10"></label>',
-    '<label>Regex pattern (must include named group (?&lt;count&gt;...))<input id="mb-watch-pattern" required></label>',
+    '<label>Interval (minutes)<input id="mb-watch-interval" type="number" min="1" max="525600" value="60" autocomplete="off"></label>',
+    '<label>Reply timeout (minutes)<input id="mb-watch-timeout" type="number" min="1" value="10" autocomplete="off"></label>',
+    '<label>Regex pattern (must include named group (?&lt;count&gt;...))<input id="mb-watch-pattern" maxlength="500" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" required></label>',
     '<label>Comparison<select id="mb-watch-comparison"><option>gt</option><option>gte</option><option>eq</option><option>ne</option><option>lt</option><option>lte</option></select></label>',
-    '<label>Threshold<input id="mb-watch-threshold" type="number" step="any" required></label>',
+    '<label>Threshold<input id="mb-watch-threshold" type="number" step="any" maxlength="20" autocomplete="off" required></label>',
     '</div>',
-    '<label class="wide">Message<textarea id="mb-watch-message" required></textarea></label>',
+    '<label class="wide">Message<textarea id="mb-watch-message" maxlength="4000" autocomplete="off" required></textarea></label>',
     '<div class="mb-footer-row wide">',
-    '<input id="mb-watch-cancel-id" type="text" placeholder="Watch ID" aria-label="Watch ID">',
+    '<input id="mb-watch-cancel-id" type="text" maxlength="36" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Watch ID" aria-label="Watch ID">',
     '<button type="button" class="danger" id="mb-watch-cancel">Cancel</button>',
     '<button type="button" id="mb-watch-list">Refresh</button>',
     '<button type="submit" class="primary">Create</button>',
@@ -473,19 +473,19 @@
     '<h2>Command aliases</h2>',
     '<p class="muted note">Aliases can target plugin transfer/watch commands or supported ASF commands. Arguments are saved as space-separated tokens.</p>',
     '<form id="mb-alias-form" class="mb-command-form mb-inline-3">',
-    '<label>Alias name<input id="mb-alias-name" pattern="[A-Za-z0-9_]+" required></label>',
-    '<label>Target command<input id="mb-alias-command" placeholder="mkt" required></label>',
-    '<label>Default arguments<input id="mb-alias-args" placeholder="BOT_A BOT_B cards"></label>',
+    '<label>Alias name<input id="mb-alias-name" pattern="[A-Za-z0-9_]+" maxlength="64" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" required></label>',
+    '<label>Target command<input id="mb-alias-command" maxlength="64" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="mkt" required></label>',
+    '<label>Default arguments<input id="mb-alias-args" maxlength="500" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="BOT_A BOT_B cards"></label>',
     '<div class="mb-footer-row wide">',
-    '<input id="mb-alias-remove-name" type="text" placeholder="Alias name to remove" aria-label="Alias name to remove">',
+    '<input id="mb-alias-remove-name" type="text" maxlength="64" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Alias name to remove" aria-label="Alias name to remove">',
     '<button type="button" class="danger" id="mb-alias-remove">Remove</button>',
     '<button type="button" id="mb-alias-list">Refresh</button>',
     '<button type="submit" class="primary">Create</button>',
     '</div>',
     '</form>',
     '<form id="mb-alias-run-form" class="mb-command-form mb-inline-run">',
-    '<label>Alias to run<input id="mb-alias-run-name" required></label>',
-    '<label>Additional arguments<input id="mb-alias-run-args"></label>',
+    '<label>Alias to run<input id="mb-alias-run-name" maxlength="64" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" required></label>',
+    '<label>Additional arguments<input id="mb-alias-run-args" maxlength="500" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off"></label>',
     '<button type="submit" class="primary">Run</button>',
     '</form>',
     '<pre id="mb-aliases-output" class="mb-output hide" aria-live="polite"></pre>',
@@ -523,12 +523,12 @@
     '<h2>Cards you give</h2>',
     '<p id="mb-cards-give-info" class="muted note"></p>',
     '<p class="muted note">Tick tradable cards from your inventory to offer in return. The scan ticks the cards the other user needs. You can also send the offer with nothing in return.</p>',
-    '<input id="mb-cards-give-filter" type="text" placeholder="Filter your cards by name" aria-label="Filter your cards by name">',
+    '<input id="mb-cards-give-filter" type="text" maxlength="100" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Filter your cards by name" aria-label="Filter your cards by name">',
     '<div id="mb-cards-give" class="mb-card-list"></div>',
     '</section>',
     '</div>',
     '<form id="mb-cards-offer-form" class="mb-command-form">',
-    '<label class="wide">Offer message<input id="mb-cards-message" type="text" maxlength="180" placeholder="Cards to complete my badges"></label>',
+    '<label class="wide">Offer message<input id="mb-cards-message" type="text" maxlength="180" autocomplete="off" placeholder="Cards to complete my badges"></label>',
     '<div class="wide mb-footer-row">',
     '<button type="submit" class="primary" id="mb-cards-send">Review and send offer</button>',
     '</div>',
@@ -671,24 +671,35 @@
     if (close) close.focus();
   }
 
-  /* Take secrets out of the boxes and off the page when the panel closes.
-     The tab session keeps the password and the API key for the next open. */
+  /* Take the API key out of the box and off the page when the panel closes.
+     The tab session keeps the key for the next open. The IPC password stays
+     in its box and in the tab session until the browser tab closes. */
   function clearSecretBoxes() {
     var pw = document.getElementById("mb-ipc-password");
-    if (pw) {
-      if (pw.value) {
-        try { sessionStorage.setItem(IPC_PASSWORD_SESSION_KEY, pw.value); } catch (error) { /* ignored */ }
-      }
-      pw.value = "";
-    }
+    if (pw && pw.value) storeSessionPassword(pw.value);
     var key = document.getElementById("mb-cards-key");
     if (key) {
       if (key.value) storeCardApiKey(key.value);
       key.value = "";
     }
-    /* A trade link holds a secret token. Do not leave it in the box. */
-    var partner = document.getElementById("mb-cards-partner");
-    if (partner && /token=/i.test(partner.value)) partner.value = "";
+  }
+
+  /* Boxes that hold typed command text. Clear them when the panel closes,
+     so no message, argument or ID stays in the page. */
+  var COMMAND_BOX_IDS = [
+    "mb-transfer-game",
+    "mb-watch-recipient", "mb-watch-notify-id", "mb-watch-keywords", "mb-watch-pattern",
+    "mb-watch-threshold", "mb-watch-message", "mb-watch-cancel-id",
+    "mb-alias-name", "mb-alias-command", "mb-alias-args", "mb-alias-remove-name",
+    "mb-alias-run-name", "mb-alias-run-args",
+    "mb-cards-partner", "mb-cards-give-filter", "mb-cards-message"
+  ];
+
+  function clearCommandBoxes() {
+    COMMAND_BOX_IDS.forEach(function (id) {
+      var box = document.getElementById(id);
+      if (box) box.value = "";
+    });
   }
 
   function restoreSecretBoxes() {
@@ -705,6 +716,7 @@
     if (overlay) overlay.classList.add("hide");
     document.documentElement.style.overflow = "";
     clearSecretBoxes();
+    clearCommandBoxes();
   }
 
   /* Close from one place, so it works even if the panel code stops early. */
@@ -1110,9 +1122,11 @@
 
     ipcPasswordInput.addEventListener("input", function () {
       ipcAuthenticationRejected = false;
+      storeSessionPassword(ipcPasswordInput.value);
     });
     ipcPasswordInput.addEventListener("change", function () {
       ipcAuthenticationRejected = false;
+      storeSessionPassword(ipcPasswordInput.value);
     });
     var seenNotificationIds = [];
     var notificationStorageKey = "mb-notification-seen-v1";
@@ -1169,7 +1183,9 @@
             var message = data && (data.Message || data.message);
             if (response.status === 401) {
               if (!password) {
-                throw new Error("Enter your ASF IPC password, then press Load bots.");
+                var missingPassword = new Error("Please, enter the IPC password first.");
+                missingPassword.ipcPasswordMissing = true;
+                throw missingPassword;
               }
               ipcAuthenticationRejected = true;
               storeSessionPassword("");
@@ -1247,6 +1263,10 @@
           fetchGuardCodes();
         }
       }).catch(function (error) {
+        if (error && error.ipcPasswordMissing) {
+          setApiStatus(error.message, false);
+          return;
+        }
         setApiStatus(error.message || "Failed to load ASF bots.", true);
       });
     }
@@ -1385,7 +1405,7 @@
         });
         renderNotifications();
       }).catch(function (error) {
-        if (ipcAuthenticationRejected) return;
+        if (ipcAuthenticationRejected || (error && error.ipcPasswordMissing)) return;
         setApiStatus(error.message || "Failed to load message-watch notifications.", true);
       }).then(function () {
         notificationPollInProgress = false;
@@ -2592,8 +2612,33 @@
       info.classList.toggle("muted", !isError);
     }
 
+    var guardClearTimer = null;
+
+    /* Clear the clipboard when the copied code expires (at the next 30-second step). */
+    function clearGuardClipboard(text) {
+      if (guardClearTimer) window.clearTimeout(guardClearTimer);
+      var wait = 30000 - (Date.now() % 30000);
+      guardClearTimer = window.setTimeout(function () {
+        guardClearTimer = null;
+        function wipe() {
+          try {
+            var result = navigator.clipboard && navigator.clipboard.writeText("");
+            if (result && result.catch) result.catch(function () {});
+          } catch (error) { /* Clipboard is not available. */ }
+        }
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          navigator.clipboard.readText().then(function (current) {
+            if (current === text) wipe();
+          }, wipe);
+        } else {
+          wipe();
+        }
+      }, wait + 300);
+    }
+
     function copyGuardCode(text, button) {
       function done() {
+        clearGuardClipboard(text);
         var old = button.textContent;
         button.textContent = "Copied";
         window.setTimeout(function () {
@@ -3709,18 +3754,32 @@
       }
     });
 
+    /* Remove control characters and make one line from typed command text. */
+    function cleanBoxText(text) {
+      return String(text || "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+    }
+
+    function clearBoxValue(id) {
+      var box = document.getElementById(id);
+      if (box) box.value = "";
+    }
+
     document.getElementById("mb-watch-form").addEventListener("submit", function (event) {
       event.preventDefault();
       var bot = selectedBot("mb-watch-bot");
       var recipient = document.getElementById("mb-watch-recipient").value.trim();
       /* ASF commands cannot contain line breaks, so a multi-line message becomes one line. */
-      var message = document.getElementById("mb-watch-message").value.replace(/\s*[\r\n]+\s*/g, " ").trim();
+      var message = cleanBoxText(document.getElementById("mb-watch-message").value);
       var output = document.getElementById("mb-watches-output");
       if (!bot) return showCommandOutput(output, "Load bots and choose a sending bot.", true);
       if (!/^\d{17}$/.test(recipient)) {
         return showCommandOutput(output, "Recipient must be a 17-digit SteamID64 value.", true);
       }
       if (!message) return showCommandOutput(output, "Enter a message to send.", true);
+      /* --notify changes where matches are sent. Only the Notification target list may set it. */
+      if (/(?:^|\s)--notify(?:\s|$)/i.test(message)) {
+        return showCommandOutput(output, "The message cannot contain --notify. Use the Notification target list to choose where matches go.", true);
+      }
       var notifySteamID = watchNotifyTarget.value === "steamid" ? watchNotifyInput.value.trim() : "";
       if (watchNotifyTarget.value === "steamid" && !/^[0-9]{17}$/.test(notifySteamID)) {
         return showCommandOutput(output, "Notify SteamID64 must be a 17-digit value.", true);
@@ -3729,7 +3788,7 @@
       var targetNote = notifySteamID ? "Matches will be sent as a Steam message to " + notifySteamID + "." : "Matches will appear on the Monkey Business button.";
       var command;
       if (watchType.value === "repeat") {
-        var pattern = document.getElementById("mb-watch-pattern").value.trim();
+        var pattern = cleanBoxText(document.getElementById("mb-watch-pattern").value);
         var interval = document.getElementById("mb-watch-interval").value;
         var timeout = document.getElementById("mb-watch-timeout").value;
         var comparison = document.getElementById("mb-watch-comparison").value;
@@ -3744,7 +3803,7 @@
         if (!window.confirm("Create a recurring message watch for " + recipient + " using bot " + bot + "?\n\n" + targetNote + "\n\nThe message will be sent immediately and then at the chosen interval.")) return;
       } else {
         var minutes = document.getElementById("mb-watch-minutes").value;
-        var keywords = document.getElementById("mb-watch-keywords").value.trim();
+        var keywords = cleanBoxText(document.getElementById("mb-watch-keywords").value);
         if (!/^\d+$/.test(minutes) || Number(minutes) < 1 || Number(minutes) > 525600 || !keywords || /\s/.test(keywords) ||
             keywords.split(",").some(function (word) { return !word.trim(); })) {
           return showCommandOutput(output, "Enter a timeout from 1 to 525600 minutes and comma-separated keywords without spaces.", true);
@@ -3752,7 +3811,15 @@
         command = "monkeywatch " + bot + " " + recipient + " " + minutes + " " + keywords + " " + message + notifyFlag;
         if (!window.confirm("Send this message to " + recipient + " using bot " + bot + " and watch replies for " + minutes + " minute(s)?\n\n" + targetNote)) return;
       }
-      executePluginCommand(bot, command, output, event.submitter);
+      executePluginCommand(bot, command, output, event.submitter).then(function (result) {
+        /* Clear the typed text after a watch is created, so it does not stay in the boxes. */
+        if (result && /(?:Message sent\. Watch |Recurring watch [0-9a-f-]+ created\.)/i.test(String(result))) {
+          clearBoxValue("mb-watch-message");
+          clearBoxValue("mb-watch-keywords");
+          clearBoxValue("mb-watch-pattern");
+          clearBoxValue("mb-watch-cancel-id");
+        }
+      });
     });
 
     document.getElementById("mb-watch-list").addEventListener("click", function (event) {
@@ -3778,31 +3845,50 @@
     document.getElementById("mb-alias-form").addEventListener("submit", function (event) {
       event.preventDefault();
       var name = document.getElementById("mb-alias-name").value.trim();
-      var commandName = document.getElementById("mb-alias-command").value.trim();
-      var args = document.getElementById("mb-alias-args").value.trim();
+      var commandName = cleanBoxText(document.getElementById("mb-alias-command").value);
+      var args = cleanBoxText(document.getElementById("mb-alias-args").value);
       var output = document.getElementById("mb-aliases-output");
       if (!/^[A-Za-z0-9_]+$/.test(name) || !/^[A-Za-z0-9_&%^@]+$/.test(commandName)) {
         return showCommandOutput(output, "Use a valid alias name and one command name without spaces.", true);
       }
-      executePluginCommand(botNames[0], "mktaliasadd " + name + " " + commandName + (args ? " " + args : ""), output, event.submitter);
+      if (args.length > 500) return showCommandOutput(output, "Default arguments are too long. Use 500 characters at most.", true);
+      executePluginCommand(botNames[0], "mktaliasadd " + name + " " + commandName + (args ? " " + args : ""), output, event.submitter).then(function (result) {
+        /* Clear the typed text after an alias is created, so it does not stay in the boxes. */
+        if (result && /Alias '[^']*' created\./i.test(String(result))) {
+          clearBoxValue("mb-alias-name");
+          clearBoxValue("mb-alias-command");
+          clearBoxValue("mb-alias-args");
+          clearBoxValue("mb-alias-remove-name");
+        }
+      });
     });
     document.getElementById("mb-alias-list").addEventListener("click", function (event) {
       executePluginCommand(botNames[0], "mktaliaslist", document.getElementById("mb-aliases-output"), event.currentTarget);
     });
     document.getElementById("mb-alias-remove").addEventListener("click", function (event) {
       var name = document.getElementById("mb-alias-remove-name").value.trim();
-      if (!name) return showCommandOutput(document.getElementById("mb-aliases-output"), "Enter an alias name.", true);
+      var output = document.getElementById("mb-aliases-output");
+      if (!/^[A-Za-z0-9_]+$/.test(name)) return showCommandOutput(output, "Enter a valid alias name.", true);
       if (!window.confirm("Remove alias '" + name + "'?")) return;
-      executePluginCommand(botNames[0], "mktaliasremove " + name, document.getElementById("mb-aliases-output"), event.currentTarget);
+      executePluginCommand(botNames[0], "mktaliasremove " + name, output, event.currentTarget).then(function (result) {
+        if (result && /Alias '[^']*' removed\./i.test(String(result))) clearBoxValue("mb-alias-remove-name");
+      });
     });
     document.getElementById("mb-alias-run-form").addEventListener("submit", function (event) {
       event.preventDefault();
       var name = document.getElementById("mb-alias-run-name").value.trim();
-      var args = document.getElementById("mb-alias-run-args").value.trim();
+      var args = cleanBoxText(document.getElementById("mb-alias-run-args").value);
+      var output = document.getElementById("mb-aliases-output");
       if (!/^[A-Za-z0-9_]+$/.test(name)) {
-        return showCommandOutput(document.getElementById("mb-aliases-output"), "Enter a valid alias name.", true);
+        return showCommandOutput(output, "Enter a valid alias name.", true);
       }
-      executePluginCommand(botNames[0], name + (args ? " " + args : ""), document.getElementById("mb-aliases-output"), event.submitter);
+      if (args.length > 500) return showCommandOutput(output, "Additional arguments are too long. Use 500 characters at most.", true);
+      executePluginCommand(botNames[0], name + (args ? " " + args : ""), output, event.submitter).then(function (result) {
+        /* Clear the arguments after a run, unless the command reported an error. */
+        if (result && !/usage:|failed|error|denied|not found|invalid|must|cannot|unsupported|unknown command/i.test(String(result))) {
+          clearBoxValue("mb-alias-run-args");
+        }
+      });
     });
 
     el.settingsBtn.addEventListener("click", function () {

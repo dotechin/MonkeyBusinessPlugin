@@ -2,6 +2,27 @@
 
 All notable changes to MonkeyTransferPlugin will be documented here.
 
+## [3.6.18] — 2026-12-24
+
+### Changed
+- Panel: the ASF IPC password box no longer clears when the panel closes. The password stays in the box and in the browser tab until the browser tab closes, so you do not need to type it again each time the panel opens. Userscript updated to `2.7.18`.
+
+## [3.6.17] — 2026-12-24
+
+### Changed
+- Panel: when the ASF IPC password is empty on panel open, the panel now shows a normal note, "Please, enter the IPC password first.", instead of a red error. Userscript updated to `2.7.17`.
+
+## [3.6.16] — 2026-12-24
+
+### Changed
+- Security: the panel now clears typed command text when it closes. This covers the watch message, keywords, regex pattern, IDs, alias names, alias arguments, transfer game ID, Card finder partner box, card filter and offer message. The same text is cleared after a watch or alias is created and after an alias runs.
+- Security: the watch message cannot contain `--notify <steamid64>`, because the plugin reads that flag anywhere in the command. Use the Notification target list instead. Control characters are removed from the watch message, keywords, regex pattern and alias arguments. Free-text boxes have length limits and browser autofill and spellcheck are off. Userscript updated to `2.7.16`.
+
+## [3.6.15] — 2026-12-24
+
+### Changed
+- Steam Guard tab: after the **Copy** button copies a code, the clipboard is cleared by itself when that code expires (at the next 30-second step). The clipboard is cleared only if it still holds that code. Userscript updated to `2.7.15`.
+
 ## [3.6.14] — 2026-12-24
 
 ### Changed
