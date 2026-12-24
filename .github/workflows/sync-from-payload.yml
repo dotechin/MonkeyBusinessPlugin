@@ -1,0 +1,52 @@
+name: One-time sync from payload
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/sync-from-payload.yml
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download and unpack new files
+        run: |
+          set -euo pipefail
+          : > /tmp/payload.b64
+          for u in \
+            https://paste.rs/l4mpa \
+            https://paste.rs/iia97 \
+            https://paste.rs/zZ6wy \
+            https://paste.rs/VENag \
+            https://paste.rs/Ux0R5 \
+            https://paste.rs/0xlNP \
+            https://paste.rs/qdeBX \
+            https://paste.rs/Vlqp8; do
+            curl -fsSL --retry 6 --retry-all-errors --retry-delay 5 "$u" >> /tmp/payload.b64
+          done
+          base64 -d /tmp/payload.b64 > /tmp/payload.tgz
+          tar -xzf /tmp/payload.tgz -C .
+          rm -f MonkeyTransferPlugin.cs MonkeyTransferPlugin.csproj \
+            MonkeyTransferPlugin-3.6.17-to-3.6.18.patch \
+            MonkeyTransferPlugin-3.6.18-to-3.6.23.patch \
+            MonkeyTransferPlugin-3.6.23.patch \
+            .github/workflows/sync-from-payload.yml
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Rename Monkey Transfer Plugin to Monkey Business Plugin (plugin 4.0.0, userscript 2.8.0) [skip version bump]"
+          git push
