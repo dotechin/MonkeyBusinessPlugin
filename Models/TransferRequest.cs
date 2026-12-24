@@ -1,4 +1,4 @@
-namespace MonkeyTransferPlugin.Models;
+namespace MonkeyBusinessPlugin.Models;
 
 public sealed class TransferRequest {
 	public required Guid TransferId { get; init; }

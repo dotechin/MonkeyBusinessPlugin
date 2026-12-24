@@ -1,4 +1,4 @@
-namespace MonkeyTransferPlugin.Services;
+namespace MonkeyBusinessPlugin.Services;
 
 internal static class CommandHelp {
 	internal static bool IsHelpRequest(IReadOnlyList<string> args) =>

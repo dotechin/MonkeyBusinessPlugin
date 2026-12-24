@@ -2,7 +2,7 @@ using System.Text;
 using System.Text.Json;
 using ArchiSteamFarm.Core;
 
-namespace MonkeyTransferPlugin.Services;
+namespace MonkeyBusinessPlugin.Services;
 
 public sealed class PanelDataService {
 	private const int MaxBytes = 4 * 1024 * 1024;

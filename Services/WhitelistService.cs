@@ -1,8 +1,8 @@
 using System.Text.Json;
 using ArchiSteamFarm.Core;
-using MonkeyTransferPlugin.Models;
+using MonkeyBusinessPlugin.Models;
 
-namespace MonkeyTransferPlugin.Services;
+namespace MonkeyBusinessPlugin.Services;
 
 public sealed class WhitelistService {
 	private readonly string whitelistPath;

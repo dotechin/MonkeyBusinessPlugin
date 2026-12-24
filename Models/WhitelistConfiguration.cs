@@ -1,6 +1,6 @@
 using ArchiSteamFarm.Steam.Data;
 
-namespace MonkeyTransferPlugin.Models;
+namespace MonkeyBusinessPlugin.Models;
 
 public sealed class WhitelistConfiguration {
 	public List<WhitelistEntry> Entries { get; init; } = [];

@@ -2,7 +2,7 @@ using System.Runtime.CompilerServices;
 using ArchiSteamFarm.Steam;
 using SteamKit2;
 
-namespace MonkeyTransferPlugin.Services;
+namespace MonkeyBusinessPlugin.Services;
 
 // Exposes the bot's SteamClient, which ASF keeps private, so messages can be sent without ASF's message prefix.
 internal sealed class RawMessageHandler : ClientMsgHandler {

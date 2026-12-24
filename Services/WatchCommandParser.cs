@@ -1,7 +1,7 @@
 using System.Globalization;
 using SteamKit2;
 
-namespace MonkeyTransferPlugin.Services;
+namespace MonkeyBusinessPlugin.Services;
 
 internal sealed class ParsedWatchCommand {
 	internal string BotName { get; init; } = "";

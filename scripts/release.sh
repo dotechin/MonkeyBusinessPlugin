@@ -3,7 +3,7 @@
 # Usage:
 #   scripts/release.sh
 #   scripts/release.sh "Commit message"
-# The version comes from <Version> in MonkeyTransferPlugin.csproj.
+# The version comes from <Version> in MonkeyBusinessPlugin.csproj.
 # The pushed tag starts the Publish workflow.
 
 set -Eeuo pipefail
@@ -12,11 +12,11 @@ usage() {
   cat <<'EOF'
 Usage: scripts/release.sh [commit message...]
 
-Run this from the repo after you bump the version in MonkeyTransferPlugin.csproj
+Run this from the repo after you bump the version in MonkeyBusinessPlugin.csproj
 and update CHANGELOG.md and README.md.
 
 The script:
-  1. reads the version from MonkeyTransferPlugin.csproj
+  1. reads the version from MonkeyBusinessPlugin.csproj
   2. checks that the version tag does not exist yet
   3. builds and runs the tests
   4. commits all changes
@@ -38,9 +38,9 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="$(git -C "$script_dir/.." rev-parse --show-toplevel)"
 cd "$repo"
 
-version="$(sed -n 's:.*<Version>\([^<]*\)</Version>.*:\1:p' MonkeyTransferPlugin.csproj | head -n 1 | tr -d '[:space:]')"
+version="$(sed -n 's:.*<Version>\([^<]*\)</Version>.*:\1:p' MonkeyBusinessPlugin.csproj | head -n 1 | tr -d '[:space:]')"
 if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  echo "Error: could not read a version like 1.2.3 from MonkeyTransferPlugin.csproj." >&2
+  echo "Error: could not read a version like 1.2.3 from MonkeyBusinessPlugin.csproj." >&2
   exit 1
 fi
 
@@ -82,7 +82,7 @@ fi
 echo
 
 echo "--- Build (Release) ---"
-dotnet build MonkeyTransferPlugin.csproj -c Release
+dotnet build MonkeyBusinessPlugin.csproj -c Release
 echo
 
 echo "--- Tests ---"

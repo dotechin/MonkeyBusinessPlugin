@@ -5,9 +5,9 @@ using ArchiSteamFarm.Core;
 using ArchiSteamFarm.Steam;
 using SteamKit2;
 using SteamKit2.Internal;
-using MonkeyTransferPlugin.Models;
+using MonkeyBusinessPlugin.Models;
 
-namespace MonkeyTransferPlugin.Services;
+namespace MonkeyBusinessPlugin.Services;
 
 public sealed class TransferService {
 	private const string UniqueCommand = "mkt";
@@ -33,7 +33,7 @@ public sealed class TransferService {
 	private readonly MessageWatchService watchService;
 
 	private TransferService() {
-		string? pluginDirectory = Path.GetDirectoryName(typeof(MonkeyTransferPlugin).Assembly.Location);
+		string? pluginDirectory = Path.GetDirectoryName(typeof(MonkeyBusinessPlugin).Assembly.Location);
 		pluginDirectory = string.IsNullOrEmpty(pluginDirectory) ? AppContext.BaseDirectory : pluginDirectory;
 		Directory.CreateDirectory(pluginDirectory);
 		whitelistService = new WhitelistService(Path.Combine(pluginDirectory, "item-whitelist.json"));

@@ -1,5 +1,5 @@
 using System.Text.Json;
-using MonkeyTransferPlugin.Services;
+using MonkeyBusinessPlugin.Services;
 
 internal static class WatchTests {
 	internal static async Task RunAsync(string directory) {

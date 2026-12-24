@@ -1,7 +1,7 @@
 using System.Text.Json;
 using ArchiSteamFarm.Steam;
 
-namespace MonkeyTransferPlugin.Services;
+namespace MonkeyBusinessPlugin.Services;
 
 internal sealed class CommandAliasService {
 	// Keep this list synchronized with AsfCommandListVersion in the project file.

@@ -4,19 +4,19 @@ using System.Text.Json.Serialization;
 using ArchiSteamFarm.Core;
 using ArchiSteamFarm.Plugins.Interfaces;
 using ArchiSteamFarm.Steam;
-using MonkeyTransferPlugin.Services;
+using MonkeyBusinessPlugin.Services;
 using SteamKit2;
 using SteamKit2.Internal;
 
-namespace MonkeyTransferPlugin;
+namespace MonkeyBusinessPlugin;
 
 [Export(typeof(IPlugin))]
-public sealed class MonkeyTransferPlugin : IPlugin, IBotCommand, IBotSteamClient {
+public sealed class MonkeyBusinessPlugin : IPlugin, IBotCommand, IBotSteamClient {
 	[JsonInclude]
-	public string Name => "Monkey Business";
+	public string Name => "Monkey Business Plugin";
 
 	[JsonInclude]
-	public Version Version => typeof(MonkeyTransferPlugin).Assembly.GetName().Version ?? new Version(0, 0, 0, 9);
+	public Version Version => typeof(MonkeyBusinessPlugin).Assembly.GetName().Version ?? new Version(0, 0, 0, 9);
 
 	public Task OnLoaded(CancellationToken cancellationToken = default) {
 		ASF.ArchiLogger.LogGenericInfo($"{Name} v{Version} loaded.");

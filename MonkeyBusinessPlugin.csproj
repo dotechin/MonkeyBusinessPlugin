@@ -4,15 +4,15 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <OutputType>Library</OutputType>
-    <AssemblyName>MonkeyTransferPlugin</AssemblyName>
-    <RootNamespace>MonkeyTransferPlugin</RootNamespace>
-    <Version>3.6.23</Version>
-    <AssemblyVersion>3.6.23.0</AssemblyVersion>
-    <FileVersion>3.6.23.0</FileVersion>
+    <AssemblyName>MonkeyBusinessPlugin</AssemblyName>
+    <RootNamespace>MonkeyBusinessPlugin</RootNamespace>
+    <Version>4.0.0</Version>
+    <AssemblyVersion>4.0.0.0</AssemblyVersion>
+    <FileVersion>4.0.0.0</FileVersion>
     <Authors>dotechin</Authors>
-    <Description>Monkey Business ASF plugin for managing Steam Community item transfers between bots.</Description>
-    <PackageId>MonkeyTransferPlugin</PackageId>
-    <RepositoryUrl>https://github.com/dotechin/MonkeyTransferPlugin</RepositoryUrl>
+    <Description>Monkey Business Plugin: ASF plugin for managing Steam Community item transfers between bots.</Description>
+    <PackageId>MonkeyBusinessPlugin</PackageId>
+    <RepositoryUrl>https://github.com/dotechin/MonkeyBusinessPlugin</RepositoryUrl>
     <AsfVersion>7.0.0.11</AsfVersion>
     <AsfCommandListVersion>7.0.0.11</AsfCommandListVersion>
   </PropertyGroup>

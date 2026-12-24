@@ -1,6 +1,37 @@
 # Changelog
 
-All notable changes to MonkeyTransferPlugin will be documented here.
+All notable changes to Monkey Business Plugin will be documented here.
+
+## [4.0.0] — 2026-12-24
+
+### Changed
+- Renamed the project from Monkey Transfer Plugin to **Monkey Business Plugin**. The repository, project file, plugin file, code name, workflows, scripts and docs now use `MonkeyBusinessPlugin`. Install `MonkeyBusinessPlugin.dll` and `MonkeyBusinessPlugin.deps.json`, and remove the old `MonkeyTransferPlugin.dll` and `MonkeyTransferPlugin.deps.json`. Saved data files stay in the same folder. Commands do not change.
+- Userscript updated to `2.8.0`. This version includes the Card trades tab, the shorter help text with `?` tooltips, the persistent dupe inventory cache, the card name fix, and the swapped result columns from versions 3.6.24 to 3.6.28.
+
+## [3.6.28] — 2026-12-24
+
+### Changed
+- Panel: in the **Card trades** results, the columns now put your inventory on the left. **Cards you give** is left and **Cards you need** is right. In **Find dupes**, **You give** is left and **You receive** is right. Userscript updated to `2.7.28`.
+
+## [3.6.27] — 2026-12-24
+
+### Changed
+- Panel: the **Card finder** and **Dupe finder** tabs are now one **Card trades** tab. It has a shared **Settings** card with the Steam Web API key and the offer message, then separate **One user** (Card finder) and **Find dupes** (Dupe finder) scan cards. Both scans use the shared key and offer message, and each scan card keeps its own fields, limits, and results. Userscript updated to `2.7.27`.
+
+## [3.6.26] — 2026-12-24
+
+### Changed
+- Panel: long help text in the cards is now a short line. Hover or focus a `?` mark to open a tooltip balloon with the full text. The explanations for the Card finder and Dupe finder are also in `docs/card-finder.md` and `docs/dupe-finder.md`. Userscript updated to `2.7.26`.
+
+## [3.6.25] — 2026-12-24
+
+### Fixed
+- Panel: the **Card finder** could find no cards to receive. Steam shows the amount you own next to each card name on the badge page, for example `(x1)`, and the panel kept that text in the card name. The name then did not match the card name in the inventory. The panel now removes the amount box and reads the card title only. This also fixes missing-card matches in the **Dupe finder**. Userscript updated to `2.7.25`.
+
+## [3.6.24] — 2026-12-24
+
+### Changed
+- Panel: the **Dupe finder** now saves each scanned inventory in the browser for 1 hour and shares that saved copy between all tabs of the panel. Later scans read saved inventories from the cache instead of Steam, skip the first-pass check for them, and ask Steam again after the saved copy is 1 hour old. The scan result shows how many inventories came from the cache. Userscript updated to `2.7.24`.
 
 ## [3.6.23] — 2026-12-24
 
@@ -152,6 +183,7 @@ All notable changes to MonkeyTransferPlugin will be documented here.
 ### Added
 - `monkeywatch` and `monkeywatchrepeat` now show matches on the Monkey Business button by default. Add `--notify <steamid64>` to send a Steam message to a Steam ID instead. The old form with `<notify-steamid64|panel>` before the timeout or interval still works.
 - Panel: the Message watches tab now has a **Notification target** choice: Monkey Business button or Steam message to a SteamID64. Userscript updated to `2.5.15`.
+- Added `scripts/release.sh` for releases. It reads the version from `MonkeyBusinessPlugin.csproj`, builds, runs the tests, commits, pushes, and creates and pushes the version tag.
 
 ## [3.4.7] — 2026-12-22
 
@@ -257,7 +289,7 @@ All notable changes to MonkeyTransferPlugin will be documented here.
 - Added recurring numeric watches.
 
 ### Changed
-- Renamed the repository and plugin identity from UniqueItemTransferPlugin to MonkeyTransferPlugin. Replace the old DLL when upgrading; existing whitelist and alias files remain compatible.
+- Renamed the repository and plugin identity from UniqueItemTransferPlugin to MonkeyBusinessPlugin. Replace the old DLL when upgrading; existing whitelist and alias files remain compatible.
 - Replaced `unique` with `mkt` and the `uniq` command prefix with `mkt`. Existing saved aliases are translated on load; aliases targeting removed whitelist commands are ignored.
 - Improved command help headings.
 
