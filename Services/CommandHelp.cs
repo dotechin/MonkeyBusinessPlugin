@@ -22,6 +22,30 @@ internal static class CommandHelp {
 				Usage: mktmaxedinfo BotA [--include-events]
 				Return maxed badge count and ready card count for the Monkey Business panel.
 				""",
+			"mktboosterinfo" => """
+				Usage: mktboosterinfo <bot>
+				Return gem balance, booster packs owned and craftable booster packs for the Monkey Business panel.
+				""",
+			"mktbooster" => """
+				Usage: mktbooster <bot> <appID> [count]
+				Craft booster packs with gems for one game. count defaults to 1 and can be at most 100.
+				""",
+			"mktboostergems" => """
+				Usage: mktboostergems <bot> <pack|unpack>
+				pack turns gems into sacks of 1000 gems. unpack turns sacks of gems into gems.
+				""",
+			"mktboosterauto" => """
+				Usage: mktboosterauto <bot> <on|off>
+				Turn the automatic booster craft queue on or off for one bot. The plugin checks the queue every 5 minutes and crafts one pack per selected game when gems are enough.
+				""",
+			"mktboosterautoadd" => """
+				Usage: mktboosterautoadd <bot> <appID>
+				Add a game to the automatic booster craft queue for one bot.
+				""",
+			"mktboosterautoremove" => """
+				Usage: mktboosterautoremove <bot> <appID>
+				Remove a game from the automatic booster craft queue for one bot.
+				""",
 			"mktaliasadd" => """
 				Usage: mktaliasadd <alias> <command> [arguments]
 				Create a shortcut for a supported ASF or plugin command. Invocation arguments are appended.
@@ -79,6 +103,12 @@ internal static class CommandHelp {
 			Commands (Master access):
 			mkt | Transfer unique items
 			maxedtransfer | Transfer maxed-badge cards
+			mktboosterinfo | Read booster packs and gems
+			mktbooster | Craft booster packs
+			mktboostergems | Pack or unpack gems
+			mktboosterauto | Turn auto-craft on or off
+			mktboosterautoadd | Add a game to auto-craft
+			mktboosterautoremove | Remove a game from auto-craft
 			mktaliasadd | Create alias
 			mktaliaslist | List aliases
 			mktaliasremove | Remove alias

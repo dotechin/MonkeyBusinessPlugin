@@ -6,10 +6,18 @@ The **Card trades** tab has one shared **Settings** card and two scan cards: **O
 
 - **Steam Web API key:** a free key can be made at steamcommunity.com/dev/apikey. The **Get key** button reads the key of the account that is signed in to this browser. The key stays only in this browser tab. It is not saved to disk.
 - **Offer message:** the message added to trade offers from both scan cards.
+- **Exclude event items:** on by default. Both scans skip items with the Steam `Event` tag, such as Winter Sale 2026 cards. Untick it to include event items.
+- **Same-game 1:1 swaps only:** for **Find dupes** only. Keeps only trades where one card you give matches one card you receive from the same game. Foil cards pair only with foil cards. Other cards are hidden from the results.
+
+When you change a trade rule after a scan, the panel redraws the current results right away. It does not need a new scan.
 
 ## One user (Card finder)
 
 The **One user** card finds tradable trading cards that complete your Steam badges in another user's inventory. Then it builds a trade offer that you review and send from your own account.
+
+Input can be a profile link, an inventory link, a trade link, a SteamID64, an account ID, a Steam2 or Steam3 ID, or a vanity ID. The panel shows all ID forms of that user.
+
+The scan reads the other public inventory and the cards missing from your badges. It checks only badge sets where the other user has a tradable card. It also reads the other user's badges and ticks the cards they need from your inventory.
 
 Before you scan:
 
@@ -19,4 +27,4 @@ Before you scan:
 
 **Cards you give:** tick tradable cards from your inventory to offer in return. The scan ticks the cards the other user needs. You can also send the offer with nothing in return.
 
-**Results:** result tiles show card pictures, grouped per game, in two lists: **Cards you give** on the left and **Cards you need** on the right. Game names come from your badge sets, from game names saved in this browser, and for other games from the Steam store catalog, the Steam store page, or the game's Steam Community page. Game names are saved in this browser after each request, so later scans do not ask Steam again for them.
+**Results:** result tiles show card pictures, grouped per game, in two lists. The left title shows your account name with `(you give)`. The right title shows the other account name with `(you need)`. Both cards line up row by row. Game names come from your badge sets, from game names saved in this browser, and for other games from the Steam store catalog, the Steam store page, or the game's Steam Community page. Game names are saved in this browser after each request, so later scans do not ask Steam again for them.

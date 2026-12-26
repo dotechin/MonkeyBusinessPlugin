@@ -1,5 +1,11 @@
 # Steam message watches
 
+## Message watches tab
+
+Use the **Message watches** tab to create a keyword or recurring numeric watch, list active watches, and cancel one by watch ID. Choose **Monkey Business button** to show matching replies on the button while the ASF IPC page is open. Choose **Steam message** and a SteamID64 to send matches to that account instead. The tab lists recent notifications. Recent notifications and active watches are kept in `message-watches.json` next to the plugin DLL.
+
+The full reply window and pattern rules are below. The tab uses the same limits as the commands: timeout from 1 to 525600 minutes, comma-separated keywords, and a pattern with a named `(?<count>...)` group for recurring numeric watches.
+
 These commands require **Master** access:
 
 ```text

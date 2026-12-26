@@ -10,6 +10,15 @@ Install the link with Tampermonkey or another compatible userscript manager. Ope
 
 The userscript writes the plugin's lower-camel-case JSON format and accepts existing lower-camel-case and PascalCase files. Keep `item-whitelist.json` next to the plugin DLL; the plugin reads it at transfer time and preserves corrupt-file backup behavior.
 
+## Load your inventory
+
+1. Open your Steam profile, go to **Inventory**, and copy the address at the top of the browser.
+2. Paste the address in the **Inventory link** box in the **Whitelist** tab.
+3. Make sure your inventory is public in Steam privacy settings.
+4. Click **Load my inventory**.
+
+Cards, backgrounds, and emoticons are all in your Steam inventory (app 753, context 6). The choices under **Settings** only change what the panel shows in this browser. They do not change `item-whitelist.json`. Press **Connect Whitelist** one time and pick `item-whitelist.json` in your ASF plugins folder; after that the panel saves changes by itself.
+
 ```json
 {
   "entries": [

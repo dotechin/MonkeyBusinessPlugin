@@ -29,4 +29,8 @@ Behavior:
 - `--force` or `-f` transfers all eligible source items (still honoring game ID, mode filters, and whitelist), without checking whether the destination already owns matching items
 - Booster packs are transferred without destination ownership checks, including when selected with `all` or another mode; booster packs are not filtered by the whitelist
 
+## Transfer tab
+
+The **Transfer** tab sends unique items between two bots. Choose the source bot, the destination bot, an optional game ID, and the item types. Tick **Force** to skip the ownership check. Click **Review transfer** to see the summary before the panel sends any trade offer. Offers hold at most 256 items each.
+
 See [Maxed transfer](maxedtransfer.md) for the `maxedtransfer` command.

@@ -21,6 +21,7 @@ public sealed class MonkeyBusinessPlugin : IPlugin, IBotCommand, IBotSteamClient
 	public Task OnLoaded(CancellationToken cancellationToken = default) {
 		ASF.ArchiLogger.LogGenericInfo($"{Name} v{Version} loaded.");
 		TransferService.Instance.StartWatchScheduler();
+		BoosterService.Instance.StartAutoCraftScheduler();
 
 		return Task.CompletedTask;
 	}

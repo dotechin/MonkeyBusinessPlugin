@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.8.0
+// @version      2.10.5
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -101,6 +101,25 @@
 
   function saveSettings() {
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (error) { /* ignored */ }
+  }
+
+  /* Trade rules for the Card trades tab. They stay in this browser. */
+  var TRADE_RULES_KEY = "mb-trade-rules-v1";
+  var tradeRules = { excludeEvents: true, perfectMatches: false };
+
+  function loadTradeRules() {
+    var raw = null;
+    try { raw = localStorage.getItem(TRADE_RULES_KEY); } catch (error) { raw = null; }
+    if (!raw) return;
+    var saved = null;
+    try { saved = JSON.parse(raw); } catch (error) { saved = null; }
+    if (!saved || typeof saved !== "object") return;
+    if (typeof saved.excludeEvents === "boolean") tradeRules.excludeEvents = saved.excludeEvents;
+    if (typeof saved.perfectMatches === "boolean") tradeRules.perfectMatches = saved.perfectMatches;
+  }
+
+  function saveTradeRules() {
+    try { localStorage.setItem(TRADE_RULES_KEY, JSON.stringify(tradeRules)); } catch (error) { /* ignored */ }
   }
 
   /* The tool remembers its own sign-out. The Steam sign-in in the browser stays. */
@@ -329,8 +348,10 @@
     '#swm-shell .settings-title{display:block;font-size:13px;color:#93a4b3;margin-bottom:6px}',
     '#swm-shell .settings-grid .inline-check{display:flex;margin-bottom:5px}',
     '#swm-shell .settings-grid .inline-check:last-child{margin-bottom:0}',
-    '#swm-shell .mb-tabs{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid #2c3d4d;padding-bottom:12px}',
+    '#swm-shell .mb-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;border-bottom:1px solid #2c3d4d;padding-bottom:12px}',
+    '#swm-shell .mb-tabs button{width:100%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '#swm-shell .mb-tabs button[aria-selected="true"]{background:#66c0f4;border-color:#66c0f4;color:#0b1620;font-weight:600}',
+    '@media (max-width:680px){#swm-shell .mb-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}',
     '#swm-shell .mb-command-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end;margin-top:12px}',
     '#swm-shell .mb-command-form .wide{grid-column:1/-1}',
     '#swm-shell .mb-inline-3{grid-template-columns:repeat(3,minmax(0,1fr))}',
@@ -365,8 +386,9 @@
     '#swm-shell .guard-left{flex:none;width:30px;text-align:right;font-size:12px;color:#93a4b3}',
     '#swm-shell .guard-copy{flex:none;padding:6px 10px;font-size:12px;min-width:64px}',
     '#swm-shell .mb-trades-card{margin-top:12px}',
-    '#swm-shell .mb-cards-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:12px}',
-    '#swm-shell .mb-cards-col{min-width:0;padding:12px}',
+    '#swm-shell .mb-cards-cols{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(10,auto);gap:10px 12px;margin-top:12px}',
+    '@media (min-width:760px){#swm-shell .mb-cards-cols{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,auto)}}',
+    '#swm-shell .mb-cards-col{min-width:0;padding:12px;display:grid;grid-row:span 5;grid-template-rows:subgrid;align-content:start}',
     '#swm-shell .mb-card-list{display:flex;flex-direction:column;gap:10px;max-height:420px;overflow:auto;margin-top:8px;border:1px solid #2c3d4d;border-radius:6px;padding:8px;background:#101820}',
     '#swm-shell .mb-card-group-title{font-size:12px;font-weight:600;color:#8fa3bf;letter-spacing:.03em;padding:0 2px 5px;display:flex;gap:6px;align-items:center}',
     '#swm-shell .mb-card-group-title .pill{margin:0;font-size:11px;padding:0 7px}',
@@ -379,13 +401,23 @@
     '#swm-shell .mb-card-tile .item-name{font-size:11px;line-height:1.25;word-break:break-word}',
     '#swm-shell .mb-card-tile.suggested{border-color:#3f6b45}',
     '#swm-shell .mb-card-empty{font-size:13px;color:#93a4b3;padding:4px}',
-    '#swm-shell #mb-cards-give-filter{margin-top:8px;width:100%}',
+    '#swm-shell #mb-cards-give-filter{width:100%}',
     '#swm-shell .mb-dupe-list{display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:260px;overflow:auto}',
     '#swm-shell .mb-dupe-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#16222d;border:1px solid #2c3d4d;border-radius:6px;padding:7px 10px}',
     '#swm-shell .mb-dupe-row.current{border-color:#66c0f4}',
     '#swm-shell .mb-dupe-who{flex:1 1 180px;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     '#swm-shell .mb-dupe-row .pill{margin:0}',
-    '#swm-shell .mb-dupe-row button{flex:none;padding:5px 11px}'
+    '#swm-shell .mb-dupe-row button{flex:none;padding:5px 11px}',
+    '#swm-shell .mb-boost-list{display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:320px;overflow:auto}',
+    '#swm-shell .mb-boost-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#16222d;border:1px solid #2c3d4d;border-radius:6px;padding:7px 10px}',
+    '#swm-shell .mb-boost-row.unavailable{opacity:0.7}',
+    '#swm-shell .mb-boost-name{flex:1 1 180px;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '#swm-shell .mb-boost-row .pill{margin:0}',
+    '#swm-shell .mb-boost-row input{width:64px;flex:none}',
+    '#swm-shell .mb-boost-row button{flex:none;padding:5px 11px}',
+    '#swm-shell .mb-boost-status{flex:1 1 120px;font-size:13px;color:#93a4b3}',
+    '#swm-shell .mb-boost-packs{display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:220px;overflow:auto}',
+    '#swm-shell .mb-boost-pack-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#16222d;border:1px solid #2c3d4d;border-radius:6px;padding:7px 10px}'
   ].join("");
 
   var MARKUP = [
@@ -410,6 +442,7 @@
     '<button type="button" role="tab" id="mb-tab-whitelist" aria-selected="true" aria-controls="mb-panel-whitelist">Whitelist</button>',
     '<button type="button" role="tab" id="mb-tab-transfer" aria-selected="false" aria-controls="mb-panel-transfer">Transfer</button>',
     '<button type="button" role="tab" id="mb-tab-maxed" aria-selected="false" aria-controls="mb-panel-maxed">Maxed transfer</button>',
+    '<button type="button" role="tab" id="mb-tab-boosters" aria-selected="false" aria-controls="mb-panel-boosters">Boosters</button>',
     '<button type="button" role="tab" id="mb-tab-trades" aria-selected="false" aria-controls="mb-panel-trades">Card trades</button>',
     '<button type="button" role="tab" id="mb-tab-watches" aria-selected="false" aria-controls="mb-panel-watches">Message watches</button>',
     '<button type="button" role="tab" id="mb-tab-aliases" aria-selected="false" aria-controls="mb-panel-aliases">Aliases</button>',
@@ -419,7 +452,7 @@
 
     '<section class="card hide" role="tabpanel" id="mb-panel-transfer" aria-labelledby="mb-tab-transfer">',
     '<h2>Transfer unique items</h2>',
-    '<p class="muted note">Choose two connected bots. Transfers create Steam trade offers; review the summary and confirm before sending.</p>',
+    '<p class="muted note">Move unique items between two bots. Review before sending.</p>',
     '<form id="mb-transfer-form" class="mb-command-form">',
     '<label>Source bot<select id="mb-transfer-source" required><option value="">Load bots first</option></select></label>',
     '<label>Destination bot<select id="mb-transfer-target" required><option value="">Load bots first</option></select></label>',
@@ -438,7 +471,7 @@
 
     '<section class="card hide" role="tabpanel" id="mb-panel-maxed" aria-labelledby="mb-tab-maxed">',
     '<h2>Transfer maxed-badge cards <span id="mb-maxed-count" class="pill">0 cards</span></h2>',
-    '<p class="muted note">Sends spare non-foil cards from level 5 badges.<span class="mb-help" tabindex="0" data-tip="Event cards such as sale and award cards are ignored by default, because their badges do not stop at level 5. A single offer can contain at most 256 cards.">?</span></p>',
+    '<p class="muted note">Sends spare non-foil cards from level 5 badges.<span class="mb-help" tabindex="0" data-tip="Event cards are skipped by default. Max 256 cards per offer.">?</span></p>',
     '<p id="mb-maxed-info" class="muted note" role="status">Choose a source bot to see maxed badges and ready cards.</p>',
     '<form id="mb-maxed-form" class="mb-command-form">',
     '<label>Source bot<select id="mb-maxed-source" required><option value="">Load bots first</option></select></label>',
@@ -450,16 +483,43 @@
     '<pre id="mb-maxed-output" class="mb-output hide" aria-live="polite"></pre>',
     '</section>',
 
+    '<section class="card hide" role="tabpanel" id="mb-panel-boosters" aria-labelledby="mb-tab-boosters">',
+    '<h2>Booster manager</h2>',
+    '<p class="muted note">Craft packs with gems. Pack or unpack gem sacks.<span class="mb-help" tabindex="0" data-tip="Gems and packs stay on this bot.">?</span></p>',
+    '<form id="mb-boost-form" class="mb-command-form">',
+    '<label>Bot<select id="mb-boost-bot" required><option value="">Load bots first</option></select></label>',
+    '<div class="wide mb-footer-row">',
+    '<button type="submit" class="primary" id="mb-boost-read">Read boosters</button>',
+    '<button type="button" id="mb-boost-pack" disabled>Pack gems</button>',
+    '<button type="button" id="mb-boost-unpack" disabled>Unpack sacks</button>',
+    '<span id="mb-boost-info" class="muted note" role="status"></span>',
+    '</div>',
+    '</form>',
+    '<p id="mb-boost-summary" class="muted note" role="status"></p>',
+    '<div id="mb-boost-results" class="hide">',
+    '<label class="wide"><span>Find game <span class="mb-help" tabindex="0" data-tip="Filters the craft list by name.">?</span></span><input id="mb-boost-filter" type="text" maxlength="100" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Filter games by name" aria-label="Filter games by name"></label>',
+    '<h2 style="margin-top:16px">Craft packs</h2>',
+    '<div id="mb-boost-list" class="mb-boost-list"></div>',
+    '<h2 style="margin-top:16px">Packs owned</h2>',
+    '<div id="mb-boost-packs" class="mb-boost-packs"></div>',
+    '<h2 style="margin-top:16px">Craft automatically</h2>',
+    '<p class="muted note">Checks every 5 minutes. Crafts one pack per game when gems are enough.<span class="mb-help" tabindex="0" data-tip="Runs while ASF is on. Uses games with Auto above. Queue file: booster-auto.json.">?</span></p>',
+    '<label class="inline-check"><input type="checkbox" id="mb-boost-auto-on" disabled> Keep crafting for this bot</label>',
+    '<div id="mb-boost-auto-list" class="mb-boost-list"></div>',
+    '</div>',
+    '<pre id="mb-boost-output" class="mb-output hide" aria-live="polite"></pre>',
+    '</section>',
+
     '<section class="card hide" role="tabpanel" id="mb-panel-watches" aria-labelledby="mb-tab-watches">',
     '<h2>Message watches</h2>',
-    '<p class="muted note">Create keyword or recurring numeric watches, list active watches, and cancel by watch ID.</p>',
+    '<p class="muted note">Create, list, and cancel message watches.</p>',
     '<form id="mb-watch-form" class="mb-command-form">',
     '<label>Sending bot<select id="mb-watch-bot" required><option value="">Load bots first</option></select></label>',
     '<label>Recipient SteamID64<input id="mb-watch-recipient" inputmode="numeric" pattern="[0-9]{17}" maxlength="17" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" required></label>',
     '<label>Watch type<select id="mb-watch-type"><option value="keyword">Keyword reply</option><option value="repeat">Recurring numeric</option></select></label>',
     '<label>Notification target<select id="mb-watch-notify-target"><option value="panel">Monkey Business button</option><option value="steamid">Steam message</option></select></label>',
     '<label id="mb-watch-notify-id-field" class="hide">Notify SteamID64<input id="mb-watch-notify-id" inputmode="numeric" pattern="[0-9]{17}" maxlength="17" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off"></label>',
-    '<p class="muted note wide">Matching replies show on the Monkey Business button while this page is open.<span class="mb-help" tabindex="0" data-tip="Choose Steam message to send matching replies to a SteamID64 instead. Recent notifications are kept with the existing message-watches.json file.">?</span></p>',
+    '<p class="muted note wide">Matching replies show on the Monkey Business button while this page is open.<span class="mb-help" tabindex="0" data-tip="Choose where matches go. Saved in message-watches.json.">?</span></p>',
     '<div id="mb-watch-keyword-fields" class="mb-command-form wide">',
     '<label>Timeout (minutes)<input id="mb-watch-minutes" type="number" min="1" max="525600" value="60" autocomplete="off" required></label>',
     '<label>Keywords (comma-separated)<input id="mb-watch-keywords" maxlength="300" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" required></label>',
@@ -486,7 +546,7 @@
 
     '<section class="card hide" role="tabpanel" id="mb-panel-aliases" aria-labelledby="mb-tab-aliases">',
     '<h2>Command aliases</h2>',
-    '<p class="muted note">Aliases can target plugin transfer/watch commands or supported ASF commands. Arguments are saved as space-separated tokens.</p>',
+    '<p class="muted note">Save command shortcuts with default arguments.</p>',
     '<form id="mb-alias-form" class="mb-command-form mb-inline-3">',
     '<label>Alias name<input id="mb-alias-name" pattern="[A-Za-z0-9_]+" maxlength="64" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" required></label>',
     '<label>Target command<input id="mb-alias-command" maxlength="64" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="mkt" required></label>',
@@ -508,28 +568,32 @@
 
     '<section class="card hide" role="tabpanel" id="mb-panel-guard" aria-labelledby="mb-tab-guard">',
     '<h2>Steam Guard codes</h2>',
-    '<p class="muted note">Live 2FA codes for ASF bots that have ASF 2FA active. Each code is valid for 30 seconds, then ASF supplies the next code.</p>',
+    '<p class="muted note">Live 2FA codes for bots with ASF 2FA. Codes change every 30 seconds.</p>',
     '<p id="mb-guard-info" class="muted note" role="status">Load bots, then open this tab to read codes.</p>',
     '<div id="mb-guard-list" class="guard-list"></div>',
     '</section>',
 
     '<section class="card hide" role="tabpanel" id="mb-panel-trades" aria-labelledby="mb-tab-trades">',
     '<h2>Card trades</h2>',
-    '<p class="muted note">Find cards for your Steam badges in one user, or scan many users for trades that help both sides.<span class="mb-help" tabindex="0" data-tip="Both inventories must be public. Load your inventory in the Whitelist tab one time first, so the panel knows your Steam account. Then review and send trade offers from your account.">?</span></p>',
+    '<p class="muted note">Find cards for your badges, or scan many users for trades that help both sides.<span class="mb-help" tabindex="0" data-tip="Load your inventory in the Whitelist tab first.">?</span></p>',
     '<section class="card mb-trades-card">',
     '<h2>Settings</h2>',
-    '<p class="muted note">Shared by both scans. The key stays in this browser tab.<span class="mb-help" tabindex="0" data-tip="The API key is kept only in this browser tab and is not saved to disk. A free Steam Web API key can be made at steamcommunity.com/dev/apikey. A trade link is needed for users who are not your Steam friends.">?</span></p>',
+    '<p class="muted note">Shared by both scans.<span class="mb-help" tabindex="0" data-tip="The key stays in this browser tab.">?</span></p>',
     '<div class="mb-command-form">',
-    '<div class="wide"><label for="mb-cards-key"><span>Steam Web API key <span class="mb-help" tabindex="0" data-tip="Used by both scans. A free key can be made at steamcommunity.com/dev/apikey.">?</span></span></label>',
+    '<div class="wide"><label for="mb-cards-key"><span>Steam Web API key <span class="mb-help" tabindex="0" data-tip="Free key from steamcommunity.com/dev/apikey.">?</span></span></label>',
     '<div class="mb-key-row"><input id="mb-cards-key" type="password" class="mb-secret" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" name="mb-card-key" maxlength="64" data-lpignore="true" data-lpignore64="true" data-bwignore="true" data-1p-ignore="true" data-form-type="other" aria-label="Steam Web API key" placeholder="Key from steamcommunity.com/dev/apikey"><button type="button" id="mb-cards-getkey">Get key</button></div></div>',
     '<label class="wide">Offer message<input id="mb-cards-message" type="text" maxlength="180" autocomplete="off" placeholder="Cards to complete my badges"></label>',
+    '<div class="wide"><span class="settings-title">Trade rules</span><div class="mb-mode-options">',
+    '<label><input type="checkbox" id="mb-cards-exclude-events" checked> Exclude event items<span class="mb-help" tabindex="0" data-tip="Skips Steam Event cards, such as sale cards.">?</span></label>',
+    '<label><input type="checkbox" id="mb-cards-perfect"> Same-game 1:1 swaps only<span class="mb-help" tabindex="0" data-tip="Find dupes only. One card for one card from the same game.">?</span></label>',
+    '</div></div>',
     '</div>',
     '</section>',
     '<section class="card mb-trades-card">',
     '<h2>One user</h2>',
-    '<p class="muted note">Find tradable cards for your badges in one user\'s inventory.<span class="mb-help" tabindex="0" data-tip="Both inventories must be public. Load your inventory in the Whitelist tab one time first, so the panel knows your Steam account.">?</span></p>',
+    '<p class="muted note">Find tradable cards for your badges in one user\'s inventory.<span class="mb-help" tabindex="0" data-tip="Public inventories. Load your inventory in Whitelist first.">?</span></p>',
     '<form id="mb-cards-form" class="mb-command-form">',
-    '<label class="wide"><span>Their profile link, inventory link, trade link, SteamID64, account ID, or vanity ID <span class="mb-help" tabindex="0" data-tip="A trade link is needed for users who are not your Steam friends. Both inventories must be public.">?</span></span><input id="mb-cards-partner" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" maxlength="500" data-lpignore="true" data-bwignore="true" data-1p-ignore="true" data-form-type="other" aria-label="Their profile link, inventory link, trade link or ID" placeholder="dotechin, 76561197960287930, or https://steamcommunity.com/tradeoffer/new/?partner=...&amp;token=..."></label>',
+    '<label class="wide"><span>Their profile, trade link, or ID <span class="mb-help" tabindex="0" data-tip="A trade link is needed for users who are not your Steam friends.">?</span></span><input id="mb-cards-partner" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" maxlength="500" data-lpignore="true" data-bwignore="true" data-1p-ignore="true" data-form-type="other" aria-label="Their profile link, inventory link, trade link or ID" placeholder="dotechin, 76561197960287930, or https://steamcommunity.com/tradeoffer/new/?partner=...&amp;token=..."></label>',
     '<div class="wide mb-footer-row">',
     '<button type="submit" class="primary" id="mb-cards-scan">Scan for cards</button>',
     '<span id="mb-cards-info" class="muted note" role="status"></span>',
@@ -539,15 +603,17 @@
     '<p id="mb-cards-partner-info" class="muted note"></p>',
     '<div class="mb-cards-cols">',
     '<section class="card mb-cards-col">',
-    '<h2>Cards you give</h2>',
+    '<h2 id="mb-cards-give-title">Cards you give</h2>',
     '<p id="mb-cards-give-info" class="muted note"></p>',
-    '<p class="muted note">Tick tradable cards to offer in return.<span class="mb-help" tabindex="0" data-tip="The scan ticks the cards the other user needs. You can also send the offer with nothing in return.">?</span></p>',
+    '<p class="muted note">Tick tradable cards to offer in return.<span class="mb-help" tabindex="0" data-tip="The scan ticks cards they need.">?</span></p>',
     '<input id="mb-cards-give-filter" type="text" maxlength="100" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Filter your cards by name" aria-label="Filter your cards by name">',
     '<div id="mb-cards-give" class="mb-card-list"></div>',
     '</section>',
     '<section class="card mb-cards-col">',
-    '<h2>Cards you need</h2>',
+    '<h2 id="mb-cards-need-title">Cards you need</h2>',
     '<p id="mb-cards-need-info" class="muted note"></p>',
+    '<p class="muted note mb-row-empty" aria-hidden="true"></p>',
+    '<div class="mb-row-empty" aria-hidden="true"></div>',
     '<div id="mb-cards-need" class="mb-card-list"></div>',
     '</section>',
     '</div>',
@@ -561,18 +627,18 @@
     '</section>',
     '<section class="card mb-trades-card">',
     '<h2>Find dupes</h2>',
-    '<p class="muted note">Find trades that help both sides in ASF STM bots, Steam group members, and your Steam friends.<span class="mb-help" tabindex="0" data-tip="The panel reads each user\'s public inventory and looks for a trade that helps both sides: cards and foils you miss for your badges, cards they hold as duplicates, and duplicate backgrounds and emoticons on both sides. It uses the shared Steam Web API key in the Settings card. Both inventories must be public. Load your inventory in the Whitelist tab one time first, so the panel knows your Steam account.">?</span></p>',
+    '<p class="muted note">Find trades that help both sides.<span class="mb-help" tabindex="0" data-tip="Scans public inventories. Load your inventory in Whitelist first.">?</span></p>',
     '<form id="mb-dupes-form" class="mb-command-form">',
     '<div class="wide"><span class="settings-title">Sources</span><div class="mb-mode-options">',
     '<label><input type="checkbox" id="mb-dupes-asf" checked> ASF STM bots</label>',
-    '<label><input type="checkbox" id="mb-dupes-group-on"> Steam group members<span class="mb-help" tabindex="0" data-tip="A Steam group adds one inventory read per member, and group members rarely show a trade link, so they often cannot receive an offer from a non-friend.">?</span></label>',
-    '<label><input type="checkbox" id="mb-dupes-friends-on"> Steam friends<span class="mb-help" tabindex="0" data-tip="The Steam friends source reads your own friends list with the same API key; the key must belong to your account and your friends list must be public.">?</span></label>',
+    '<label><input type="checkbox" id="mb-dupes-group-on"> Steam group members<span class="mb-help" tabindex="0" data-tip="One read per member. Most have no trade link.">?</span></label>',
+    '<label><input type="checkbox" id="mb-dupes-friends-on"> Steam friends<span class="mb-help" tabindex="0" data-tip="Uses your API key and public friends list.">?</span></label>',
     '</div></div>',
     '<label>Steam group link or name<input id="mb-dupes-group" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" maxlength="300" placeholder="https://steamcommunity.com/groups/..."></label>',
     '<label>Max group members<input id="mb-dupes-group-max" type="number" min="1" max="500" step="1" value="100" autocomplete="off"></label>',
     '<label>Max ASF bots<input id="mb-dupes-bot-max" type="number" min="1" max="500" step="1" value="50" autocomplete="off"></label>',
-    '<label><span>Max friends (0 = all) <span class="mb-help" tabindex="0" data-tip="Use 0 to scan all of your Steam friends. The largest value is 5000.">?</span></span><input id="mb-dupes-friends-max" type="number" min="0" max="5000" step="1" value="100" autocomplete="off"></label>',
-    '<label><span>Skip users with more than (items) <span class="mb-help" tabindex="0" data-tip="A first pass reads one page of each inventory and drops private inventories, inventories over the item limit, and failed reads. Very large bots can have a trade hold.">?</span></span><input id="mb-dupes-item-max" type="number" min="100" max="500000" step="100" value="20000" autocomplete="off"></label>',
+    '<label><span>Max friends (0 = all) <span class="mb-help" tabindex="0" data-tip="0 scans all friends. Max 5000.">?</span></span><input id="mb-dupes-friends-max" type="number" min="0" max="5000" step="1" value="100" autocomplete="off"></label>',
+    '<label><span>Skip users with more than (items) <span class="mb-help" tabindex="0" data-tip="Skips private, too large, and failed inventories.">?</span></span><input id="mb-dupes-item-max" type="number" min="100" max="500000" step="100" value="20000" autocomplete="off"></label>',
     '<div class="wide"><span class="settings-title">Item types</span><div class="mb-mode-options">',
     '<label><input type="checkbox" name="mb-dupe-type" value="cards" checked> Cards</label>',
     '<label><input type="checkbox" name="mb-dupe-type" value="foils" checked> Foil cards</label>',
@@ -585,7 +651,7 @@
     '<span id="mb-dupes-info" class="muted note" role="status"></span>',
     '</div>',
     '</form>',
-    '<p class="muted note">Inventories are saved in this browser for 1 hour and shared by all tabs of this panel.<span class="mb-help" tabindex="0" data-tip="A first pass reads one page of each inventory and drops private inventories, inventories over the item limit, and failed reads. The panel then reads the remaining inventories 6 at a time, waits and tries again when Steam asks it to slow down, and skips users with private inventories or very large inventories. Your own inventory and badge cards are kept in this browser tab for 5 minutes. Each scanned user\'s inventory is saved in this browser for 1 hour. All tabs of this panel share the saved copy, so the next scan reads those inventories from the cache and asks Steam again only when the saved copy is older than 1 hour. Very large bots can have a trade hold.">?</span></p>',
+    '<p class="muted note">Inventories are saved in this browser for 1 hour.<span class="mb-help" tabindex="0" data-tip="Shared by all panel tabs.">?</span></p>',
     '<div id="mb-dupes-results" class="hide">',
     '<p id="mb-dupes-summary" class="muted note"></p>',
     '<div id="mb-dupes-list" class="mb-dupe-list"></div>',
@@ -593,14 +659,17 @@
     '<p id="mb-dupes-who" class="muted note"></p>',
     '<div class="mb-cards-cols">',
     '<section class="card mb-cards-col">',
-    '<h2>You give</h2>',
+    '<h2 id="mb-dupes-give-title">You give</h2>',
     '<p id="mb-dupes-give-info" class="muted note"></p>',
-    '<p class="muted note">Tick the items you want to give. Max 256 items per side.</p>',
+    '<p class="muted note">Tick items to give. Max 256 per side.</p>',
+    '<div class="mb-row-empty" aria-hidden="true"></div>',
     '<div id="mb-dupes-give" class="mb-card-list"></div>',
     '</section>',
     '<section class="card mb-cards-col">',
-    '<h2>You receive</h2>',
+    '<h2 id="mb-dupes-need-title">You receive</h2>',
     '<p id="mb-dupes-need-info" class="muted note"></p>',
+    '<p class="muted note mb-row-empty" aria-hidden="true"></p>',
+    '<div class="mb-row-empty" aria-hidden="true"></div>',
     '<div id="mb-dupes-need" class="mb-card-list"></div>',
     '</section>',
     '</div>',
@@ -639,7 +708,7 @@
     '</label>',
     '<button class="primary" type="submit">Load my inventory</button>',
     '</form>',
-    '<p class="muted note">Copy the inventory address from Steam. Your inventory must be public.<span class="mb-help" tabindex="0" data-tip="How to find the link: open Steam, go to your profile, press Inventory, then copy the address at the top of the browser. The tool reads the items from that address. Cards, backgrounds and emoticons are all in your Steam inventory (App ID 753, context ID 6). Your inventory must be public in your privacy settings.">?</span></p>',
+    '<p class="muted note">Paste your Steam inventory link. Make it public first.<span class="mb-help" tabindex="0" data-tip="Profile > Inventory > copy the address.">?</span></p>',
 
     '<p id="swm-load-error" class="error hide"></p>',
     '<p id="swm-load-note" class="ok hide"></p>',
@@ -691,7 +760,7 @@
     '</select></label>',
     '<label>Items per page<input id="swm-set-page" type="number" min="12" max="200" step="12"></label>',
     '</div>',
-    '<p class="muted note">These choices stay in this browser. They do not change item-whitelist.json.</p>',
+    '<p class="muted note">These choices stay in this browser.</p>',
     '</section>',
 
     '<section class="card">',
@@ -703,7 +772,7 @@
     '<span id="swm-count" class="pill">0 items</span>',
     '</div>',
     '<span id="swm-file-path" class="muted" style="font-size:13px"></span>',
-    '<p class="muted note" id="swm-file-help">Press "Connect Whitelist" one time and pick item-whitelist.json in your ASF plugins folder.</p>',
+    '<p class="muted note" id="swm-file-help">Press Connect Whitelist once, then pick item-whitelist.json.</p>',
     '<div class="actions">',
     '<button class="primary" id="swm-connect">Connect Whitelist</button>',
     '<button id="swm-load-btn">Load</button>',
@@ -1005,6 +1074,10 @@
     var total = 0;
     var stopped = "";
     var fellBack = false;
+    /* A caller can give page 1, so it is not read from Steam a second time. */
+    var firstPage = (options && options.firstPage) || null;
+    var firstUsed = false;
+    var firstData = null;
 
     function result() {
       return {
@@ -1012,7 +1085,8 @@
         descriptions: descriptions,
         partial: stopped.length > 0,
         stopped: stopped,
-        total: total
+        total: total,
+        firstData: firstData
       };
     }
 
@@ -1058,6 +1132,13 @@
         stopped = "pages";
         return Promise.resolve(result());
       }
+      /* The Dupe finder first pass can give page 1 here. Use it, so a
+         one-page inventory is not read from Steam a second time. */
+      if (firstPage && !firstUsed) {
+        firstUsed = true;
+        firstData = firstPage;
+        return Promise.resolve(handlePage(firstPage, start));
+      }
       var url = STEAM + "/inventory/" + encodeURIComponent(steamid) + "/" + encodeURIComponent(appid) +
         "/" + encodeURIComponent(contextid) + "?l=english&count=" + INV_PAGE_SIZE;
       /* Steam takes the next page only with this name. With "start" it sends
@@ -1065,35 +1146,41 @@
       if (start) url += "&start_assetid=" + encodeURIComponent(start);
 
       return getPage(url, 0).then(function (data) {
-        var before = assets.length;
-        addPage(data);
-        pages++;
-        if (typeof data.total_inventory_count === "number") total = data.total_inventory_count;
-        /* A caller can stop early when the inventory is larger than its limit. */
-        if (options && options.maxTotal && total > options.maxTotal) {
-          stopped = "large";
-          return result();
-        }
-        /* A caller can stop after the first page to check the inventory. */
-        if (options && options.probe) {
-          stopped = "probe";
-          return result();
-        }
-        if (onProgress) onProgress(assets.length, total);
-        if (!data.more_items || !data.last_assetid) return result();
-        if (assets.length === before) {
-          /* The same items came again. Try the last item of that page once,
-             then stop, so we never ask in a loop. */
-          var ownLast = data.assets.length ? data.assets[data.assets.length - 1].assetid : "";
-          if (ownLast && String(ownLast) !== String(start || "") && !fellBack) {
-            fellBack = true;
-            return waitMs(INV_PAGE_WAIT).then(function () { return step(ownLast); });
-          }
-          stopped = "same";
-          return result();
-        }
-        return waitMs(INV_PAGE_WAIT).then(function () { return step(data.last_assetid); });
+        return handlePage(data, start);
       });
+    }
+
+    function handlePage(data, start) {
+      var before = assets.length;
+      addPage(data);
+      pages++;
+      if (typeof data.total_inventory_count === "number") total = data.total_inventory_count;
+      /* A caller can stop early when the inventory is larger than its limit. */
+      if (options && options.maxTotal && total > options.maxTotal) {
+        stopped = "large";
+        return result();
+      }
+      /* A caller can stop after the first page to check the inventory.
+         Keep that page, so the full read can start from it. */
+      if (options && options.probe) {
+        firstData = data;
+        stopped = "probe";
+        return result();
+      }
+      if (onProgress) onProgress(assets.length, total);
+      if (!data.more_items || !data.last_assetid) return result();
+      if (assets.length === before) {
+        /* The same items came again. Try the last item of that page once,
+           then stop, so we never ask in a loop. */
+        var ownLast = data.assets.length ? data.assets[data.assets.length - 1].assetid : "";
+        if (ownLast && String(ownLast) !== String(start || "") && !fellBack) {
+          fellBack = true;
+          return waitMs(INV_PAGE_WAIT).then(function () { return step(ownLast); });
+        }
+        stopped = "same";
+        return result();
+      }
+      return waitMs(INV_PAGE_WAIT).then(function () { return step(data.last_assetid); });
     }
 
     return step("");
@@ -1326,7 +1413,7 @@
             steamId: info.SteamID || info.SteamId || ""
           };
         });
-        ["mb-transfer-source", "mb-transfer-target", "mb-maxed-source", "mb-maxed-target", "mb-watch-bot"].forEach(function (id) {
+        ["mb-transfer-source", "mb-transfer-target", "mb-maxed-source", "mb-maxed-target", "mb-boost-bot", "mb-watch-bot"].forEach(function (id) {
           var select = document.getElementById(id);
           var previous = select.value;
           select.textContent = "";
@@ -1553,6 +1640,275 @@
       }).catch(function (error) {
         if (seq !== maxedInfoSeq) return;
         info.textContent = error.message || "Could not read maxed badge counts.";
+      });
+    }
+
+    var boosterState = { seq: 0, bot: "", data: null };
+
+    function formatGemCount(value) {
+      return Number(value || 0).toLocaleString("en-US");
+    }
+
+    function formatBoosterTime(unix) {
+      var date = new Date(Number(unix) * 1000);
+      if (isNaN(date.getTime())) return "";
+      return date.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function setBoosterButtons() {
+      var data = boosterState.data;
+      var packBtn = document.getElementById("mb-boost-pack");
+      var unpackBtn = document.getElementById("mb-boost-unpack");
+      packBtn.disabled = !data;
+      unpackBtn.disabled = !data;
+    }
+
+    function renderBoosterPacks() {
+      var packs = document.getElementById("mb-boost-packs");
+      var data = boosterState.data;
+      packs.textContent = "";
+      var owned = data && Array.isArray(data.Boosters) ? data.Boosters : [];
+      if (!owned.length) {
+        var empty = document.createElement("p");
+        empty.className = "muted note";
+        empty.textContent = "No booster packs in this bot inventory.";
+        packs.appendChild(empty);
+        return;
+      }
+      owned.forEach(function (pack) {
+        var row = document.createElement("div");
+        row.className = "mb-boost-pack-row";
+        var name = document.createElement("span");
+        name.className = "mb-boost-name";
+        name.textContent = pack.Name || ("App " + pack.AppID);
+        name.title = (pack.Name || "") + " (app " + pack.AppID + ")";
+        row.appendChild(name);
+        var count = document.createElement("span");
+        count.className = "pill";
+        count.textContent = "x" + Number(pack.Count || 0);
+        row.appendChild(count);
+        var trade = document.createElement("span");
+        trade.className = "pill";
+        trade.textContent = pack.Tradable ? "Tradable" : "Not tradable";
+        row.appendChild(trade);
+        if (pack.Marketable) {
+          var market = document.createElement("span");
+          market.className = "pill";
+          market.textContent = "Marketable";
+          row.appendChild(market);
+        }
+        packs.appendChild(row);
+      });
+    }
+
+    function renderBoosterList() {
+      var list = document.getElementById("mb-boost-list");
+      var data = boosterState.data;
+      var filterNode = document.getElementById("mb-boost-filter");
+      var filter = filterNode ? filterNode.value.trim().toLowerCase() : "";
+      list.textContent = "";
+      if (!data) return;
+      var entries = Array.isArray(data.Entries) ? data.Entries.slice() : [];
+      entries.sort(function (a, b) {
+        var aOff = a.Unavailable ? 1 : 0;
+        var bOff = b.Unavailable ? 1 : 0;
+        if (aOff !== bOff) return aOff - bOff;
+        return String(a.Name || "").localeCompare(String(b.Name || ""));
+      });
+      if (filter) {
+        entries = entries.filter(function (entry) {
+          return String(entry.Name || "").toLowerCase().indexOf(filter) >= 0 || String(entry.AppID) === filter;
+        });
+      }
+      var autoApps = {};
+      if (Array.isArray(data.AutoRules)) {
+        data.AutoRules.forEach(function (rule) { autoApps[String(rule.AppID)] = true; });
+      }
+      if (!entries.length) {
+        var empty = document.createElement("p");
+        empty.className = "muted note";
+        empty.textContent = filter ? "No games match the filter." : "No booster packs can be crafted on this bot right now.";
+        list.appendChild(empty);
+        return;
+      }
+      entries.forEach(function (entry) {
+        var row = document.createElement("div");
+        row.className = "mb-boost-row" + (entry.Unavailable ? " unavailable" : "");
+        var name = document.createElement("span");
+        name.className = "mb-boost-name";
+        name.textContent = entry.Name || ("App " + entry.AppID);
+        name.title = (entry.Name || "") + " (app " + entry.AppID + ")";
+        row.appendChild(name);
+        if (entry.Unavailable) {
+          var status = document.createElement("span");
+          status.className = "mb-boost-status";
+          status.textContent = entry.AvailableAt ? "Available again " + entry.AvailableAt : "Not available now";
+          row.appendChild(status);
+        } else {
+          var price = document.createElement("span");
+          price.className = "pill";
+          price.textContent = formatGemCount(entry.Price) + " gems";
+          row.appendChild(price);
+          var count = document.createElement("input");
+          count.type = "number";
+          count.min = "1";
+          count.max = "100";
+          count.step = "1";
+          count.value = "1";
+          count.setAttribute("aria-label", "Pack count for " + (entry.Name || entry.AppID));
+          row.appendChild(count);
+          var button = document.createElement("button");
+          button.type = "button";
+          button.className = "primary";
+          button.textContent = "Craft";
+          button.setAttribute("data-boost-craft", String(entry.AppID));
+          button.setAttribute("data-boost-name", entry.Name || ("App " + entry.AppID));
+          button.setAttribute("data-boost-price", String(Number(entry.Price) || 0));
+          row.appendChild(button);
+          var inAuto = Boolean(autoApps[String(entry.AppID)]);
+          var autoButton = document.createElement("button");
+          autoButton.type = "button";
+          autoButton.textContent = inAuto ? "In auto" : "Auto";
+          autoButton.disabled = inAuto;
+          autoButton.title = inAuto ? "This game is in the auto-craft queue" : "Add this game to the auto-craft queue";
+          autoButton.setAttribute("data-boost-auto-add", String(entry.AppID));
+          row.appendChild(autoButton);
+        }
+        list.appendChild(row);
+      });
+    }
+
+    function renderBoosterAuto() {
+      var data = boosterState.data;
+      var toggle = document.getElementById("mb-boost-auto-on");
+      var list = document.getElementById("mb-boost-auto-list");
+      var rules = data && Array.isArray(data.AutoRules) ? data.AutoRules.slice() : [];
+      rules.sort(function (a, b) {
+        return String(a.Name || "").localeCompare(String(b.Name || ""));
+      });
+      toggle.checked = Boolean(data && data.AutoEnabled);
+      toggle.disabled = !data || (!rules.length && !toggle.checked);
+      list.textContent = "";
+      if (!rules.length) {
+        var empty = document.createElement("p");
+        empty.className = "muted note";
+        empty.textContent = "No games in the queue. Click Auto on a game above.";
+        list.appendChild(empty);
+        return;
+      }
+      rules.forEach(function (rule) {
+        var row = document.createElement("div");
+        row.className = "mb-boost-row";
+        var name = document.createElement("span");
+        name.className = "mb-boost-name";
+        name.textContent = rule.Name || ("App " + rule.AppID);
+        name.title = (rule.Name || "") + " (app " + rule.AppID + ")";
+        row.appendChild(name);
+        var status = document.createElement("span");
+        status.className = "mb-boost-status";
+        var cooldown = Number(rule.CooldownUntil) || 0;
+        var cooling = cooldown > 0 && cooldown * 1000 > Date.now();
+        if (cooling) {
+          status.textContent = "Available again " + formatBoosterTime(cooldown);
+          status.title = rule.LastResult || "";
+        } else {
+          status.textContent = rule.LastResult || "Waiting for the next check.";
+        }
+        row.appendChild(status);
+        if (Number(rule.CraftedCount) > 0) {
+          var crafted = document.createElement("span");
+          crafted.className = "pill";
+          crafted.textContent = "Crafted " + Number(rule.CraftedCount);
+          row.appendChild(crafted);
+        }
+        var remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "danger";
+        remove.textContent = "Remove";
+        remove.setAttribute("data-boost-auto-remove", String(rule.AppID));
+        remove.setAttribute("data-boost-name", rule.Name || ("App " + rule.AppID));
+        row.appendChild(remove);
+        list.appendChild(row);
+      });
+    }
+
+    function renderBoosterData(source) {
+      var data = boosterState.data;
+      var summary = document.getElementById("mb-boost-summary");
+      var results = document.getElementById("mb-boost-results");
+      setBoosterButtons();
+      if (!data) {
+        summary.textContent = "";
+        results.classList.add("hide");
+        document.getElementById("mb-boost-list").textContent = "";
+        document.getElementById("mb-boost-packs").textContent = "";
+        renderBoosterAuto();
+        return;
+      }
+      var sacks = Number(data.Sacks) || 0;
+      var tradableSacks = Number(data.TradableSacks) || 0;
+      summary.textContent = (data.BotName || source) + ": " + formatGemCount(data.Gems) + " gems (tradable " +
+        formatGemCount(data.TradableGems) + ", untradable " + formatGemCount(data.UntradableGems) + "), " +
+        sacks + (sacks === 1 ? " sack" : " sacks") +
+        (sacks ? " (" + tradableSacks + " tradable)" : "") + ".";
+      results.classList.remove("hide");
+      renderBoosterList();
+      renderBoosterPacks();
+      renderBoosterAuto();
+    }
+
+    function refreshBoosterInfo() {
+      var info = document.getElementById("mb-boost-info");
+      var readBtn = document.getElementById("mb-boost-read");
+      var source = selectedBot("mb-boost-bot");
+      if (!info) return Promise.resolve();
+      if (!source || !botNames.length) {
+        boosterState.seq++;
+        boosterState.data = null;
+        boosterState.bot = "";
+        renderBoosterData("");
+        info.textContent = "Choose a bot to read gems, booster packs and craftable packs.";
+        return Promise.resolve();
+      }
+      var seq = ++boosterState.seq;
+      boosterState.bot = source;
+      boosterState.data = null;
+      renderBoosterData(source);
+      readBtn.disabled = true;
+      info.textContent = "Reading boosters for " + source + "...";
+      return callPluginCommand(botNames[0], "mktboosterinfo " + source).then(function (result) {
+        if (seq !== boosterState.seq) return;
+        readBtn.disabled = false;
+        var match = /MBBOOSTER:\s*([A-Za-z0-9+/=]+)/i.exec(String(result || ""));
+        if (!match) {
+          var text = String(result || "").replace(/\s+/g, " ").trim();
+          info.textContent = isUnknownCommandText(text)
+            ? "Update the plugin DLL and restart ASF to use the booster manager."
+            : (text ? text.slice(0, 300) : "Could not read boosters for " + source + ".");
+          return;
+        }
+        var data;
+        try {
+          data = JSON.parse(decodeBase64Text(match[1]));
+        } catch (error) {
+          info.textContent = "ASF returned malformed booster data.";
+          return;
+        }
+        boosterState.data = data;
+        renderBoosterData(source);
+        info.textContent = "Read boosters for " + (data.BotName || source) + ".";
+      }).catch(function (error) {
+        if (seq !== boosterState.seq) return;
+        readBtn.disabled = false;
+        info.textContent = error.message || "Could not read boosters.";
+      });
+    }
+
+    function runBoosterAction(command, button) {
+      var output = document.getElementById("mb-boost-output");
+      if (!botNames.length) return;
+      executePluginCommand(botNames[0], command, output, button).then(function () {
+        if (boosterState.bot) refreshBoosterInfo();
       });
     }
 
@@ -2143,6 +2499,16 @@
       }
       var own = String(description.appid == null ? "" : description.appid);
       return isDigits(own) ? own : "";
+    }
+
+    /* Steam marks sale and award cards with an Event tag, for example
+       Winter Sale 2026 cards. */
+    function isEventDescription(description) {
+      var tags = Array.isArray(description.tags) ? description.tags : [];
+      for (var i = 0; i < tags.length; i++) {
+        if (String(tags[i].internal_name || "").trim().toLowerCase() === "event") return true;
+      }
+      return false;
     }
 
     /* Steam marks each item as tradable or not. Missing information counts as tradable. */
@@ -2903,7 +3269,7 @@
 
     /* ---------- Card finder ---------- */
     var STEAM_ACCOUNT_OFFSET = "76561197960265728";
-    var cardState = { me: "", partner: null, needs: {}, targets: [], give: [] };
+    var cardState = { me: "", meName: "", partner: null, needs: {}, targets: [], give: [] };
     var cardScanSeq = 0;
 
     function normalizeCardName(text) {
@@ -2944,6 +3310,22 @@
         " | Steam2: " + ids.steam2 +
         " | Vanity ID: " + (ids.vanity || "none set") +
         " | Profile: " + profile;
+    }
+
+    /* Your Steam name from your saved account, when it belongs to this ID. */
+    function accountNameFor(steamid) {
+      var acc = signedOutHere ? null : savedAccount();
+      if (acc && acc.steamid === String(steamid) && acc.name) return acc.name;
+      return "";
+    }
+
+    /* Your Steam name from the saved account or from your profile. */
+    function myNameReady(me) {
+      var known = accountNameFor(me);
+      if (known) return Promise.resolve(known);
+      return readProfile(me).then(function (p) {
+        return (p && p.name) ? p.name : "";
+      }).catch(function () { return ""; });
     }
 
     function setCardsInfo(message, isError) {
@@ -3121,7 +3503,7 @@
         if (!real || real === "753") return;
         owned[real] = owned[real] || {};
         owned[real][normalizeCardName(name)] = true;
-        assets.push({ assetid: String(a.assetid), appid: String(a.appid || "753"), name: name, realAppId: real, tradable: tradableFlag(d), icon: iconUrl(d.icon_url) });
+        assets.push({ assetid: String(a.assetid), appid: String(a.appid || "753"), name: name, realAppId: real, tradable: tradableFlag(d), event: isEventDescription(d), icon: iconUrl(d.icon_url) });
       });
       return { assets: assets, owned: owned };
     }
@@ -3251,6 +3633,43 @@
       applyListTicks("#mb-cards-need", "#mb-cards-give", ticks);
     }
 
+    /* Apply the trade rules to the One user results. Used after a scan and
+       again right away when the rules change. */
+    function applyCardRules() {
+      var excludeEvents = tradeRules.excludeEvents;
+      var setNames = cardState.setNames || {};
+      cardState.targets = (cardState.allTargets || []).filter(function (item) {
+        return !(excludeEvents && item.event);
+      });
+      var taken = {};
+      cardState.give = (cardState.giveAll || []).filter(function (a) {
+        return !(excludeEvents && a.event);
+      }).map(function (a) {
+        var gameName = setNames[a.realAppId] || appNames[a.realAppId] || "";
+        var copy = {
+          assetid: a.assetid, name: a.name, appid: a.realAppId,
+          appName: gameName,
+          icon: a.icon || "", suggested: false
+        };
+        var key = a.realAppId + "|" + normalizeCardName(a.name);
+        if (cardState.theirLookup && cardState.theirLookup[key] && !taken[key]) {
+          copy.suggested = true;
+          taken[key] = true;
+        }
+        return copy;
+      });
+    }
+
+    /* Redraw the One user results after a trade rule change. */
+    function refreshCardResultsForRules() {
+      var box = document.getElementById("mb-cards-results");
+      if (!box || box.classList.contains("hide")) return;
+      var ticks = cardTicks();
+      applyCardRules();
+      renderCardResults();
+      applyCardTicks(ticks);
+    }
+
     function renderCardResults() {
       var box = document.getElementById("mb-cards-results");
       var needList = document.getElementById("mb-cards-need");
@@ -3263,6 +3682,9 @@
       box.classList.remove("hide");
       var gameCount = Object.keys(cardState.needs).length;
       var partnerName = (cardState.partner && cardState.partner.name) ? cardState.partner.name : (cardState.partner ? cardState.partner.steamid : "");
+      var myName = cardState.meName || accountNameFor(cardState.me) || "Your account";
+      document.getElementById("mb-cards-give-title").textContent = myName + " (you give)";
+      document.getElementById("mb-cards-need-title").textContent = (partnerName || "The other user") + " (you need)";
       document.getElementById("mb-cards-partner-info").textContent = partnerIdText(cardState.partner);
       if (!cardState.targets.length) {
         needInfo.textContent = "No tradable cards you need were found in " + partnerName + "'s inventory. Checked " + gameCount + " badge set(s) in progress.";
@@ -3472,7 +3894,7 @@
       getMySteamId().then(function (me) {
         myId = me;
         return partnerResolve.then(function (partner) {
-          cardState = { me: me, partner: partner, needs: {}, targets: [], give: [], giveAll: [], theirNeedsKnown: false };
+          cardState = { me: me, meName: "", partner: partner, needs: {}, targets: [], give: [], giveAll: [], allTargets: [], theirLookup: {}, setNames: {}, theirNeedsKnown: false };
           setCardsInfo("Reading both inventories and your badge levels...", false);
           return Promise.all([
             readInventory(me, "753", "6"),
@@ -3480,7 +3902,8 @@
             readBadges(key, me),
             partner.name ? Promise.resolve({ name: partner.name, vanity: partner.vanity || "" })
               : readProfile(partner.steamid).catch(function () { return { name: "", vanity: partner.vanity || "" }; }),
-            readBadges(key, partner.steamid).catch(function () { return null; })
+            readBadges(key, partner.steamid).catch(function () { return null; }),
+            myNameReady(me)
           ]);
         });
       }).then(function (all) {
@@ -3490,6 +3913,7 @@
         var badges = all[2];
         var theirProfile = all[3];
         var theirBadges = all[4];
+        cardState.meName = all[5] || accountNameFor(cardState.me) || "";
         cardState.theirsAssets = theirs.assets;
         cardState.giveAll = mine.assets.filter(function (a) { return a.tradable; });
         if (!cardState.partner.name && theirProfile && theirProfile.name) cardState.partner.name = theirProfile.name;
@@ -3555,9 +3979,12 @@
           var need = lookup[key];
           if (!need || seen[key]) return;
           seen[key] = true;
-          targets.push({ assetid: asset.assetid, name: need.name, appid: need.appid, appName: need.appName, icon: asset.icon || "" });
+          targets.push({ assetid: asset.assetid, name: need.name, appid: need.appid, appName: need.appName, icon: asset.icon || "", event: Boolean(asset.event) });
         });
-        cardState.targets = targets;
+        /* Keep all matches and the lookups, so a trade rule change can redraw
+           the results without a new scan. */
+        cardState.allTargets = targets;
+        cardState.setNames = setNames;
         /* Tick your cards that match a card the other user still needs. */
         var theirLookup = {};
         Object.keys(theirNeeds).forEach(function (appid) {
@@ -3565,28 +3992,15 @@
             theirLookup[appid + "|" + normalizeCardName(name)] = true;
           });
         });
-        var taken = {};
-        var giveIds = [];
-        cardState.give = (cardState.giveAll || []).map(function (a) {
-          var gameName = setNames[a.realAppId] || appNames[a.realAppId] || "";
-          if (!gameName && giveIds.indexOf(a.realAppId) < 0) giveIds.push(a.realAppId);
-          var copy = {
-            assetid: a.assetid, name: a.name, appid: a.realAppId,
-            appName: gameName,
-            icon: a.icon || "", suggested: false
-          };
-          var key = a.realAppId + "|" + normalizeCardName(a.name);
-          if (theirLookup[key] && !taken[key]) {
-            copy.suggested = true;
-            taken[key] = true;
-          }
-          return copy;
-        });
+        cardState.theirLookup = theirLookup;
         cardState.theirNeedsKnown = Boolean(result.theirBadges && result.theirBadges.length);
+        applyCardRules();
+        var giveIds = [];
         /* Show the cards first. Then read the missing game names in the
            background and redraw. A slow name lookup must not hide the cards. */
         cardState.give.forEach(function (item) {
           if (!item.appName) item.appName = appNames[item.appid] || "";
+          if (!item.appName && giveIds.indexOf(item.appid) < 0) giveIds.push(item.appid);
         });
         renderCardResults();
         if (!giveIds.length) {
@@ -3758,7 +4172,7 @@
     var DUPE_INV_STORE = "inventories";
     /* Item type numbers from the ASF bot list (ASF item type values). */
     var DUPE_ASF_TYPES = { cards: 5, foils: 3, backgrounds: 4, emoticons: 2 };
-    var dupeState = { scanning: false, stop: false, seq: 0, me: "", candidates: [], current: null };
+    var dupeState = { scanning: false, stop: false, seq: 0, me: "", meName: "", candidates: [], allCandidates: [], current: null };
     var dupeOwnCache = null;
     var dupeNeedsCache = null;
 
@@ -3815,6 +4229,7 @@
           type: type,
           realAppId: real,
           tradable: tradableFlag(d),
+          event: isEventDescription(d),
           icon: iconUrl(d.icon_url)
         });
         if (type === "TradingCard") {
@@ -3945,12 +4360,14 @@
        - you only give duplicate cards (2 or more copies) that the other user
          has none of.
        Foil cards never match normal cards, because the type is part of the key. */
-    function matchDupeInventory(mineIndex, myMissing, theirsIndex, types) {
+    function matchDupeInventory(mineIndex, myMissing, theirsIndex, types, rules) {
+      var excludeEvents = Boolean(rules && rules.excludeEvents);
       var receive = [];
       var give = [];
       Object.keys(theirsIndex.counts).forEach(function (key) {
         var a = theirsIndex.pick[key];
         if (!dupeTypeOn(a.type, types)) return;
+        if (excludeEvents && a.event) return;
         var theirsCount = theirsIndex.counts[key];
         var mineCount = mineIndex.counts[key] || 0;
         var hit = false;
@@ -3960,19 +4377,52 @@
         } else if (theirsCount >= 2 && mineCount >= 2) {
           hit = true;
         }
-        if (hit) receive.push({ assetid: a.assetid, name: a.name, appid: a.realAppId, appName: appNames[a.realAppId] || "", icon: a.icon });
+        if (hit) receive.push({ assetid: a.assetid, name: a.name, appid: a.realAppId, appName: appNames[a.realAppId] || "", icon: a.icon, foil: a.type === "FoilTradingCard", event: Boolean(a.event) });
       });
       Object.keys(mineIndex.counts).forEach(function (key) {
         var a = mineIndex.pick[key];
         if (!dupeTypeOn(a.type, types)) return;
+        if (excludeEvents && a.event) return;
         var mineCount = mineIndex.counts[key];
         var theirsCount = theirsIndex.counts[key] || 0;
         var hit = false;
         if (a.type === "TradingCard" || a.type === "FoilTradingCard") hit = mineCount >= 2 && theirsCount === 0;
         else hit = mineCount >= 2 && theirsCount >= 2;
-        if (hit) give.push({ assetid: a.assetid, name: a.name, appid: a.realAppId, appName: appNames[a.realAppId] || "", icon: a.icon });
+        if (hit) give.push({ assetid: a.assetid, name: a.name, appid: a.realAppId, appName: appNames[a.realAppId] || "", icon: a.icon, foil: a.type === "FoilTradingCard", event: Boolean(a.event) });
       });
+      if (rules && rules.perfectMatches) {
+        var paired = pairSameGame(receive, give);
+        receive = paired.receive;
+        give = paired.give;
+      }
       return { receive: receive, give: give };
+    }
+
+    /* Keep only same-game pairs: one card you give for one card you receive
+       of the same game. Foil cards pair only with foil cards. */
+    function pairSameGame(receive, give) {
+      function group(list) {
+        var map = {};
+        list.forEach(function (item) {
+          var key = item.appid + "|" + (item.foil ? "foil" : "card");
+          (map[key] = map[key] || []).push(item);
+        });
+        return map;
+      }
+      var recvBy = group(receive);
+      var giveBy = group(give);
+      var outReceive = [];
+      var outGive = [];
+      Object.keys(recvBy).forEach(function (key) {
+        var r = recvBy[key];
+        var g = giveBy[key] || [];
+        var n = Math.min(r.length, g.length);
+        for (var i = 0; i < n; i++) {
+          outReceive.push(r[i]);
+          outGive.push(g[i]);
+        }
+      });
+      return { receive: outReceive, give: outGive };
     }
 
     function buildMissingLookup(needs) {
@@ -4244,6 +4694,9 @@
 
     function selectDupeCandidate(c, keepTicks) {
       dupeState.current = c;
+      var myName = dupeState.meName || accountNameFor(dupeState.me) || "Your account";
+      document.getElementById("mb-dupes-give-title").textContent = myName + " (you give)";
+      document.getElementById("mb-dupes-need-title").textContent = (c.name || c.steamid) + " (you receive)";
       document.getElementById("mb-dupes-detail").classList.remove("hide");
       var ticks = keepTicks ? listTicks("#mb-dupes-need", "#mb-dupes-give") : null;
       var needList = document.getElementById("mb-dupes-need");
@@ -4287,6 +4740,52 @@
       document.getElementById("mb-dupes-stop").disabled = true;
     }
 
+    /* Apply the trade rules to one stored match. Used during the scan and
+       again right away when the rules change. */
+    function applyDupeRulesToMatch(c) {
+      var receive = c.fullReceive || [];
+      var give = c.fullGive || [];
+      if (tradeRules.excludeEvents) {
+        receive = receive.filter(function (item) { return !item.event; });
+        give = give.filter(function (item) { return !item.event; });
+      }
+      if (tradeRules.perfectMatches) {
+        var paired = pairSameGame(receive, give);
+        receive = paired.receive;
+        give = paired.give;
+      }
+      c.receive = receive;
+      c.give = give;
+    }
+
+    function sortDupeCandidates(list) {
+      list.sort(function (a, b) {
+        return (b.receive.length + b.give.length) - (a.receive.length + a.give.length);
+      });
+      return list;
+    }
+
+    /* Redraw the Find dupes results after a trade rule change. */
+    function refreshDupeResultsForRules() {
+      var results = document.getElementById("mb-dupes-results");
+      if (!results || results.classList.contains("hide") || !dupeState.allCandidates.length) return;
+      var oldCurrent = dupeState.current;
+      dupeState.candidates = [];
+      dupeState.allCandidates.forEach(function (c) {
+        applyDupeRulesToMatch(c);
+        if (c.receive.length && c.give.length) dupeState.candidates.push(c);
+      });
+      sortDupeCandidates(dupeState.candidates);
+      if (oldCurrent && dupeState.candidates.indexOf(oldCurrent) < 0) dupeState.current = null;
+      if (!dupeState.current && dupeState.candidates.length) dupeState.current = dupeState.candidates[0];
+      if (dupeState.current) selectDupeCandidate(dupeState.current, true);
+      else document.getElementById("mb-dupes-detail").classList.add("hide");
+      document.getElementById("mb-dupes-summary").textContent = dupeState.candidates.length
+        ? dupeState.candidates.length + " possible trade(s). Press Show to see the items and build an offer."
+        : "";
+      renderDupeList();
+    }
+
     function runDupeScan(event) {
       event.preventDefault();
       if (dupeState.scanning) return;
@@ -4320,6 +4819,7 @@
       dupeState.scanning = true;
       dupeState.stop = false;
       dupeState.candidates = [];
+      dupeState.allCandidates = [];
       dupeState.current = null;
       var scanButton = document.getElementById("mb-dupes-scan");
       var stopButton = document.getElementById("mb-dupes-stop");
@@ -4350,11 +4850,15 @@
       getMySteamId().then(function (me) {
         meId = me;
         dupeState.me = me;
-        return getDupeBase(key, me, types.cards, function (msg) { setDupesInfo(msg, false); });
-      }).then(function (base) {
-        if (seq !== dupeState.seq) return null;
-        mineIndex = matchableIndex(base[0]);
-        myMissing = base[1] || {};
+        dupeState.meName = accountNameFor(me);
+        return Promise.all([
+          getDupeBase(key, me, types.cards, function (msg) { setDupesInfo(msg, false); }),
+          myNameReady(me).then(function (name) { dupeState.meName = name || dupeState.meName; })
+        ]);
+      }).then(function (started) {
+        if (!started || seq !== dupeState.seq) return null;
+        mineIndex = matchableIndex(started[0][0]);
+        myMissing = started[0][1] || {};
         setDupesInfo("Reading the source lists...", false);
         return Promise.all([
           useBots ? readAsfBots() : Promise.resolve([]),
@@ -4474,6 +4978,7 @@
             return readInventory(c.steamid, "753", "6", null, { maxTotal: itemMax, probe: true }).then(function (data) {
               if (data.stopped === "large") { skipped.large++; return; }
               if (data.partial && data.stopped !== "probe") { skipped.failed++; return; }
+              if (data.firstData) c.probeData = data.firstData;
               ready.push(c);
             }).catch(function (error) {
               var msg = String(error && error.message || "");
@@ -4500,10 +5005,15 @@
               function useInventory(parsed) {
                 var theirsIndex = matchableIndex(parsed);
                 if (!Object.keys(theirsIndex.counts).length) { skipped.empty++; return; }
-                var match = matchDupeInventory(mineIndex, myMissing, theirsIndex, types);
+                /* Keep the full match, then apply the current trade rules.
+                   A rule change can redraw the results without a new scan. */
+                var match = matchDupeInventory(mineIndex, myMissing, theirsIndex, types, { excludeEvents: false, perfectMatches: false });
                 if (!match.receive.length || !match.give.length) return;
-                c.receive = match.receive;
-                c.give = match.give;
+                c.fullReceive = match.receive;
+                c.fullGive = match.give;
+                dupeState.allCandidates.push(c);
+                applyDupeRulesToMatch(c);
+                if (!c.receive.length || !c.give.length) return;
                 dupeState.candidates.push(c);
                 if (dupeState.current === null) selectDupeCandidate(c);
                 else renderDupeList();
@@ -4515,7 +5025,9 @@
                 report();
                 return Promise.resolve();
               }
-              return readInventory(c.steamid, "753", "6", null, { maxTotal: itemMax }).then(function (data) {
+              var readOptions = { maxTotal: itemMax };
+              if (c.probeData) readOptions.firstPage = c.probeData;
+              return readInventory(c.steamid, "753", "6", null, readOptions).then(function (data) {
                 if (data.stopped === "large") { skipped.large++; return; }
                 if (data.partial) { skipped.failed++; return; }
                 var parsed = collectMatchableAssets(data);
@@ -4543,8 +5055,8 @@
       }).then(function (ran) {
         if (!ran || seq !== dupeState.seq) return;
         var ids = [];
-        dupeState.candidates.forEach(function (c) {
-          c.receive.concat(c.give).forEach(function (item) {
+        dupeState.allCandidates.forEach(function (c) {
+          (c.fullReceive || []).concat(c.fullGive || []).forEach(function (item) {
             if (item.appid && ids.indexOf(item.appid) < 0) ids.push(item.appid);
           });
         });
@@ -4554,8 +5066,8 @@
           if (seq === dupeState.seq) setDupesInfo("Reading game names... " + d + " of " + t, false);
         }).then(function () {
           if (seq !== dupeState.seq) return;
-          dupeState.candidates.forEach(function (c) {
-            c.receive.concat(c.give).forEach(function (item) {
+          dupeState.allCandidates.forEach(function (c) {
+            (c.fullReceive || []).concat(c.fullGive || []).forEach(function (item) {
               if (appNames[item.appid]) item.appName = appNames[item.appid];
             });
           });
@@ -4574,9 +5086,7 @@
         if (skipped.failed) skips.push(skipped.failed + " failed or busy");
         if (skips.length) text += " Skipped: " + skips.join(", ") + ".";
         setDupesInfo(text, false);
-        dupeState.candidates.sort(function (a, b) {
-          return (b.receive.length + b.give.length) - (a.receive.length + a.give.length);
-        });
+        sortDupeCandidates(dupeState.candidates);
         dupeState.scanning = false;
         scanButton.disabled = false;
         stopButton.disabled = true;
@@ -4677,6 +5187,22 @@
       if (oldCardKey) storeCardApiKey(oldCardKey);
     } catch (error) { /* ignored */ }
     cardKeyInput.value = readCardApiKey();
+    loadTradeRules();
+    var excludeEventsBox = document.getElementById("mb-cards-exclude-events");
+    var perfectBox = document.getElementById("mb-cards-perfect");
+    excludeEventsBox.checked = tradeRules.excludeEvents;
+    perfectBox.checked = tradeRules.perfectMatches;
+    excludeEventsBox.addEventListener("change", function () {
+      tradeRules.excludeEvents = excludeEventsBox.checked;
+      saveTradeRules();
+      refreshCardResultsForRules();
+      refreshDupeResultsForRules();
+    });
+    perfectBox.addEventListener("change", function () {
+      tradeRules.perfectMatches = perfectBox.checked;
+      saveTradeRules();
+      refreshDupeResultsForRules();
+    });
     document.getElementById("mb-cards-getkey").addEventListener("click", getCardApiKey);
     document.getElementById("mb-cards-form").addEventListener("submit", runCardScan);
     document.getElementById("mb-cards-offer-form").addEventListener("submit", sendCardOffer);
@@ -4697,6 +5223,7 @@
         });
         if (tab.id === "mb-tab-watches") markNotificationsSeen();
         if (tab.id === "mb-tab-maxed") refreshMaxedInfo();
+        if (tab.id === "mb-tab-boosters") refreshBoosterInfo();
         if (tab.id === "mb-tab-guard") openGuardTab();
         else closeGuardTab();
       });
@@ -4756,6 +5283,71 @@
 
     document.getElementById("mb-maxed-source").addEventListener("change", refreshMaxedInfo);
     document.getElementById("mb-maxed-ignore-events").addEventListener("change", refreshMaxedInfo);
+
+    document.getElementById("mb-boost-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      refreshBoosterInfo();
+    });
+    document.getElementById("mb-boost-bot").addEventListener("change", refreshBoosterInfo);
+    document.getElementById("mb-boost-filter").addEventListener("input", renderBoosterList);
+    document.getElementById("mb-boost-list").addEventListener("click", function (event) {
+      var addButton = event.target && event.target.closest ? event.target.closest("button[data-boost-auto-add]") : null;
+      if (addButton) {
+        if (addButton.disabled) return;
+        var addSource = boosterState.bot || selectedBot("mb-boost-bot");
+        if (!addSource) return;
+        runBoosterAction("mktboosterautoadd " + addSource + " " + addButton.getAttribute("data-boost-auto-add"), addButton);
+        return;
+      }
+      var button = event.target && event.target.closest ? event.target.closest("button[data-boost-craft]") : null;
+      if (!button || button.disabled) return;
+      var row = button.closest(".mb-boost-row");
+      var input = row ? row.querySelector("input") : null;
+      var count = parseInt(input ? input.value : "1", 10);
+      var source = boosterState.bot || selectedBot("mb-boost-bot");
+      if (!source) return;
+      if (!/^\d+$/.test(String(count)) || count < 1 || count > 100) {
+        showCommandOutput(document.getElementById("mb-boost-output"), "Count must be a whole number from 1 to 100.", true);
+        return;
+      }
+      var appID = button.getAttribute("data-boost-craft");
+      var name = button.getAttribute("data-boost-name") || ("App " + appID);
+      var price = Number(button.getAttribute("data-boost-price")) || 0;
+      if (!window.confirm("Craft " + count + " booster pack(s) for " + name + " (app " + appID + ") on " + source + "?\n\nCost: " + formatGemCount(price * count) + " gems.")) return;
+      runBoosterAction("mktbooster " + source + " " + appID + " " + count, button);
+    });
+    document.getElementById("mb-boost-pack").addEventListener("click", function () {
+      var source = boosterState.bot || selectedBot("mb-boost-bot");
+      if (!source) return;
+      if (!window.confirm("Pack gems into sacks of 1000 gems on " + source + "?\n\nThis uses gem stacks of 1000 or more in the bot inventory.")) return;
+      runBoosterAction("mktboostergems " + source + " pack", this);
+    });
+    document.getElementById("mb-boost-unpack").addEventListener("click", function () {
+      var source = boosterState.bot || selectedBot("mb-boost-bot");
+      if (!source) return;
+      if (!window.confirm("Unpack all sacks of gems into gems on " + source + "?")) return;
+      runBoosterAction("mktboostergems " + source + " unpack", this);
+    });
+    document.getElementById("mb-boost-auto-on").addEventListener("change", function () {
+      var source = boosterState.bot || selectedBot("mb-boost-bot");
+      if (!source) return;
+      var enabled = this.checked;
+      if (enabled && !window.confirm("Craft selected booster packs on " + source + " automatically when gems are enough?\n\nThe plugin checks the queue every 5 minutes and crafts one craftable pack per selected game each time.")) {
+        this.checked = false;
+        return;
+      }
+      runBoosterAction("mktboosterauto " + source + " " + (enabled ? "on" : "off"), null);
+    });
+    document.getElementById("mb-boost-auto-list").addEventListener("click", function (event) {
+      var button = event.target && event.target.closest ? event.target.closest("button[data-boost-auto-remove]") : null;
+      if (!button) return;
+      var source = boosterState.bot || selectedBot("mb-boost-bot");
+      if (!source) return;
+      var appID = button.getAttribute("data-boost-auto-remove");
+      var name = button.getAttribute("data-boost-name") || ("App " + appID);
+      if (!window.confirm("Remove " + name + " (app " + appID + ") from the auto-craft queue for " + source + "?")) return;
+      runBoosterAction("mktboosterautoremove " + source + " " + appID, button);
+    });
 
     var watchType = document.getElementById("mb-watch-type");
     var keywordFields = document.getElementById("mb-watch-keyword-fields");

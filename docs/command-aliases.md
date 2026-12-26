@@ -23,3 +23,7 @@ mktaliasremove deposit
 Names are case-insensitive and may contain only ASCII letters, digits, and underscores. ASF and plugin command names are reserved; avoid names used by other plugins, which may handle a command before this plugin sees it. Existing aliases that conflict with ASF commands can still be listed and removed, but ASF may handle those names before this plugin sees them. Existing aliases must be removed before replacing them. ASF commands are parsed by ASF, so their arguments follow ASF's whitespace parsing rules.
 
 Aliases are stored in `command-aliases.json` next to the plugin DLL and persist across restarts. If the file is invalid or unreadable, alias management reports an error and alias lookup logs a warning; correct the file rather than overwriting it.
+
+## Aliases tab
+
+The **Aliases** tab creates, lists, removes, and runs aliases. **Target command** must be a supported plugin transfer or message-watch command, or a supported ASF command. **Default arguments** are saved as space-separated tokens. Running an alias appends **Additional arguments** to the saved arguments. The tab shows the same reply as the command line.

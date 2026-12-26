@@ -2,6 +2,51 @@
 
 All notable changes to Monkey Business Plugin will be documented here.
 
+## [4.2.3] — 2026-12-26
+
+### Changed
+- Panel: the other tabs now use short help lines with short `?` tooltips. The long help text moved to the docs: [Main commands](docs/main-commands.md) for **Transfer**, [Maxed transfer](docs/maxedtransfer.md), [Card finder](docs/card-finder.md) and [Dupe finder](docs/dupe-finder.md) for **Card trades**, [Steam message watches](docs/message-watches.md), [Command aliases](docs/command-aliases.md), [Transfer whitelist](docs/whitelist.md), and [Monkey Business panel](docs/panel.md) for **Steam Guard** and panel behavior. Userscript updated to `2.10.5`.
+- Docs: the whitelist, message watches, aliases, transfer, and panel pages now include the details that were in the panel help text.
+
+## [4.2.2] — 2026-12-26
+
+### Added
+- Panel: the **Boosters** auto-craft queue now tracks the 24-hour booster craft cooldown for each game and bot. After a craft, or when Steam shows the game as not available with an end time, the plugin saves the cooldown end in `booster-auto.json`. Until then the auto-craft check skips the game, and the auto list shows **Available again** with the local time. A manual **Craft** on the same bot and game sets the same cooldown. Userscript updated to `2.10.4`.
+- Docs: [Booster manager](docs/booster-manager.md) now describes the cooldown tracking and the **Available again** label.
+
+## [4.2.1] — 2026-12-26
+
+### Changed
+- README: the **Monkey Business panel** section is shorter. The tab table stays in the README, and the long panel details moved to `docs/panel.md`, [Booster manager](docs/booster-manager.md), [Card finder](docs/card-finder.md), and [Dupe finder](docs/dupe-finder.md).
+- Panel: the **Boosters** tab text is shorter. The full details are in [Booster manager](docs/booster-manager.md). Userscript updated to `2.10.3`.
+- New doc: [Monkey Business panel](docs/panel.md) with the panel behavior notes, saved data, and help text rules.
+
+### Fixed
+- Docs: [Booster manager](docs/booster-manager.md) now gives the 24-hour per-game craft cooldown in place of the weekly limit.
+
+## [4.2.0] — 2026-12-25
+
+### Added
+- Panel: new **Boosters** tab (userscript `2.10.2`). Choose a bot and click **Read boosters** to see its gem balance, sacks of gems, owned booster packs, and the games that can make booster packs now. Use **Craft** to make booster packs with gems, with a confirm box that shows the total cost. Use **Pack gems** to turn gem stacks of 1000 or more into sacks of gems, and **Unpack sacks** to turn sacks back into gems.
+- New commands: `mktboosterinfo <bot>` returns gem and booster data for the panel; `mktbooster <bot> <appID> [count]` crafts booster packs with gems; `mktboostergems <bot> <pack|unpack>` packs or unpacks gems. `count` defaults to 1 and can be at most 100.
+- Panel: the **Boosters** tab now has an automatic craft queue. Click **Auto** on a game to add it to the queue for the chosen bot. Tick **Keep crafting selected packs for this bot** to turn the queue on. The plugin checks the queue every 5 minutes and crafts one pack per selected game when gems are enough. The queue and last status stay in `booster-auto.json` in the plugin folder. Remove a game with **Remove**.
+- New commands: `mktboosterauto <bot> <on|off>` turns the automatic craft queue on or off; `mktboosterautoadd <bot> <appID>` adds a game; `mktboosterautoremove <bot> <appID>` removes a game.
+- New doc: [Booster manager](docs/booster-manager.md).
+
+### Changed
+- Panel: all tab buttons now have the same width in a four-column grid, or two columns on small screens, so the **Boosters** tab fits cleanly. Userscript updated to `2.10.2`.
+- README: the Monkey Business panel section is now shorter and uses a tab table plus short lists.
+
+## [4.1.0] — 2026-12-25
+
+### Added
+- Panel: the **Card trades** **Settings** card now has two **Trade rules**. **Exclude event items** (on by default) skips items with the Steam `Event` tag, such as Winter Sale 2026 cards, in both scans. **Same-game 1:1 swaps only** (Find dupes) keeps only trades where one card you give matches one card you receive from the same game; foil cards pair only with foil cards. Both choices stay in this browser. A change to a trade rule redraws the current results right away, without a new scan: items that the rules hide come back when you untick a rule.
+- Panel: the result titles now show the account names. Your side reads `<your name> (you give)`. The other side reads `<other name> (you need)` in **One user** and `<other name> (you receive)` in **Find dupes**.
+
+### Changed
+- Panel: the two side-by-side result cards now share the same rows, so the title, info line, notes, filter box, and card list line up row by row. Userscript updated to `2.9.0`.
+- Panel: the **Find dupes** first pass now keeps page 1 of each inventory and the full scan uses it. Steam is no longer asked for that page a second time, so each scanned inventory needs fewer requests and the scan is faster.
+
 ## [4.0.0] — 2026-12-24
 
 ### Changed
