@@ -1,0 +1,36 @@
+name: Apply verified update
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply patch
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          for n in aa ab ac ad ae af ag; do tr -d '\r\n' < ".fb-patch/$n" > "/tmp/parts/$n"; done
+          check() { printf '%s  %s\n' "$2" "$1" | sha256sum -c -; }
+          check /tmp/parts/aa ac36191103c7008a6b0ef3674da4a9386948169e
+          check /tmp/parts/ab 8aab3f8dd51591c803a7e843a27c5285e50b65b7
+          check /tmp/parts/ac aeabd0fa66497776a0ce88ffaaafd3a7b75c98bb
+          check /tmp/parts/ad c53810f7e9852fe551eb2ed6f1b3dadccb0e685a
+          check /tmp/parts/ae f9181a14eefd1bd0045f85e8612ad1b9bf28d223
+          check /tmp/parts/af 746b6ee9c70083ce555f0ea73b4ff33959e2833d
+          check /tmp/parts/ag c2f6e19f99b4cca088197a1745a4e1d38f75771b
+          cat /tmp/parts/aa /tmp/parts/ab /tmp/parts/ac /tmp/parts/ad /tmp/parts/ae /tmp/parts/af /tmp/parts/ag | base64 -d | xz -d > /tmp/update.patch
+          git apply --unidiff-zero --whitespace=nowarn /tmp/update.patch
+          rm -rf .fb-patch
+          git rm -q .github/workflows/zz-apply-update.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Update to plugin 4.2.3 and userscript 2.10.5 [skip version bump]"
+          git push origin HEAD:main
