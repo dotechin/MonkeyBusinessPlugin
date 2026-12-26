@@ -17,7 +17,7 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/parts
           for n in aa ab ac ad ae af ag; do tr -d '\r\n' < ".fb-patch/$n" > "/tmp/parts/$n"; done
-          check() { printf '%s  %s\n' "$2" "$1" | sha256sum -c -; }
+          check() { test "$(git hash-object "$1")" = "$2"; }
           check /tmp/parts/aa ac36191103c7008a6b0ef3674da4a9386948169e
           check /tmp/parts/ab 8aab3f8dd51591c803a7e843a27c5285e50b65b7
           check /tmp/parts/ac aeabd0fa66497776a0ce88ffaaafd3a7b75c98bb
