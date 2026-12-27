@@ -2,6 +2,11 @@
 
 All notable changes to Monkey Business Plugin will be documented here.
 
+## [4.2.4] — 2026-12-27
+
+### Changed
+- Panel: in the **Boosters** tab, the **Read boosters** button is now on the same line as the bot list, at the right corner. **Pack gems** and **Unpack sacks** stay on the line below. Userscript updated to `2.10.6`.
+
 ## [4.2.3] — 2026-12-26
 
 ### Changed

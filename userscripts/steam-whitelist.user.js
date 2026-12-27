@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.10.5
+// @version      2.10.6
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -359,6 +359,9 @@
     '#swm-shell .mb-footer-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}',
     '#swm-shell .mb-footer-row input{flex:1 1 220px;min-width:0;width:auto}',
     '#swm-shell .mb-footer-row button{flex:0 0 auto;white-space:nowrap}',
+    '#swm-shell .mb-boost-top-row{display:flex;align-items:flex-end;gap:8px;flex-wrap:nowrap}',
+    '#swm-shell .mb-boost-top-row label{flex:1 1 auto;min-width:0}',
+    '#swm-shell .mb-boost-top-row button{flex:0 0 auto;white-space:nowrap}',
     '#swm-shell .mb-key-row{display:flex;gap:8px;align-items:center;flex-wrap:nowrap}',
     '#swm-shell .mb-key-row input{flex:1 1 auto;min-width:0;width:auto}',
     '#swm-shell .mb-key-row button{flex:0 0 auto;white-space:nowrap}',
@@ -487,9 +490,11 @@
     '<h2>Booster manager</h2>',
     '<p class="muted note">Craft packs with gems. Pack or unpack gem sacks.<span class="mb-help" tabindex="0" data-tip="Gems and packs stay on this bot.">?</span></p>',
     '<form id="mb-boost-form" class="mb-command-form">',
+    '<div class="wide mb-boost-top-row">',
     '<label>Bot<select id="mb-boost-bot" required><option value="">Load bots first</option></select></label>',
-    '<div class="wide mb-footer-row">',
     '<button type="submit" class="primary" id="mb-boost-read">Read boosters</button>',
+    '</div>',
+    '<div class="wide mb-footer-row">',
     '<button type="button" id="mb-boost-pack" disabled>Pack gems</button>',
     '<button type="button" id="mb-boost-unpack" disabled>Unpack sacks</button>',
     '<span id="mb-boost-info" class="muted note" role="status"></span>',
