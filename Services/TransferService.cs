@@ -111,29 +111,66 @@ public sealed class TransferService {
 			return requestingBot.Commands.FormatBotResponse("Both bots must be connected and logged on before transferring items.");
 		}
 
-		(bool force, uint? gameAppID, List<string> modeTokens, bool invalidGameAppID) = ParseArguments(args.Skip(3));
+		(bool force, uint? gameAppID, uint? gemAmount, List<string> modeTokens, bool invalidGameAppID, bool invalidGemAmount) = ParseArguments(args.Skip(3));
 
 		if (invalidGameAppID) {
 			return requestingBot.Commands.FormatBotResponse("Specify at most one non-zero game ID.");
 		}
 
-		if (!inventoryService.TryResolveModes(modeTokens, out HashSet<ArchiSteamFarm.Steam.Data.EAssetType> allowedTypes, out List<string> normalizedModes, out List<string> invalidModes)) {
-			return requestingBot.Commands.FormatBotResponse($"Unsupported modes: {string.Join(", ", invalidModes)}. Supported modes: all, cards, bgs, ems, boosters (bps).");
+		if (invalidGemAmount) {
+			return requestingBot.Commands.FormatBotResponse("The gem amount must be a whole number of 1 or more. Example: gems:1200.");
+		}
+
+		if (modeTokens.Any(static token => token.Equals("gems", StringComparison.OrdinalIgnoreCase))) {
+			return requestingBot.Commands.FormatBotResponse("Use gems:<amount> to send gems, for example gems:1200.");
+		}
+
+		HashSet<ArchiSteamFarm.Steam.Data.EAssetType> allowedTypes = [];
+		List<string> normalizedModes = [];
+		List<string> invalidModes = [];
+
+		if ((modeTokens.Count > 0) || !gemAmount.HasValue) {
+			if (!inventoryService.TryResolveModes(modeTokens, out allowedTypes, out normalizedModes, out invalidModes)) {
+				return requestingBot.Commands.FormatBotResponse($"Unsupported modes: {string.Join(", ", invalidModes)}. Supported modes: all, cards, bgs, ems, boosters (bps). Add gems:<amount> to send gems.");
+			}
+		}
+
+		if (gemAmount.HasValue) {
+			normalizedModes.Add("gems");
 		}
 
 		HashSet<AssetMatchKey> whitelistedItems = [.. whitelistService.Load().Entries.Select(static entry => entry.ToKey())];
-		InventorySelectionResult selectionResult;
+		InventorySelectionResult selectionResult = new() { Items = [], WhitelistedUniqueItemCount = 0 };
 
-		try {
-			selectionResult = await inventoryService.GetUniqueItemsToTransferAsync(sourceBot, targetBot, allowedTypes, whitelistedItems, force, gameAppID).ConfigureAwait(false);
-		} catch (Exception exception) {
-			sourceBot.ArchiLogger.LogGenericWarningException(exception);
-			return requestingBot.Commands.FormatBotResponse($"Failed to inspect inventories: {exception.Message}");
+		if (allowedTypes.Count > 0) {
+			try {
+				selectionResult = await inventoryService.GetUniqueItemsToTransferAsync(sourceBot, targetBot, allowedTypes, whitelistedItems, force, gameAppID).ConfigureAwait(false);
+			} catch (Exception exception) {
+				sourceBot.ArchiLogger.LogGenericWarningException(exception);
+				return requestingBot.Commands.FormatBotResponse($"Failed to inspect inventories: {exception.Message}");
+			}
 		}
 
-		IReadOnlyList<ArchiSteamFarm.Steam.Data.Asset> uniqueItems = selectionResult.Items;
+		List<ArchiSteamFarm.Steam.Data.Asset> transferItems = [.. selectionResult.Items];
 
-		if (uniqueItems.Count == 0) {
+		if (gemAmount.HasValue) {
+			GemTransferSelection gemSelection;
+
+			try {
+				gemSelection = await inventoryService.GetGemItemsToTransferAsync(sourceBot, gemAmount.Value).ConfigureAwait(false);
+			} catch (Exception exception) {
+				sourceBot.ArchiLogger.LogGenericWarningException(exception);
+				return requestingBot.Commands.FormatBotResponse($"Failed to inspect gem inventory: {exception.Message}");
+			}
+
+			if (!gemSelection.Success) {
+				return requestingBot.Commands.FormatBotResponse($"Cannot send {gemAmount.Value} gems from {sourceBot.BotName}. Tradable loose gems: {gemSelection.AvailableLoose}. Tradable sacks: {gemSelection.AvailableSacks} (a sack is 1000 gems).");
+			}
+
+			transferItems.AddRange(gemSelection.Items);
+		}
+
+		if (transferItems.Count == 0) {
 			string whitelistSuffix = selectionResult.WhitelistedUniqueItemCount > 0 ? $" Whitelisted unique items skipped: {selectionResult.WhitelistedUniqueItemCount}." : string.Empty;
 			string gameAppIDLabel = gameAppID.HasValue ? $" for game ID {gameAppID.Value}" : string.Empty;
 			return requestingBot.Commands.FormatBotResponse($"No unique tradable items found for {sourceBot.BotName} -> {targetBot.BotName}{gameAppIDLabel} using modes: {string.Join(", ", normalizedModes)}.{whitelistSuffix}");
@@ -146,7 +183,8 @@ public sealed class TransferService {
 			Modes = normalizedModes,
 			Force = force,
 			WhitelistedUniqueItemCount = selectionResult.WhitelistedUniqueItemCount,
-			Batches = [.. batchingService.CreateBatches(uniqueItems)]
+			GemAmount = gemAmount ?? 0,
+			Batches = [.. batchingService.CreateBatches(transferItems)]
 		};
 
 		return await ExecuteTransferAsync(requestingBot, request).ConfigureAwait(false);
@@ -209,7 +247,7 @@ public sealed class TransferService {
 			}
 		}
 
-		return requestingBot.Commands.FormatBotResponse($"Transfer {request.TransferId} completed successfully: {request.TotalItemCount} items in {completedBatchCount} batch(es). Trade offers: {(tradeOfferIds.Count > 0 ? string.Join(", ", tradeOfferIds) : "created without retrievable IDs")}{confirmationSuffix}{BuildWhitelistSummarySuffix(request)}");
+		return requestingBot.Commands.FormatBotResponse($"Transfer {request.TransferId} completed successfully: {request.TotalItemCount} items in {completedBatchCount} batch(es). Trade offers: {(tradeOfferIds.Count > 0 ? string.Join(", ", tradeOfferIds) : "created without retrievable IDs")}{confirmationSuffix}{BuildWhitelistSummarySuffix(request)}{BuildGemSummarySuffix(request)}");
 	}
 
 	private static bool IsPluginTargetCommand(string command) => command is UniqueCommand or MaxedTransferService.MaxedTransferCommand;
@@ -500,10 +538,12 @@ public sealed class TransferService {
 		}
 	}
 
-	private static (bool Force, uint? GameAppID, List<string> Modes, bool InvalidGameAppID) ParseArguments(IEnumerable<string> rawArguments) {
+	private static (bool Force, uint? GameAppID, uint? GemAmount, List<string> Modes, bool InvalidGameAppID, bool InvalidGemAmount) ParseArguments(IEnumerable<string> rawArguments) {
 		bool force = false;
 		uint? gameAppID = null;
+		uint? gemAmount = null;
 		bool invalidGameAppID = false;
+		bool invalidGemAmount = false;
 		List<string> modes = [];
 
 		foreach (string argument in rawArguments) {
@@ -512,7 +552,13 @@ public sealed class TransferService {
 					force = true;
 					break;
 				default:
-					if (uint.TryParse(argument, NumberStyles.None, CultureInfo.InvariantCulture, out uint parsedGameAppID)) {
+					if (argument.StartsWith("gems:", StringComparison.OrdinalIgnoreCase)) {
+						if (gemAmount.HasValue || !uint.TryParse(argument[5..], NumberStyles.None, CultureInfo.InvariantCulture, out uint parsedGemAmount) || (parsedGemAmount == 0)) {
+							invalidGemAmount = true;
+						} else {
+							gemAmount = parsedGemAmount;
+						}
+					} else if (uint.TryParse(argument, NumberStyles.None, CultureInfo.InvariantCulture, out uint parsedGameAppID)) {
 						if ((parsedGameAppID == 0) || gameAppID.HasValue) {
 							invalidGameAppID = true;
 						} else {
@@ -525,7 +571,7 @@ public sealed class TransferService {
 			}
 		}
 
-		return (force, gameAppID, modes, invalidGameAppID);
+		return (force, gameAppID, gemAmount, modes, invalidGameAppID, invalidGemAmount);
 	}
 
 	private static bool TryGetBot(string botName, out Bot? bot) {
@@ -539,6 +585,8 @@ public sealed class TransferService {
 	}
 
 	private static string BuildWhitelistSummarySuffix(TransferRequest request) => request.WhitelistedUniqueItemCount > 0 ? $" | whitelistedUniqueItems={request.WhitelistedUniqueItemCount}" : string.Empty;
+
+	private static string BuildGemSummarySuffix(TransferRequest request) => request.GemAmount > 0 ? $" Gems sent: {request.GemAmount}." : string.Empty;
 
 	private static string BuildMobileApprovalSummarySuffix(HashSet<ulong> mobileApprovalOfferIds) => mobileApprovalOfferIds.Count == 0
 		? string.Empty

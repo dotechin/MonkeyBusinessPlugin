@@ -8,9 +8,10 @@ internal static class CommandHelp {
 	internal static string BuildMessage(string command) {
 		string details = command.ToLowerInvariant() switch {
 			"mkt" => """
-				Usage: mkt <bot1> <bot2> [gameID] [modes] [--force|-f]
+				Usage: mkt <bot1> <bot2> [gameID] [modes] [--force|-f] [gems:<amount>]
 				Send unique items between connected ASF bots. Modes: all (default), cards, bgs, ems, boosters (bps).
 				gameID filters items by their Steam game ID; modes can be combined with commas.
+				Add gems:<amount> to send exactly that many tradable gems. Gem stacks can be split. gameID, force and the whitelist do not apply to gems.
 				--force or -f skips the destination ownership check. Booster packs always skip it and the whitelist.
 				""",
 			"maxedtransfer" => """

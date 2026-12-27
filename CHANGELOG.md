@@ -2,6 +2,14 @@
 
 All notable changes to Monkey Business Plugin will be documented here.
 
+## [4.2.5] — 2026-12-27
+
+### Added
+- Transfer: send an exact gem amount between bots with `mkt <bot1> <bot2> ... gems:<amount>`, for example `mkt MAIN DEPOSIT gems:1200`. The plugin splits gem stacks when needed, uses whole sacks only for full 1000-gem parts, and sends only tradable gems. The **Transfer** tab has a new **Gems** item type and a **Gems to send** amount box.
+
+### Removed
+- Panel: the **Pack gems** and **Unpack sacks** buttons are gone from the **Boosters** tab. The `mktboostergems` command still works. Userscript updated to `2.10.7`.
+
 ## [4.2.4] — 2026-12-27
 
 ### Changed

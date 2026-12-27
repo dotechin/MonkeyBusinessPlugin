@@ -1,6 +1,6 @@
 # Booster manager
 
-The **Boosters** tab of the Monkey Business panel shows the gems and booster packs of one ASF bot, crafts booster packs, and packs or unpacks gems. The panel keeps its help text short; this page has the full details. Gems and booster packs stay in the bot inventory.
+The **Boosters** tab of the Monkey Business panel shows the gems and booster packs of one ASF bot and crafts booster packs. The panel keeps its help text short; this page has the full details. Gems and booster packs stay in the bot inventory.
 
 ## Read boosters
 
@@ -49,14 +49,6 @@ While the queue is on, the plugin checks it every 5 minutes. For each selected g
 - When Steam refuses a craft, the panel shows the reason from Steam, and the next check tries again.
 - The panel shows the last result after each check. Click **Read boosters** again to see a new result.
 
-## Pack and unpack gems
-
-- **Pack gems:** turns each gem stack of 1000 or more into sacks of 1000 gems.
-- **Unpack sacks:** turns each sack of gems into 1000 gems.
-- All gems and sacks stay in the chosen bot inventory.
-
-Both buttons ask for confirmation and act on the whole inventory of the chosen bot.
-
 ## Commands
 
 | Command | Description |
@@ -73,5 +65,5 @@ All commands need **Master** access. The panel uses these commands.
 ## Notes
 
 - Steam lets one account craft booster packs for each game only once every 24 hours. A craft can fail during that cooldown; the panel shows the reason from Steam.
-- Packing needs a gem stack of 1000 or more in one inventory slot. Steam makes stacks of 1000 gems or more.
+- Packing is not needed to move gems between bots. Use the **Transfer** tab with **Gems** ticked, or `mkt <bot1> <bot2> gems:<amount>`. A gem stack can be split between the sender and the receiver.
 - These commands use `mkt` names, so they do not clash with the BoosterManager plugin.

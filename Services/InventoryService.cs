@@ -5,6 +5,9 @@ using MonkeyBusinessPlugin.Models;
 namespace MonkeyBusinessPlugin.Services;
 
 public sealed class InventoryService {
+	private const ulong GemsClassID = 667924416;
+	private const ulong SackOfGemsClassID = 667933237;
+
 	private static readonly IReadOnlyDictionary<string, IReadOnlySet<EAssetType>> ModeMappings = new Dictionary<string, IReadOnlySet<EAssetType>>(StringComparer.OrdinalIgnoreCase) {
 		["all"] = new HashSet<EAssetType> { EAssetType.TradingCard, EAssetType.FoilTradingCard, EAssetType.ProfileBackground, EAssetType.Emoticon, EAssetType.BoosterPack },
 		["cards"] = new HashSet<EAssetType> { EAssetType.TradingCard, EAssetType.FoilTradingCard },
@@ -100,6 +103,73 @@ public sealed class InventoryService {
 		};
 	}
 
+	public async Task<GemTransferSelection> GetGemItemsToTransferAsync(Bot sourceBot, uint amount) {
+		ArgumentNullException.ThrowIfNull(sourceBot);
+
+		List<Asset> looseStacks = [];
+		List<Asset> sacks = [];
+		ulong availableLoose = 0;
+		ulong availableSacks = 0;
+
+		await foreach (Asset asset in sourceBot.ArchiHandler.GetMyInventoryAsync(Asset.SteamAppID, Asset.SteamCommunityContextID, tradableOnly: true)) {
+			if ((asset.AppID != Asset.SteamAppID) || (asset.ContextID != Asset.SteamCommunityContextID) || !asset.Tradable || (asset.Amount == 0)) {
+				continue;
+			}
+
+			if (asset.ClassID == GemsClassID) {
+				looseStacks.Add(asset);
+				availableLoose += asset.Amount;
+			} else if (asset.ClassID == SackOfGemsClassID) {
+				sacks.Add(asset);
+				availableSacks += asset.Amount;
+			}
+		}
+
+		if (amount == 0) {
+			return new GemTransferSelection(false, [], availableLoose, availableSacks);
+		}
+
+		ulong remaining = amount;
+		List<Asset> items = [];
+
+		foreach (Asset stack in looseStacks.OrderByDescending(static stack => stack.Amount).ThenBy(static stack => stack.AssetID)) {
+			if (remaining == 0) {
+				break;
+			}
+
+			uint take = (uint) Math.Min(remaining, stack.Amount);
+			items.Add(CloneAssetWithAmount(stack, take));
+			remaining -= take;
+		}
+
+		if (remaining > 0) {
+			if ((remaining % 1000) != 0) {
+				return new GemTransferSelection(false, [], availableLoose, availableSacks);
+			}
+
+			ulong sacksNeeded = remaining / 1000;
+
+			foreach (Asset sack in sacks.OrderBy(static sack => sack.AssetID)) {
+				if (sacksNeeded == 0) {
+					break;
+				}
+
+				uint take = (uint) Math.Min(sacksNeeded, sack.Amount);
+				items.Add(CloneAssetWithAmount(sack, take));
+				sacksNeeded -= take;
+			}
+
+			if (sacksNeeded > 0) {
+				return new GemTransferSelection(false, [], availableLoose, availableSacks);
+			}
+		}
+
+		return new GemTransferSelection(true, items, availableLoose, availableSacks);
+	}
+
+	private static Asset CloneAssetWithAmount(Asset asset, uint amount) =>
+		new(asset.AppID, asset.ContextID, asset.ClassID, amount, asset.Description?.DeepClone(), asset.AssetID, asset.InstanceID);
+
 	private static bool IsEligibleAsset(Asset asset, IReadOnlySet<EAssetType> allowedTypes, bool requireTradable, uint? gameAppID = null) {
 		ArgumentNullException.ThrowIfNull(asset);
 		ArgumentNullException.ThrowIfNull(allowedTypes);
@@ -113,3 +183,5 @@ public sealed class InventoryService {
 			allowedTypes.Contains(asset.Type);
 	}
 }
+
+public sealed record GemTransferSelection(bool Success, IReadOnlyList<Asset> Items, ulong AvailableLoose, ulong AvailableSacks);

@@ -19,8 +19,9 @@ Monkey Business is an ArchiSteamFarm plugin (package: `MonkeyBusinessPlugin`) th
 - Supports persistent shortcuts for ASF and plugin commands and their arguments
 - Sends Steam chat messages and watches replies for keywords or recurring numeric checks
 - `maxedtransfer` moves spare non-foil trading cards from maxed (level 5) badges to another bot; event cards such as sale and award cards are ignored by default
+- Sends an exact gem amount between bots with `mkt <bot1> <bot2> ... gems:<amount>`; gem stacks can be split
 - Logs inventory and transfer failures through ASF logging
-- Booster manager tab: craft booster packs with gems, view owned booster packs, and pack or unpack gems on a bot
+- Booster manager tab: craft booster packs with gems and view owned booster packs
 
 ## Monkey Business panel
 
@@ -33,7 +34,7 @@ Install the [Monkey Business userscript](https://raw.githubusercontent.com/dotec
 | Whitelist | Load your public inventory. Manage `item-whitelist.json`. The plugin saves changes to its ASF plugin folder. |
 | Transfer | Send unique items from one bot to another. Shows a summary before it creates trade offers. |
 | Maxed transfer | Send spare non-foil cards from level 5 badges. Event cards are skipped by default. |
-| Boosters | Read gems and packs, craft packs, and pack or unpack gems. |
+| Boosters | Read gems and packs, and craft packs. |
 | Card trades | **Settings**, **One user**, and **Find dupes**. |
 | Message watches | Create keyword or recurring numeric watches. List and cancel them. |
 | Aliases | Create, list, remove, and run command shortcuts. |
@@ -52,7 +53,7 @@ All plugin commands require **Master** access.
 
 | Area | Command | Description |
 |---|---|---|
-| Transfer | `mkt <bot1> <bot2> [gameID] [modes] [--force\|-f]` | Send eligible unique items from one bot to another. |
+| Transfer | `mkt <bot1> <bot2> [gameID] [modes] [--force\|-f] [gems:<amount>]` | Send eligible unique items from one bot to another. Add `gems:<amount>` to send exactly that many tradable gems. |
 | Transfer | `maxedtransfer BotA BotB [--include-events]` or `maxedtransfer BotB [--include-events]` | Send non-foil cards from maxed badges; event cards are ignored unless `--include-events` is given. The one-bot form uses the bot receiving the command as the source. |
 | Transfer | `mktmaxedinfo BotA [--include-events]` | Return maxed badge and ready card counts for the Monkey Business panel. |
 | Boosters | `mktboosterinfo <bot>` | Return gem balance, owned booster packs and craftable booster packs for the Monkey Business panel. |
@@ -82,8 +83,8 @@ Whitelist entries are still enforced during transfers, but are managed with the 
 
 | Component | Version | Version metadata |
 |---|---:|---|
-| Monkey Business Plugin | `4.2.4` | [`MonkeyBusinessPlugin.csproj`](MonkeyBusinessPlugin.csproj) |
-| Monkey Business userscript | `2.10.6` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
+| Monkey Business Plugin | `4.2.5` | [`MonkeyBusinessPlugin.csproj`](MonkeyBusinessPlugin.csproj) |
+| Monkey Business userscript | `2.10.7` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
 
 ## Documentation
 

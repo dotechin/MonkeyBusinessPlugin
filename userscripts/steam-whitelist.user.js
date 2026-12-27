@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.10.6
+// @version      2.10.7
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -455,7 +455,7 @@
 
     '<section class="card hide" role="tabpanel" id="mb-panel-transfer" aria-labelledby="mb-tab-transfer">',
     '<h2>Transfer unique items</h2>',
-    '<p class="muted note">Move unique items between two bots. Review before sending.</p>',
+    '<p class="muted note">Move unique items or an exact gem amount between two bots. Review before sending.</p>',
     '<form id="mb-transfer-form" class="mb-command-form">',
     '<label>Source bot<select id="mb-transfer-source" required><option value="">Load bots first</option></select></label>',
     '<label>Destination bot<select id="mb-transfer-target" required><option value="">Load bots first</option></select></label>',
@@ -465,7 +465,9 @@
     '<label><input type="checkbox" name="mb-mode" value="bgs" checked> Backgrounds</label>',
     '<label><input type="checkbox" name="mb-mode" value="ems" checked> Emoticons</label>',
     '<label><input type="checkbox" name="mb-mode" value="boosters" checked> Boosters</label>',
+    '<label><input type="checkbox" name="mb-mode" value="gems"> Gems</label>',
     '</div></div>',
+    '<label>Gems to send<input id="mb-transfer-gems" inputmode="numeric" pattern="[0-9]*" maxlength="10" autocomplete="off" placeholder="e.g. 1200"></label>',
     '<label class="inline-check"><input id="mb-transfer-force" type="checkbox"> Force (skip ownership check)</label>',
     '<button type="submit" class="primary">Review transfer</button>',
     '</form>',
@@ -488,15 +490,13 @@
 
     '<section class="card hide" role="tabpanel" id="mb-panel-boosters" aria-labelledby="mb-tab-boosters">',
     '<h2>Booster manager</h2>',
-    '<p class="muted note">Craft packs with gems. Pack or unpack gem sacks.<span class="mb-help" tabindex="0" data-tip="Gems and packs stay on this bot.">?</span></p>',
+    '<p class="muted note">Craft packs with gems. Gems and packs stay on this bot.<span class="mb-help" tabindex="0" data-tip="Use the Transfer tab to send gems to another bot.">?</span></p>',
     '<form id="mb-boost-form" class="mb-command-form">',
     '<div class="wide mb-boost-top-row">',
     '<label>Bot<select id="mb-boost-bot" required><option value="">Load bots first</option></select></label>',
     '<button type="submit" class="primary" id="mb-boost-read">Read boosters</button>',
     '</div>',
     '<div class="wide mb-footer-row">',
-    '<button type="button" id="mb-boost-pack" disabled>Pack gems</button>',
-    '<button type="button" id="mb-boost-unpack" disabled>Unpack sacks</button>',
     '<span id="mb-boost-info" class="muted note" role="status"></span>',
     '</div>',
     '</form>',
@@ -1660,14 +1660,6 @@
       return date.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
     }
 
-    function setBoosterButtons() {
-      var data = boosterState.data;
-      var packBtn = document.getElementById("mb-boost-pack");
-      var unpackBtn = document.getElementById("mb-boost-unpack");
-      packBtn.disabled = !data;
-      unpackBtn.disabled = !data;
-    }
-
     function renderBoosterPacks() {
       var packs = document.getElementById("mb-boost-packs");
       var data = boosterState.data;
@@ -1841,7 +1833,6 @@
       var data = boosterState.data;
       var summary = document.getElementById("mb-boost-summary");
       var results = document.getElementById("mb-boost-results");
-      setBoosterButtons();
       if (!data) {
         summary.textContent = "";
         results.classList.add("hide");
@@ -5239,21 +5230,31 @@
       var source = selectedBot("mb-transfer-source");
       var target = selectedBot("mb-transfer-target");
       var gameID = document.getElementById("mb-transfer-game").value.trim();
-      var modes = Array.prototype.slice.call(document.querySelectorAll("input[name='mb-mode']:checked")).map(function (box) {
+      var checkedModes = Array.prototype.slice.call(document.querySelectorAll("input[name='mb-mode']:checked")).map(function (box) {
         return box.value;
       });
+      var gemsChecked = checkedModes.indexOf("gems") >= 0;
+      var modes = checkedModes.filter(function (mode) { return mode !== "gems"; });
+      var gemAmount = document.getElementById("mb-transfer-gems").value.trim();
       var force = document.getElementById("mb-transfer-force").checked;
       var output = document.getElementById("mb-transfer-output");
       if (!source || !target) return showCommandOutput(output, "Select both source and destination bots.", true);
       if (source === target) return showCommandOutput(output, "Source and destination bots must be different.", true);
       if (gameID && !/^\d+$/.test(gameID)) return showCommandOutput(output, "Game ID must contain digits only.", true);
-      if (!modes.length) return showCommandOutput(output, "Select at least one item type.", true);
+      if (gemsChecked && (!/^\d+$/.test(gemAmount) || parseInt(gemAmount, 10) < 1)) return showCommandOutput(output, "Enter the number of gems to send (a whole number of 1 or more).", true);
+      if (gemsChecked && parseInt(gemAmount, 10) > 4294967295) return showCommandOutput(output, "The gem amount is too large.", true);
+      if (gemsChecked && !modes.length && gameID) return showCommandOutput(output, "Game ID does not apply to gems. Clear it or select another item type.", true);
+      if (!modes.length && !gemsChecked) return showCommandOutput(output, "Select at least one item type.", true);
       var command = "mkt " + source + " " + target;
       if (gameID) command += " " + gameID;
-      command += " " + modes.join(",");
+      if (modes.length) command += " " + modes.join(",");
+      if (gemsChecked) command += " gems:" + gemAmount;
       if (force) command += " --force";
+      var types = modes.slice();
+      if (gemsChecked) types.push("gems");
       var summary = "Create a trade transfer from " + source + " to " + target +
-        "?\n\nTypes: " + modes.join(", ") + (gameID ? "\nGame ID: " + gameID : "") +
+        "?\n\nTypes: " + types.join(", ") + (gameID ? "\nGame ID: " + gameID : "") +
+        (gemsChecked ? "\nGems to send: " + gemAmount + " (exact amount; gem stacks may be split)." : "") +
         (force ? "\nForce mode: destination ownership checks are skipped." : "") +
         "\n\nASF may send one or more Steam trade offers.";
       if (!window.confirm(summary)) return;
@@ -5320,18 +5321,6 @@
       var price = Number(button.getAttribute("data-boost-price")) || 0;
       if (!window.confirm("Craft " + count + " booster pack(s) for " + name + " (app " + appID + ") on " + source + "?\n\nCost: " + formatGemCount(price * count) + " gems.")) return;
       runBoosterAction("mktbooster " + source + " " + appID + " " + count, button);
-    });
-    document.getElementById("mb-boost-pack").addEventListener("click", function () {
-      var source = boosterState.bot || selectedBot("mb-boost-bot");
-      if (!source) return;
-      if (!window.confirm("Pack gems into sacks of 1000 gems on " + source + "?\n\nThis uses gem stacks of 1000 or more in the bot inventory.")) return;
-      runBoosterAction("mktboostergems " + source + " pack", this);
-    });
-    document.getElementById("mb-boost-unpack").addEventListener("click", function () {
-      var source = boosterState.bot || selectedBot("mb-boost-bot");
-      if (!source) return;
-      if (!window.confirm("Unpack all sacks of gems into gems on " + source + "?")) return;
-      runBoosterAction("mktboostergems " + source + " unpack", this);
     });
     document.getElementById("mb-boost-auto-on").addEventListener("change", function () {
       var source = boosterState.bot || selectedBot("mb-boost-bot");
