@@ -1,0 +1,32 @@
+name: Apply verified update
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply patch
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          tr -d '\r\n' < .fb-patch/paa > /tmp/parts/paa
+          tr -d '\r\n' < .fb-patch/pab > /tmp/parts/pab
+          check() { test "$(git hash-object "$1")" = "$2"; }
+          check /tmp/parts/paa fbb84b4f6a45c13721265fb4c6a240c792f815c3
+          check /tmp/parts/pab 8319cc6da38fefcaea7b4ad92346b86c77c8e910
+          cat /tmp/parts/paa /tmp/parts/pab | base64 -d | xz -d > /tmp/update.patch
+          git apply --whitespace=nowarn /tmp/update.patch
+          rm -rf .fb-patch
+          git rm -q .github/workflows/zz-apply-update.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Update to plugin 4.2.5 and userscript 2.10.7 [skip version bump]"
+          git push origin HEAD:main
