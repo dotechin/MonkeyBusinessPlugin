@@ -2,6 +2,12 @@
 
 All notable changes to Monkey Business Plugin will be documented here.
 
+## [4.2.10] — 2026-12-28
+
+### Changed
+- Panel: **Steam Guard** cards are about twice as tall, with larger avatars and codes. They stay on the same line when the panel is wide enough, and use one line when it is narrow.
+- Panel: dragging a **Steam Guard** card is smoother. The card follows the pointer, and a dashed box shows where it will go. Release to drop it there. Userscript updated to `2.10.12`.
+
 ## [4.2.9] — 2026-12-28
 
 ### Added

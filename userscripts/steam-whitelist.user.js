@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.10.11
+// @version      2.10.12
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -378,24 +378,25 @@
     '#swm-shell .mb-mode-options label{display:flex;align-items:center;gap:5px}',
     '#swm-shell .mb-mode-options input{width:auto}',
     '#swm-shell .mb-tick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;margin-top:8px}',
-    '#swm-shell .guard-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px;align-items:stretch}',
-    '@media (max-width:760px){#swm-shell .guard-list{grid-template-columns:minmax(0,1fr)}}',
-    '#swm-shell .guard-row{display:flex;align-items:center;gap:10px;background:#16222d;border:1px solid #2c3d4d;border-radius:6px;padding:8px 10px;min-width:0}',
-    '#swm-shell .guard-row.guard-dragging{opacity:.75;border-color:#66c0f4}',
-    '#swm-shell .guard-grip{flex:none;width:14px;align-self:stretch;cursor:grab;touch-action:none;user-select:none;opacity:.7;background-image:radial-gradient(circle,#93a4b3 1.5px,transparent 1.7px);background-size:7px 7px;background-position:center;background-repeat:repeat}',
+    '#swm-shell .guard-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px;align-items:stretch}',
+    '@media (max-width:720px){#swm-shell .guard-list{grid-template-columns:minmax(0,1fr)}}',
+    '#swm-shell .guard-row{display:flex;align-items:center;gap:12px;background:#16222d;border:1px solid #2c3d4d;border-radius:6px;padding:16px 14px;min-width:0;min-height:112px}',
+    '#swm-shell .guard-row.guard-dragging{position:fixed;z-index:2147483001;margin:0;pointer-events:none;opacity:.92;border-color:#66c0f4;box-shadow:0 10px 28px rgba(0,0,0,.5);cursor:grabbing}',
+    '#swm-shell .guard-placeholder{border:2px dashed #66c0f4;border-radius:6px;background:rgba(102,192,244,.07);min-height:112px}',
+    '#swm-shell .guard-grip{flex:none;width:18px;align-self:stretch;cursor:grab;touch-action:none;user-select:none;opacity:.7;background-image:radial-gradient(circle,#93a4b3 1.5px,transparent 1.7px);background-size:7px 7px;background-position:center;background-repeat:repeat}',
     '#swm-shell .guard-grip:hover{opacity:1}',
     '#swm-shell .guard-grip:active{cursor:grabbing}',
-    '#swm-shell .guard-avatar{flex:none;width:44px;height:44px}',
-    '#swm-shell .guard-avatar img{width:44px;height:44px;border-radius:6px;border:1px solid #2c3d4d;background:#1f2c39;display:block}',
+    '#swm-shell .guard-avatar{flex:none;width:64px;height:64px}',
+    '#swm-shell .guard-avatar img{width:64px;height:64px;border-radius:6px;border:1px solid #2c3d4d;background:#1f2c39;display:block}',
     '#swm-shell .guard-who{flex:1;min-width:0}',
-    '#swm-shell .guard-name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-    '#swm-shell .guard-timer{height:4px;background:#2c3d4d;border-radius:2px;overflow:hidden;margin-top:6px}',
+    '#swm-shell .guard-name{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '#swm-shell .guard-timer{height:5px;background:#2c3d4d;border-radius:2px;overflow:hidden;margin-top:8px}',
     '#swm-shell .guard-timer span{display:block;height:100%;width:0;background:#66c0f4}',
-    '#swm-shell .guard-msg{font-size:12px;color:#93a4b3;margin-top:3px;overflow-wrap:anywhere}',
-    '#swm-shell .guard-code{flex:none;font:700 22px/1 ui-monospace,Consolas,monospace;letter-spacing:2px;color:#66c0f4}',
+    '#swm-shell .guard-msg{font-size:12px;color:#93a4b3;margin-top:4px;overflow-wrap:anywhere}',
+    '#swm-shell .guard-code{flex:none;font:700 30px/1 ui-monospace,Consolas,monospace;letter-spacing:2px;color:#66c0f4}',
     '#swm-shell .guard-code.guard-off{color:#5b6b7a}',
     '#swm-shell .guard-left{flex:none;width:30px;text-align:right;font-size:12px;color:#93a4b3}',
-    '#swm-shell .guard-copy{flex:none;padding:6px 10px;font-size:12px;min-width:64px}',
+    '#swm-shell .guard-copy{flex:none;padding:9px 12px;font-size:13px;min-width:68px}',
     '#swm-shell .mb-trades-card{margin-top:12px}',
     '#swm-shell .mb-cards-cols{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(10,auto);gap:10px 12px;margin-top:12px}',
     '@media (min-width:760px){#swm-shell .mb-cards-cols{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,auto)}}',
@@ -3094,23 +3095,33 @@
       return result;
     }
 
-    function guardRowAtPoint(x, y) {
-      var node = document.elementFromPoint(x, y);
-      while (node) {
-        if (node.classList && node.classList.contains("guard-row")) return node;
-        node = node.parentElement;
-      }
-      return null;
-    }
-
     function moveGuardDrag(event) {
       if (!guardDrag) return;
-      var list = document.getElementById("mb-guard-list");
-      var over = guardRowAtPoint(event.clientX, event.clientY);
-      if (!over || over === guardDrag.row || over.parentElement !== list) return;
-      var rect = over.getBoundingClientRect();
-      if (event.clientX < rect.left + rect.width / 2) list.insertBefore(guardDrag.row, over);
-      else list.insertBefore(guardDrag.row, over.nextSibling);
+      var drag = guardDrag;
+      drag.row.style.left = (event.clientX - drag.offsetX) + "px";
+      drag.row.style.top = (event.clientY - drag.offsetY) + "px";
+      var rows = drag.list.querySelectorAll(".guard-row");
+      var best = null;
+      var bestDist = Infinity;
+      for (var i = 0; i < rows.length; i++) {
+        var el = rows[i];
+        if (el === drag.row) continue;
+        var rect = el.getBoundingClientRect();
+        var dx = event.clientX - (rect.left + rect.width / 2);
+        var dy = event.clientY - (rect.top + rect.height / 2);
+        var dist = dx * dx + dy * dy;
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = { el: el, rect: rect };
+        }
+      }
+      if (!best) return;
+      var before;
+      if (event.clientY < best.rect.top) before = true;
+      else if (event.clientY > best.rect.bottom) before = false;
+      else before = event.clientX < best.rect.left + best.rect.width / 2;
+      if (before) drag.list.insertBefore(drag.placeholder, best.el);
+      else drag.list.insertBefore(drag.placeholder, best.el.nextSibling);
     }
 
     function saveGuardOrderFromDom() {
@@ -3144,11 +3155,21 @@
 
     function endGuardDrag() {
       if (!guardDrag) return;
-      guardDrag.row.classList.remove("guard-dragging");
+      var drag = guardDrag;
       guardDrag = null;
       document.removeEventListener("pointermove", moveGuardDrag);
       document.removeEventListener("pointerup", endGuardDrag);
       document.removeEventListener("pointercancel", endGuardDrag);
+      drag.row.classList.remove("guard-dragging");
+      drag.row.style.width = "";
+      drag.row.style.left = "";
+      drag.row.style.top = "";
+      if (drag.placeholder.parentElement === drag.list) {
+        drag.list.insertBefore(drag.row, drag.placeholder);
+      } else {
+        drag.list.appendChild(drag.row);
+      }
+      drag.placeholder.remove();
       saveGuardOrderFromDom();
     }
 
@@ -3156,8 +3177,24 @@
       if (guardDrag) return;
       if (event.button !== undefined && event.button !== 0) return;
       event.preventDefault();
-      guardDrag = { row: row, grip: grip };
+      var rect = row.getBoundingClientRect();
+      var list = row.parentElement;
+      var placeholder = document.createElement("div");
+      placeholder.className = "guard-placeholder";
+      placeholder.style.height = rect.height + "px";
+      list.insertBefore(placeholder, row);
+      row.style.width = rect.width + "px";
+      row.style.left = rect.left + "px";
+      row.style.top = rect.top + "px";
       row.classList.add("guard-dragging");
+      guardDrag = {
+        row: row,
+        grip: grip,
+        list: list,
+        placeholder: placeholder,
+        offsetX: event.clientX - rect.left,
+        offsetY: event.clientY - rect.top
+      };
       document.addEventListener("pointermove", moveGuardDrag);
       document.addEventListener("pointerup", endGuardDrag);
       document.addEventListener("pointercancel", endGuardDrag);
