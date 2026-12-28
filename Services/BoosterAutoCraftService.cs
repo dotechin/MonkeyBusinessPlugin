@@ -78,6 +78,51 @@ public sealed class BoosterAutoCraftService {
 		}
 	}
 
+	internal BoosterGemSharingSetting? GetGemSharingSetting(string botName) {
+		lock (gate) {
+			return CloneGemSharing(FindGemSharing(LoadUnsafe(), botName));
+		}
+	}
+
+	internal void SetGemSharingEnabled(string botName, bool enabled) {
+		lock (gate) {
+			BoosterAutoCraftConfiguration configuration = LoadUnsafe();
+			BoosterGemSharingSetting setting = FindOrAddGemSharing(configuration, botName);
+			setting.Enabled = enabled;
+
+			if (!enabled) {
+				ClearPending(setting);
+			}
+
+			SaveUnsafe(configuration);
+		}
+	}
+
+	internal void SetPendingGemShare(string botName, string donorName, uint amount, DateTimeOffset until) {
+		lock (gate) {
+			BoosterAutoCraftConfiguration configuration = LoadUnsafe();
+			BoosterGemSharingSetting setting = FindOrAddGemSharing(configuration, botName);
+			setting.PendingFromBot = donorName;
+			setting.PendingAmount = amount;
+			setting.PendingUntil = until;
+			SaveUnsafe(configuration);
+		}
+	}
+
+	internal void ClearPendingGemShare(string botName) {
+		lock (gate) {
+			BoosterAutoCraftConfiguration configuration = LoadUnsafe();
+			BoosterGemSharingSetting? setting = FindGemSharing(configuration, botName);
+
+			if ((setting == null) || (string.IsNullOrEmpty(setting.PendingFromBot) && (setting.PendingAmount == 0) && !setting.PendingUntil.HasValue)) {
+				return;
+			}
+
+			ClearPending(setting);
+			SaveUnsafe(configuration);
+		}
+	}
+
 	internal bool SetCooldown(string botName, uint appID, DateTimeOffset until) {
 		lock (gate) {
 			BoosterAutoCraftConfiguration configuration = LoadUnsafe();
@@ -138,6 +183,35 @@ public sealed class BoosterAutoCraftService {
 				SaveUnsafe(configuration);
 			}
 		}
+	}
+
+	private static BoosterGemSharingSetting? FindGemSharing(BoosterAutoCraftConfiguration configuration, string botName) =>
+		configuration.GemSharing.FirstOrDefault(setting => setting.BotName.Equals(botName, StringComparison.OrdinalIgnoreCase));
+
+	private static BoosterGemSharingSetting FindOrAddGemSharing(BoosterAutoCraftConfiguration configuration, string botName) {
+		BoosterGemSharingSetting? existing = FindGemSharing(configuration, botName);
+
+		if (existing != null) {
+			return existing;
+		}
+
+		BoosterGemSharingSetting setting = new() { BotName = botName };
+		configuration.GemSharing.Add(setting);
+		return setting;
+	}
+
+	private static BoosterGemSharingSetting? CloneGemSharing(BoosterGemSharingSetting? setting) => setting == null ? null : new BoosterGemSharingSetting {
+		BotName = setting.BotName,
+		Enabled = setting.Enabled,
+		PendingFromBot = setting.PendingFromBot,
+		PendingAmount = setting.PendingAmount,
+		PendingUntil = setting.PendingUntil
+	};
+
+	private static void ClearPending(BoosterGemSharingSetting setting) {
+		setting.PendingFromBot = string.Empty;
+		setting.PendingAmount = 0;
+		setting.PendingUntil = null;
 	}
 
 	private BoosterAutoCraftConfiguration LoadUnsafe() {

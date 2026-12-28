@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.10.7
+// @version      2.10.11
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -359,9 +359,12 @@
     '#swm-shell .mb-footer-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}',
     '#swm-shell .mb-footer-row input{flex:1 1 220px;min-width:0;width:auto}',
     '#swm-shell .mb-footer-row button{flex:0 0 auto;white-space:nowrap}',
-    '#swm-shell .mb-boost-top-row{display:flex;align-items:flex-end;gap:8px;flex-wrap:nowrap}',
-    '#swm-shell .mb-boost-top-row label{flex:1 1 auto;min-width:0}',
-    '#swm-shell .mb-boost-top-row button{flex:0 0 auto;white-space:nowrap}',
+    '#swm-shell .mb-boost-bottom-row{display:grid;grid-template-columns:minmax(110px,190px) auto minmax(0,1fr);gap:8px;align-items:start;margin-top:12px}',
+    '#swm-shell .mb-boost-bottom-row label{min-width:0}',
+    '#swm-shell .mb-boost-bottom-row button{align-self:end;white-space:nowrap}',
+    '#swm-shell .mb-boost-bottom-row .mb-output{min-width:0;margin-top:0}',
+    '#swm-shell .mb-boost-share{margin-top:10px}',
+    '@media (max-width:560px){#swm-shell .mb-boost-bottom-row{grid-template-columns:minmax(0,1fr) auto}#swm-shell .mb-boost-bottom-row .mb-output{grid-column:1/-1}}',
     '#swm-shell .mb-key-row{display:flex;gap:8px;align-items:center;flex-wrap:nowrap}',
     '#swm-shell .mb-key-row input{flex:1 1 auto;min-width:0;width:auto}',
     '#swm-shell .mb-key-row button{flex:0 0 auto;white-space:nowrap}',
@@ -375,8 +378,13 @@
     '#swm-shell .mb-mode-options label{display:flex;align-items:center;gap:5px}',
     '#swm-shell .mb-mode-options input{width:auto}',
     '#swm-shell .mb-tick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;margin-top:8px}',
-    '#swm-shell .guard-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}',
-    '#swm-shell .guard-row{display:flex;align-items:center;gap:12px;background:#16222d;border:1px solid #2c3d4d;border-radius:6px;padding:8px 12px}',
+    '#swm-shell .guard-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px;align-items:stretch}',
+    '@media (max-width:760px){#swm-shell .guard-list{grid-template-columns:minmax(0,1fr)}}',
+    '#swm-shell .guard-row{display:flex;align-items:center;gap:10px;background:#16222d;border:1px solid #2c3d4d;border-radius:6px;padding:8px 10px;min-width:0}',
+    '#swm-shell .guard-row.guard-dragging{opacity:.75;border-color:#66c0f4}',
+    '#swm-shell .guard-grip{flex:none;width:14px;align-self:stretch;cursor:grab;touch-action:none;user-select:none;opacity:.7;background-image:radial-gradient(circle,#93a4b3 1.5px,transparent 1.7px);background-size:7px 7px;background-position:center;background-repeat:repeat}',
+    '#swm-shell .guard-grip:hover{opacity:1}',
+    '#swm-shell .guard-grip:active{cursor:grabbing}',
     '#swm-shell .guard-avatar{flex:none;width:44px;height:44px}',
     '#swm-shell .guard-avatar img{width:44px;height:44px;border-radius:6px;border:1px solid #2c3d4d;background:#1f2c39;display:block}',
     '#swm-shell .guard-who{flex:1;min-width:0}',
@@ -491,17 +499,10 @@
     '<section class="card hide" role="tabpanel" id="mb-panel-boosters" aria-labelledby="mb-tab-boosters">',
     '<h2>Booster manager</h2>',
     '<p class="muted note">Craft packs with gems. Gems and packs stay on this bot.<span class="mb-help" tabindex="0" data-tip="Use the Transfer tab to send gems to another bot.">?</span></p>',
-    '<form id="mb-boost-form" class="mb-command-form">',
-    '<div class="wide mb-boost-top-row">',
-    '<label>Bot<select id="mb-boost-bot" required><option value="">Load bots first</option></select></label>',
-    '<button type="submit" class="primary" id="mb-boost-read">Read boosters</button>',
-    '</div>',
-    '<div class="wide mb-footer-row">',
-    '<span id="mb-boost-info" class="muted note" role="status"></span>',
-    '</div>',
-    '</form>',
+    '<p id="mb-boost-info" class="muted note" role="status"></p>',
     '<p id="mb-boost-summary" class="muted note" role="status"></p>',
     '<div id="mb-boost-results" class="hide">',
+    '<div class="mb-boost-share"><label class="inline-check"><input type="checkbox" id="mb-boost-share-gems" disabled> Allow gems from other bots<span class="mb-help" tabindex="0" data-tip="When gems are low, the missing amount for one pack is shared from another bot. Off by default.">?</span></label></div>',
     '<label class="wide"><span>Find game <span class="mb-help" tabindex="0" data-tip="Filters the craft list by name.">?</span></span><input id="mb-boost-filter" type="text" maxlength="100" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Filter games by name" aria-label="Filter games by name"></label>',
     '<h2 style="margin-top:16px">Craft packs</h2>',
     '<div id="mb-boost-list" class="mb-boost-list"></div>',
@@ -512,7 +513,11 @@
     '<label class="inline-check"><input type="checkbox" id="mb-boost-auto-on" disabled> Keep crafting for this bot</label>',
     '<div id="mb-boost-auto-list" class="mb-boost-list"></div>',
     '</div>',
+    '<form id="mb-boost-form" class="mb-boost-bottom-row">',
+    '<label>Bot<select id="mb-boost-bot" required><option value="">Load bots first</option></select></label>',
+    '<button type="submit" class="primary" id="mb-boost-read">Read boosters</button>',
     '<pre id="mb-boost-output" class="mb-output hide" aria-live="polite"></pre>',
+    '</form>',
     '</section>',
 
     '<section class="card hide" role="tabpanel" id="mb-panel-watches" aria-labelledby="mb-tab-watches">',
@@ -573,7 +578,7 @@
 
     '<section class="card hide" role="tabpanel" id="mb-panel-guard" aria-labelledby="mb-tab-guard">',
     '<h2>Steam Guard codes</h2>',
-    '<p class="muted note">Live 2FA codes for bots with ASF 2FA. Codes change every 30 seconds.</p>',
+    '<p class="muted note">Live 2FA codes for bots with ASF 2FA. Codes change every 30 seconds.<span class="mb-help" tabindex="0" data-tip="Drag a card by its dots to move it. The order is saved in this browser.">?</span></p>',
     '<p id="mb-guard-info" class="muted note" role="status">Load bots, then open this tab to read codes.</p>',
     '<div id="mb-guard-list" class="guard-list"></div>',
     '</section>',
@@ -1833,6 +1838,11 @@
       var data = boosterState.data;
       var summary = document.getElementById("mb-boost-summary");
       var results = document.getElementById("mb-boost-results");
+      var shareBox = document.getElementById("mb-boost-share-gems");
+      if (shareBox) {
+        shareBox.disabled = !data;
+        shareBox.checked = Boolean(data && data.GemSharingEnabled);
+      }
       if (!data) {
         summary.textContent = "";
         results.classList.add("hide");
@@ -3048,6 +3058,110 @@
 
     /* ---------- Steam Guard codes (ASF 2FA) ---------- */
     var GUARD_DEFAULT_AVATAR = "fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb";
+    var GUARD_ORDER_KEY = "swm-guard-order-v1";
+    var guardDrag = null;
+
+    function readGuardOrder() {
+      try {
+        var saved = JSON.parse(localStorage.getItem(GUARD_ORDER_KEY) || "[]");
+        if (!Array.isArray(saved)) return [];
+        return saved.filter(function (name) { return typeof name === "string"; });
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function saveGuardOrder(names) {
+      try { localStorage.setItem(GUARD_ORDER_KEY, JSON.stringify(names)); } catch (error) { /* ignored */ }
+    }
+
+    /* Saved order first, then new bots in the order ASF returned them. */
+    function orderedGuardNames() {
+      var saved = readGuardOrder();
+      var byLower = {};
+      botNames.forEach(function (name) { byLower[name.toLowerCase()] = name; });
+      var used = {};
+      var result = [];
+      saved.forEach(function (raw) {
+        var name = byLower[String(raw || "").toLowerCase()];
+        if (!name || used[name]) return;
+        used[name] = true;
+        result.push(name);
+      });
+      botNames.forEach(function (name) {
+        if (!used[name]) result.push(name);
+      });
+      return result;
+    }
+
+    function guardRowAtPoint(x, y) {
+      var node = document.elementFromPoint(x, y);
+      while (node) {
+        if (node.classList && node.classList.contains("guard-row")) return node;
+        node = node.parentElement;
+      }
+      return null;
+    }
+
+    function moveGuardDrag(event) {
+      if (!guardDrag) return;
+      var list = document.getElementById("mb-guard-list");
+      var over = guardRowAtPoint(event.clientX, event.clientY);
+      if (!over || over === guardDrag.row || over.parentElement !== list) return;
+      var rect = over.getBoundingClientRect();
+      if (event.clientX < rect.left + rect.width / 2) list.insertBefore(guardDrag.row, over);
+      else list.insertBefore(guardDrag.row, over.nextSibling);
+    }
+
+    function saveGuardOrderFromDom() {
+      var list = document.getElementById("mb-guard-list");
+      if (!list) return;
+      var rows = list.querySelectorAll(".guard-row");
+      var names = [];
+      for (var i = 0; i < rows.length; i++) {
+        var name = rows[i].getAttribute("data-name");
+        if (name) names.push(name);
+      }
+      saveGuardOrder(names);
+      if (guardRows.length > 1) {
+        var byName = {};
+        guardRows.forEach(function (row) { byName[row.name] = row; });
+        var ordered = [];
+        names.forEach(function (name) {
+          if (!byName[name]) return;
+          ordered.push(byName[name]);
+          delete byName[name];
+        });
+        guardRows.forEach(function (row) {
+          if (byName[row.name]) {
+            ordered.push(row);
+            delete byName[row.name];
+          }
+        });
+        guardRows = ordered;
+      }
+    }
+
+    function endGuardDrag() {
+      if (!guardDrag) return;
+      guardDrag.row.classList.remove("guard-dragging");
+      guardDrag = null;
+      document.removeEventListener("pointermove", moveGuardDrag);
+      document.removeEventListener("pointerup", endGuardDrag);
+      document.removeEventListener("pointercancel", endGuardDrag);
+      saveGuardOrderFromDom();
+    }
+
+    function startGuardDrag(event, row, grip) {
+      if (guardDrag) return;
+      if (event.button !== undefined && event.button !== 0) return;
+      event.preventDefault();
+      guardDrag = { row: row, grip: grip };
+      row.classList.add("guard-dragging");
+      document.addEventListener("pointermove", moveGuardDrag);
+      document.addEventListener("pointerup", endGuardDrag);
+      document.addEventListener("pointercancel", endGuardDrag);
+    }
 
     function guardBotName(raw) {
       var name = String(raw || "");
@@ -3121,10 +3235,11 @@
         setGuardInfo("Load bots first to see their Steam Guard codes.", false);
         return;
       }
-      botNames.forEach(function (name) {
+      orderedGuardNames().forEach(function (name) {
         var bot = guardBots[name] || {};
         var row = document.createElement("div");
         row.className = "guard-row";
+        row.setAttribute("data-name", name);
         var avatar = document.createElement("div");
         avatar.className = "guard-avatar";
         var img = document.createElement("img");
@@ -3161,11 +3276,19 @@
         });
         var left = document.createElement("div");
         left.className = "guard-left";
+        var grip = document.createElement("span");
+        grip.className = "guard-grip";
+        grip.title = "Drag to move this card";
+        grip.setAttribute("aria-hidden", "true");
+        grip.addEventListener("pointerdown", function (event) {
+          startGuardDrag(event, row, grip);
+        });
         row.appendChild(avatar);
         row.appendChild(who);
         row.appendChild(code);
         row.appendChild(copy);
         row.appendChild(left);
+        row.appendChild(grip);
         list.appendChild(row);
         guardRows.push({ name: name, code: code, bar: bar, left: left, msg: msg, timer: timer, copy: copy, period: 0 });
       });
@@ -5319,7 +5442,9 @@
       var appID = button.getAttribute("data-boost-craft");
       var name = button.getAttribute("data-boost-name") || ("App " + appID);
       var price = Number(button.getAttribute("data-boost-price")) || 0;
-      if (!window.confirm("Craft " + count + " booster pack(s) for " + name + " (app " + appID + ") on " + source + "?\n\nCost: " + formatGemCount(price * count) + " gems.")) return;
+      var shareBox = document.getElementById("mb-boost-share-gems");
+      var shareNote = shareBox && shareBox.checked ? "\n\nIf gems are low, the missing amount for one pack will be shared from another bot." : "";
+      if (!window.confirm("Craft " + count + " booster pack(s) for " + name + " (app " + appID + ") on " + source + "?\n\nCost: " + formatGemCount(price * count) + " gems." + shareNote)) return;
       runBoosterAction("mktbooster " + source + " " + appID + " " + count, button);
     });
     document.getElementById("mb-boost-auto-on").addEventListener("change", function () {
@@ -5331,6 +5456,16 @@
         return;
       }
       runBoosterAction("mktboosterauto " + source + " " + (enabled ? "on" : "off"), null);
+    });
+    document.getElementById("mb-boost-share-gems").addEventListener("change", function () {
+      var source = boosterState.bot || selectedBot("mb-boost-bot");
+      if (!source) return;
+      var enabled = this.checked;
+      if (enabled && !window.confirm("Allow gem sharing for booster crafts on " + source + "?\n\nWhen gems are low, only the missing amount for one pack is shared from another bot.")) {
+        this.checked = false;
+        return;
+      }
+      runBoosterAction("mktboostershare " + source + " " + (enabled ? "on" : "off"), null);
     });
     document.getElementById("mb-boost-auto-list").addEventListener("click", function (event) {
       var button = event.target && event.target.closest ? event.target.closest("button[data-boost-auto-remove]") : null;

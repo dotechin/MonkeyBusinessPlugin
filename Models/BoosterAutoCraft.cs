@@ -2,6 +2,15 @@ namespace MonkeyBusinessPlugin.Models;
 
 public sealed class BoosterAutoCraftConfiguration {
 	public List<BoosterAutoCraftRule> Rules { get; set; } = [];
+	public List<BoosterGemSharingSetting> GemSharing { get; set; } = [];
+}
+
+public sealed class BoosterGemSharingSetting {
+	public string BotName { get; set; } = string.Empty;
+	public bool Enabled { get; set; }
+	public string PendingFromBot { get; set; } = string.Empty;
+	public uint PendingAmount { get; set; }
+	public DateTimeOffset? PendingUntil { get; set; }
 }
 
 public sealed class BoosterAutoCraftRule {

@@ -83,7 +83,7 @@ public sealed class TransferService {
 			BoosterService.BoosterInfoCommand => await BoosterService.Instance.HandleBoosterInfoAsync(bot, access, args).ConfigureAwait(false),
 			BoosterService.BoosterCommand => await BoosterService.Instance.HandleBoosterAsync(bot, access, args).ConfigureAwait(false),
 			BoosterService.BoosterGemsCommand => await BoosterService.Instance.HandleBoosterGemsAsync(bot, access, args).ConfigureAwait(false),
-			BoosterService.BoosterAutoCommand or BoosterService.BoosterAutoAddCommand or BoosterService.BoosterAutoRemoveCommand => await BoosterService.Instance.HandleBoosterAutoAsync(bot, access, args).ConfigureAwait(false),
+			BoosterService.BoosterAutoCommand or BoosterService.BoosterAutoAddCommand or BoosterService.BoosterAutoRemoveCommand or BoosterService.BoosterShareCommand => await BoosterService.Instance.HandleBoosterAutoAsync(bot, access, args).ConfigureAwait(false),
 			WhitelistCommand or WhitelistSaveCommand => HandleWhitelistCommand(bot, access, command, args),
 			PanelLoadCommand or PanelSaveCommand => HandlePanelDataCommand(bot, access, command, args),
 			_ => null
@@ -254,7 +254,7 @@ public sealed class TransferService {
 
 	private static bool IsTargetCommand(string command) => IsPluginTargetCommand(command) || command is WatchCommand or WatchRepeatCommand or WatchListCommand or WatchCancelCommand or WatchNotificationsCommand || CommandAliasService.IsAsfCommand(command);
 
-	private static bool IsKnownCommand(string command) => IsPluginTargetCommand(command) || command is AliasAddCommand or AliasListCommand or AliasRemoveCommand or WatchCommand or WatchRepeatCommand or WatchListCommand or WatchCancelCommand or WatchNotificationsCommand or WhitelistCommand or WhitelistSaveCommand or PanelLoadCommand or PanelSaveCommand or MaxedTransferService.MaxedInfoCommand or BoosterService.BoosterInfoCommand or BoosterService.BoosterCommand or BoosterService.BoosterGemsCommand or BoosterService.BoosterAutoCommand or BoosterService.BoosterAutoAddCommand or BoosterService.BoosterAutoRemoveCommand;
+	private static bool IsKnownCommand(string command) => IsPluginTargetCommand(command) || command is AliasAddCommand or AliasListCommand or AliasRemoveCommand or WatchCommand or WatchRepeatCommand or WatchListCommand or WatchCancelCommand or WatchNotificationsCommand or WhitelistCommand or WhitelistSaveCommand or PanelLoadCommand or PanelSaveCommand or MaxedTransferService.MaxedInfoCommand or BoosterService.BoosterInfoCommand or BoosterService.BoosterCommand or BoosterService.BoosterGemsCommand or BoosterService.BoosterAutoCommand or BoosterService.BoosterAutoAddCommand or BoosterService.BoosterAutoRemoveCommand or BoosterService.BoosterShareCommand;
 
 	internal void StartWatchScheduler() => _ = WatchSchedulerAsync();
 

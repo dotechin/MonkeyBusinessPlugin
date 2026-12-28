@@ -21,7 +21,7 @@ Monkey Business is an ArchiSteamFarm plugin (package: `MonkeyBusinessPlugin`) th
 - `maxedtransfer` moves spare non-foil trading cards from maxed (level 5) badges to another bot; event cards such as sale and award cards are ignored by default
 - Sends an exact gem amount between bots with `mkt <bot1> <bot2> ... gems:<amount>`; gem stacks can be split
 - Logs inventory and transfer failures through ASF logging
-- Booster manager tab: craft booster packs with gems and view owned booster packs
+- Booster manager tab: craft booster packs with gems, view owned booster packs, and opt in to share the missing gems for one pack from another bot
 
 ## Monkey Business panel
 
@@ -38,7 +38,7 @@ Install the [Monkey Business userscript](https://raw.githubusercontent.com/dotec
 | Card trades | **Settings**, **One user**, and **Find dupes**. |
 | Message watches | Create keyword or recurring numeric watches. List and cancel them. |
 | Aliases | Create, list, remove, and run command shortcuts. |
-| Steam Guard | Live 2FA codes for ASF bots with ASF 2FA active. Copy button and 30-second timer. |
+| Steam Guard | Live 2FA codes for ASF bots with ASF 2FA active. Two-column cards, drag to reorder, copy button, and 30-second timer. |
 
 ### Panel details
 
@@ -62,6 +62,7 @@ All plugin commands require **Master** access.
 | Boosters | `mktboosterauto <bot> <on\|off>` | Turn automatic booster crafting on or off for one bot. |
 | Boosters | `mktboosterautoadd <bot> <appID>` | Add a game to the automatic booster craft queue. |
 | Boosters | `mktboosterautoremove <bot> <appID>` | Remove a game from the automatic booster craft queue. |
+| Boosters | `mktboostershare <bot> <on\|off>` | Turn gem sharing for booster crafting on or off for one bot. Off by default. |
 | Aliases | `mktaliasadd <alias> <command> [arguments]` | Create a shortcut for a supported ASF or plugin command. |
 | Aliases | `mktaliaslist` | List saved shortcuts. |
 | Aliases | `mktaliasremove <alias>` | Remove a shortcut. |
@@ -83,8 +84,8 @@ Whitelist entries are still enforced during transfers, but are managed with the 
 
 | Component | Version | Version metadata |
 |---|---:|---|
-| Monkey Business Plugin | `4.2.5` | [`MonkeyBusinessPlugin.csproj`](MonkeyBusinessPlugin.csproj) |
-| Monkey Business userscript | `2.10.7` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
+| Monkey Business Plugin | `4.2.9` | [`MonkeyBusinessPlugin.csproj`](MonkeyBusinessPlugin.csproj) |
+| Monkey Business userscript | `2.10.11` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
 
 ## Documentation
 

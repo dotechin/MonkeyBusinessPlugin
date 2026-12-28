@@ -21,11 +21,13 @@ The userscript manager menu shows the same monkey-head icon as the button.
 | Card trades | **Settings**, **One user**, and **Find dupes**. | [Card finder](card-finder.md), [Dupe finder](dupe-finder.md) |
 | Message watches | Create keyword or recurring numeric watches. List and cancel them. | [Steam message watches](message-watches.md) |
 | Aliases | Create, list, remove, and run command shortcuts. | [Command aliases](command-aliases.md) |
-| Steam Guard | Live 2FA codes for ASF bots with ASF 2FA active. Copy button and 30-second timer. | |
+| Steam Guard | Live 2FA codes for ASF bots with ASF 2FA active. Two-column cards, drag to reorder, copy button, and 30-second timer. | |
 
 ## Steam Guard tab
 
 The **Steam Guard** tab shows live 2FA codes for ASF bots that have ASF 2FA active. Each code is valid for 30 seconds, then ASF supplies the next code. Use the copy button to copy a code. Load bots first, then open the tab to read the codes.
+
+The bot cards sit in two columns, with equal heights, so four bots form a 2x2 grid. On a narrow screen the cards use one column. Drag a card by its dotted grip to change the order. The order is saved in this browser (`swm-guard-order-v1`), so it stays after a reload. New bots go at the end of the list.
 
 ## Panel behavior
 

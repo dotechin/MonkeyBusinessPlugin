@@ -19,6 +19,7 @@ public sealed class BoosterService {
 	public const string BoosterAutoCommand = "mktboosterauto";
 	public const string BoosterAutoAddCommand = "mktboosterautoadd";
 	public const string BoosterAutoRemoveCommand = "mktboosterautoremove";
+	public const string BoosterShareCommand = "mktboostershare";
 	public const int AutoCraftIntervalMinutes = 5;
 
 	private const ulong GemsClassID = 667924416;
@@ -28,6 +29,7 @@ public sealed class BoosterService {
 	private const int TradabilityTradable = 1;
 	private const int TradabilityDefault = 2;
 	private const int TradabilityUntradable = 3;
+	private static readonly TimeSpan GemSharePendingTimeout = TimeSpan.FromHours(1);
 
 	private static readonly Regex GooAmountRegex = new(@"parseFloat\s*\(\s*""(\d+)""", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 	private static readonly Regex BoosterListRegex = new(@"\[\{""[\s\S]*?}]", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(2));
@@ -38,6 +40,7 @@ public sealed class BoosterService {
 	public static BoosterService Instance { get; } = new();
 
 	private readonly BoosterAutoCraftService autoCraftService;
+	private readonly InventoryService inventoryService = new();
 	private readonly SemaphoreSlim autoCraftRunGate = new(1, 1);
 	private int autoCraftSchedulerStarted;
 
@@ -73,7 +76,8 @@ public sealed class BoosterService {
 		try {
 			BoosterInventory inventory = await ReadBoosterInventoryAsync(targetBot).ConfigureAwait(false);
 			BoosterPage page = await ReadBoosterPageAsync(targetBot).ConfigureAwait(false);
-			List<BoosterAutoCraftRule> autoRules = autoCraftService.Load().Rules
+			BoosterAutoCraftConfiguration autoConfiguration = autoCraftService.Load();
+			List<BoosterAutoCraftRule> autoRules = autoConfiguration.Rules
 				.Where(rule => rule.BotName.Equals(targetBot.BotName, StringComparison.OrdinalIgnoreCase))
 				.OrderBy(static rule => rule.Name, StringComparer.OrdinalIgnoreCase)
 				.ThenBy(static rule => rule.AppID)
@@ -103,6 +107,7 @@ public sealed class BoosterService {
 					entry.AvailableAtUnix
 				}).ToList(),
 				AutoEnabled = autoRules.Any(static rule => rule.Enabled),
+				GemSharingEnabled = autoConfiguration.GemSharing.Any(setting => setting.Enabled && setting.BotName.Equals(targetBot.BotName, StringComparison.OrdinalIgnoreCase)),
 				AutoIntervalMinutes = AutoCraftIntervalMinutes,
 				AutoRules = autoRules.Select(static rule => new {
 					rule.AppID,
@@ -180,9 +185,35 @@ public sealed class BoosterService {
 			uint untradableGems = page.UntradableGems;
 			uint crafted = 0;
 			string error = string.Empty;
+			bool shareEnabled = autoCraftService.GetGemSharingSetting(targetBot.BotName)?.Enabled == true;
+
+			if (shareEnabled && (totalGems >= entry.Price)) {
+				autoCraftService.ClearPendingGemShare(targetBot.BotName);
+			}
 
 			for (uint index = 0; index < count; index++) {
 				if (totalGems < entry.Price) {
+					uint missing = entry.Price - totalGems;
+
+					if (shareEnabled) {
+						DateTimeOffset shareNow = DateTimeOffset.UtcNow;
+						BoosterGemSharingSetting? shareSetting = autoCraftService.GetGemSharingSetting(targetBot.BotName);
+
+						if (HasPendingGemShare(shareSetting, shareNow)) {
+							return requestingBot.Commands.FormatBotResponse($"Not enough gems: a pack costs {entry.Price} and {targetBot.BotName} has {totalGems}. A share of {shareSetting!.PendingAmount} gems from {shareSetting.PendingFromBot} is pending. Try again after the trade is accepted.");
+						}
+
+						GemShareOutcome share = await TryShareGemsAsync(targetBot, missing).ConfigureAwait(false);
+
+						if (share.Success) {
+							autoCraftService.SetPendingGemShare(targetBot.BotName, share.DonorName, missing, shareNow.Add(GemSharePendingTimeout));
+							return requestingBot.Commands.FormatBotResponse($"Shared {missing} gems from {share.DonorName} to {targetBot.BotName} for {entry.Name} (app {entry.AppID}). {targetBot.BotName} has {totalGems} of {entry.Price} gems. Click Craft again after the trade is accepted.{share.Detail}");
+						}
+
+						error = $"Not enough gems: a pack costs {entry.Price} and {targetBot.BotName} has {totalGems}. Could not share {missing} gems: {share.Detail}";
+						break;
+					}
+
 					error = $"Not enough gems: a pack costs {entry.Price} and {targetBot.BotName} has {totalGems}.";
 					break;
 				}
@@ -218,6 +249,7 @@ public sealed class BoosterService {
 				return requestingBot.Commands.FormatBotResponse(string.IsNullOrEmpty(error) ? "No booster pack was crafted." : error);
 			}
 
+			autoCraftService.ClearPendingGemShare(targetBot.BotName);
 			DateTimeOffset cooldownUntil = DateTimeOffset.UtcNow.AddHours(BoosterCooldownHours);
 			autoCraftService.SetCooldown(targetBot.BotName, entry.AppID, cooldownUntil);
 			string message = $"Crafted {crafted} booster pack(s) for {entry.Name} (app {entry.AppID}) on {targetBot.BotName}. Gems left: {totalGems}. Next craft for this game is after {FormatTime(cooldownUntil)}.";
@@ -361,6 +393,25 @@ public sealed class BoosterService {
 				: $"Auto-craft is off for {targetBot.BotName}. Selected games stay in the queue.");
 		}
 
+		if (command == BoosterShareCommand) {
+			if ((args.Count != 3) || (args[2].ToLowerInvariant() is not ("on" or "off"))) {
+				return requestingBot.Commands.FormatBotResponse($"Usage: {BoosterShareCommand} <bot> <on|off>");
+			}
+
+			Bot? targetBot = Bot.GetBot(args[1]);
+
+			if (targetBot == null) {
+				return requestingBot.Commands.FormatBotResponse($"Bot {args[1]} is not a bot registered in ASF.");
+			}
+
+			bool enabled = args[2].Equals("on", StringComparison.OrdinalIgnoreCase);
+			autoCraftService.SetGemSharingEnabled(targetBot.BotName, enabled);
+
+			return requestingBot.Commands.FormatBotResponse(enabled
+				? $"Gem sharing is on for {targetBot.BotName}. If gems are low, the missing amount for one pack is shared from another bot."
+				: $"Gem sharing is off for {targetBot.BotName}.");
+		}
+
 		if (command is not (BoosterAutoAddCommand or BoosterAutoRemoveCommand)) {
 			return requestingBot.Commands.FormatBotResponse($"Usage: {BoosterAutoAddCommand} <bot> <appID> or {BoosterAutoRemoveCommand} <bot> <appID>");
 		}
@@ -454,6 +505,11 @@ public sealed class BoosterService {
 				DateTimeOffset now = DateTimeOffset.UtcNow;
 				List<BoosterAutoCraftUpdate> updates = [];
 				Bot? bot = Bot.GetBot(botName);
+				BoosterGemSharingSetting? shareSetting = configuration.GemSharing.FirstOrDefault(setting => setting.BotName.Equals(botName, StringComparison.OrdinalIgnoreCase));
+				bool shareEnabled = shareSetting?.Enabled == true;
+				bool sharePending = HasPendingGemShare(shareSetting, now);
+				string pendingFrom = sharePending ? shareSetting!.PendingFromBot : string.Empty;
+				uint pendingAmount = sharePending ? shareSetting!.PendingAmount : 0;
 
 				if (bot == null) {
 					foreach (BoosterAutoCraftRule rule in group) {
@@ -513,6 +569,29 @@ public sealed class BoosterService {
 					}
 
 					if (totalGems < entry.Price) {
+						uint missing = entry.Price - totalGems;
+
+						if (shareEnabled) {
+							if (sharePending) {
+								updates.Add(new BoosterAutoCraftUpdate(rule.AppID, entry.Name, $"Waiting for gems: share of {pendingAmount} from {pendingFrom} is pending.", false, now));
+								continue;
+							}
+
+							GemShareOutcome share = await TryShareGemsAsync(bot, missing).ConfigureAwait(false);
+
+							if (share.Success) {
+								autoCraftService.SetPendingGemShare(bot.BotName, share.DonorName, missing, now.Add(GemSharePendingTimeout));
+								sharePending = true;
+								pendingFrom = share.DonorName;
+								pendingAmount = missing;
+								updates.Add(new BoosterAutoCraftUpdate(rule.AppID, entry.Name, $"Waiting for gems: shared {missing} gems from {share.DonorName}. Craft will run after the trade is accepted.{share.Detail}", false, now));
+							} else {
+								updates.Add(new BoosterAutoCraftUpdate(rule.AppID, entry.Name, $"Waiting for gems: has {totalGems}, needs {entry.Price}. Could not share {missing} gems: {share.Detail}", false, now));
+							}
+
+							continue;
+						}
+
 						updates.Add(new BoosterAutoCraftUpdate(rule.AppID, entry.Name, $"Waiting for gems: has {totalGems}, needs {entry.Price}.", false, now));
 						continue;
 					}
@@ -536,6 +615,8 @@ public sealed class BoosterService {
 						ApplyCraftCost(entry.Price, preference, ref tradableGems, ref untradableGems);
 					}
 
+					autoCraftService.ClearPendingGemShare(bot.BotName);
+					sharePending = false;
 					DateTimeOffset nextCraft = now.AddHours(BoosterCooldownHours);
 					updates.Add(new BoosterAutoCraftUpdate(rule.AppID, entry.Name, $"Crafted 1 pack. Gems left: {totalGems}. Next craft after {FormatTime(nextCraft)}.", true, now, nextCraft));
 					ASF.ArchiLogger.LogGenericInfo($"Monkey Business auto-craft: crafted {entry.Name} (app {entry.AppID}) on {bot.BotName}.");
@@ -546,6 +627,87 @@ public sealed class BoosterService {
 		} finally {
 			autoCraftRunGate.Release();
 		}
+	}
+
+	private static bool HasPendingGemShare(BoosterGemSharingSetting? setting, DateTimeOffset now) =>
+		(setting != null) && !string.IsNullOrEmpty(setting.PendingFromBot) && (setting.PendingAmount > 0) && setting.PendingUntil.HasValue && (setting.PendingUntil.Value > now);
+
+	private async Task<GemShareOutcome> TryShareGemsAsync(Bot targetBot, uint amount) {
+		if (!targetBot.IsConnectedAndLoggedOn) {
+			return GemShareOutcome.Failed($"{targetBot.BotName} must be connected and logged on.");
+		}
+
+		string? tradeToken;
+
+		try {
+			tradeToken = await targetBot.ArchiHandler.GetTradeToken().ConfigureAwait(false);
+		} catch (Exception exception) {
+			targetBot.ArchiLogger.LogGenericWarningException(exception);
+			return GemShareOutcome.Failed($"Failed to fetch {targetBot.BotName}'s trade token: {exception.Message}");
+		}
+
+		IReadOnlyDictionary<string, Bot>? bots = Bot.BotsReadOnly;
+
+		if (bots == null) {
+			return GemShareOutcome.Failed("No ASF bots are loaded.");
+		}
+
+		List<GemShareCandidate> candidates = [];
+
+		foreach (Bot donor in bots.Values) {
+			if (ReferenceEquals(donor, targetBot) || donor.BotName.Equals(targetBot.BotName, StringComparison.OrdinalIgnoreCase) || !donor.IsConnectedAndLoggedOn) {
+				continue;
+			}
+
+			try {
+				GemTransferSelection selection = await inventoryService.GetGemItemsToTransferAsync(donor, amount).ConfigureAwait(false);
+
+				if (!selection.Success) {
+					continue;
+				}
+
+				ulong tradableGems = selection.AvailableLoose + (selection.AvailableSacks * 1000UL);
+				candidates.Add(new GemShareCandidate(donor, selection.Items, tradableGems));
+			} catch (Exception exception) {
+				donor.ArchiLogger.LogGenericWarningException(exception);
+			}
+		}
+
+		if (candidates.Count == 0) {
+			return GemShareOutcome.Failed($"No other online bot can send {amount} tradable gems (loose gems and whole 1000-gem sacks).");
+		}
+
+		string lastError = string.Empty;
+
+		foreach (GemShareCandidate candidate in candidates.OrderByDescending(static candidate => candidate.TradableGems).ThenBy(static candidate => candidate.Bot.BotName, StringComparer.OrdinalIgnoreCase)) {
+			try {
+				(bool success, _, HashSet<ulong>? mobileOffersRequiringApproval) = await candidate.Bot.ArchiWebHandler.SendTradeOffer(targetBot.SteamID, itemsToGive: candidate.Items, token: string.IsNullOrEmpty(tradeToken) ? null : tradeToken, customMessage: $"Monkey Business booster gems {amount} from {candidate.Bot.BotName} to {targetBot.BotName}", forcedSingleOffer: true, itemsPerTrade: BatchingService.SafeBatchLimit).ConfigureAwait(false);
+
+				if (!success) {
+					lastError = $"{candidate.Bot.BotName} could not send a trade offer.";
+					continue;
+				}
+
+				string detail = string.Empty;
+
+				if ((mobileOffersRequiringApproval != null) && (mobileOffersRequiringApproval.Count > 0) && candidate.Bot.HasMobileAuthenticator) {
+					try {
+						(bool confirmed, _, string message) = await candidate.Bot.Actions.HandleTwoFactorAuthenticationConfirmations(true, EMobileConfirmationType.Trade, mobileOffersRequiringApproval, true).ConfigureAwait(false);
+						detail = confirmed ? " Trade confirmed." : $" Trade confirmation failed: {message}";
+					} catch (Exception exception) {
+						candidate.Bot.ArchiLogger.LogGenericWarningException(exception);
+						detail = $" Trade confirmation failed: {exception.Message}";
+					}
+				}
+
+				return GemShareOutcome.Sent(candidate.Bot.BotName, detail);
+			} catch (Exception exception) {
+				candidate.Bot.ArchiLogger.LogGenericWarningException(exception);
+				lastError = exception.Message;
+			}
+		}
+
+		return GemShareOutcome.Failed(string.IsNullOrEmpty(lastError) ? "No other bot could send the trade offer." : lastError);
 	}
 
 	private static string FormatTime(DateTimeOffset value) => value.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
@@ -826,4 +988,12 @@ public sealed class BoosterService {
 	}
 
 	private sealed record CraftOutcome(bool Success, string Error, bool HasBalances, uint TotalGems, uint TradableGems, uint UntradableGems);
+
+	private sealed record GemShareCandidate(Bot Bot, IReadOnlyList<Asset> Items, ulong TradableGems);
+
+	private sealed record GemShareOutcome(bool Success, string DonorName, string Detail) {
+		internal static GemShareOutcome Sent(string donorName, string detail) => new(true, donorName, detail);
+
+		internal static GemShareOutcome Failed(string detail) => new(false, string.Empty, detail);
+	}
 }

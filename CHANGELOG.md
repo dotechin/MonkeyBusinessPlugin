@@ -2,6 +2,26 @@
 
 All notable changes to Monkey Business Plugin will be documented here.
 
+## [4.2.9] — 2026-12-28
+
+### Added
+- Boosters: new **Allow gems from other bots** switch. It is off by default. When it is on and the bot lacks gems for one booster pack, the plugin sends only the missing amount from one other online bot with tradable gems. Manual **Craft** runs on the next click after the trade is accepted; auto-craft runs at the next 5-minute check. The plugin does not send another share while one is pending. New command: `mktboostershare <bot> <on|off>`. Userscript updated to `2.10.11`.
+
+## [4.2.8] — 2026-12-28
+
+### Fixed
+- Panel: in the **Boosters** tab, the output box stays on the same line as the bot list and **Read boosters**, at the top of that line. It no longer moves below the bot list on normal screens. Userscript updated to `2.10.10`.
+
+## [4.2.7] — 2026-12-28
+
+### Changed
+- Panel: in the **Boosters** tab, the bot list is smaller and moved to the bottom. It now shares one line with the **Read boosters** button and the output box. Userscript updated to `2.10.9`.
+
+## [4.2.6] — 2026-12-28
+
+### Changed
+- Panel: the **Steam Guard** tab now shows bot cards in two columns, so four bots sit in a tidy 2x2 grid. Drag a card by its dotted grip to change the order. The order is saved in this browser, and new bots go at the end. Userscript updated to `2.10.8`.
+
 ## [4.2.5] — 2026-12-27
 
 ### Added

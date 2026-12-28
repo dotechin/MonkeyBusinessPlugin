@@ -47,6 +47,10 @@ internal static class CommandHelp {
 				Usage: mktboosterautoremove <bot> <appID>
 				Remove a game from the automatic booster craft queue for one bot.
 				""",
+			"mktboostershare" => """
+				Usage: mktboostershare <bot> <on|off>
+				Turn gem sharing for booster crafting on or off for one bot. It is off by default. When on and the bot lacks gems for one pack, the missing amount is sent from another online bot with tradable gems.
+				""",
 			"mktaliasadd" => """
 				Usage: mktaliasadd <alias> <command> [arguments]
 				Create a shortcut for a supported ASF or plugin command. Invocation arguments are appended.
@@ -110,6 +114,7 @@ internal static class CommandHelp {
 			mktboosterauto | Turn auto-craft on or off
 			mktboosterautoadd | Add a game to auto-craft
 			mktboosterautoremove | Remove a game from auto-craft
+			mktboostershare | Turn gem sharing on or off
 			mktaliasadd | Create alias
 			mktaliaslist | List aliases
 			mktaliasremove | Remove alias

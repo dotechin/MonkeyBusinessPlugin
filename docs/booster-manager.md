@@ -9,6 +9,8 @@ The **Boosters** tab of the Monkey Business panel shows the gems and booster pac
 3. Open the **Boosters** tab.
 4. Choose a bot and click **Read boosters**.
 
+The bot list is at the bottom of the tab. It shares one line with the **Read boosters** button and the output box. The output box is at the top of the line.
+
 The summary shows:
 
 - Gem balance, with tradable and untradable amounts.
@@ -25,6 +27,20 @@ Games that are not available now show the time from Steam, when Steam gives one.
 3. Click **Craft** and confirm.
 
 A confirm box shows the total gem cost before the craft is sent. The plugin sends the craft to Steam with the gem balance of the bot. It uses tradable gems first when the bot has untradable gems too. Crafted packs go to the bot inventory. The list and summary refresh after each craft.
+
+## Share gems from other bots
+
+The **Allow gems from other bots** switch in the **Boosters** tab is off by default. Turn it on for one bot to let its booster crafts use gems from other bots. It applies to manual **Craft** and to auto-craft.
+
+- The plugin checks the bot's own gems first. It uses its own gems when they are enough.
+- When the bot lacks gems for one pack, the plugin sends only the missing amount for that one pack.
+- It uses another online bot with tradable gems. It picks the bot with the most tradable gems first. It uses loose gems first and whole sacks only for 1000-gem parts, same as gem transfer. Untradable gems and partial sacks are not used.
+- If no other bot can send the exact missing amount, nothing is sent. The output shows the reason.
+- After the trade offer is sent, the craft runs when the gems arrive. For manual **Craft**, click **Craft** again after the trade is accepted. Auto-craft tries at the next 5-minute check.
+- While a share is pending, the plugin does not send another share for that bot. A pending share expires after 1 hour.
+- If the switch is turned off, a pending share is cleared.
+
+The command `mktboostershare <bot> <on|off>` sets the same switch.
 
 ## Craft booster packs automatically
 
@@ -59,6 +75,7 @@ While the queue is on, the plugin checks it every 5 minutes. For each selected g
 | `mktboosterauto <bot> <on\|off>` | Turn automatic booster crafting on or off for one bot. |
 | `mktboosterautoadd <bot> <appID>` | Add a game to the automatic booster craft queue. |
 | `mktboosterautoremove <bot> <appID>` | Remove a game from the automatic booster craft queue. |
+| `mktboostershare <bot> <on\|off>` | Turn gem sharing for booster crafting on or off for one bot. Off by default. |
 
 All commands need **Master** access. The panel uses these commands.
 
