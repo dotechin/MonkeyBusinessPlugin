@@ -1,0 +1,33 @@
+name: Apply update
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  apply:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply patch
+        run: |
+          set -euo pipefail
+          if [ ! -f .fb-patch/chunk-000 ]; then
+            echo "No update patch."
+            exit 0
+          fi
+          cat .fb-patch/chunk-* | base64 -d | xz -d > /tmp/update.patch
+          echo "2dac1254b29d33ef3992251d7fd6ce3cc734d682312b7e18b3b2e72da74c9fb9  /tmp/update.patch" | sha256sum -c -
+          git apply --whitespace=nowarn /tmp/update.patch
+          rm -rf .fb-patch
+          rm -f .github/workflows/zz-apply-update.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Update to plugin 4.2.16 and userscript 2.10.18 [skip version bump]"
+          git push origin HEAD:main
