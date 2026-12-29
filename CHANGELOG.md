@@ -2,6 +2,11 @@
 
 All notable changes to Monkey Business Plugin will be documented here.
 
+## [4.2.16] — 2026-12-29
+
+### Changed
+- Panel: the **Card trades** tab is now one clean card. The **Settings** section and the **Card Scanner** section no longer sit in their own cards, and the result columns no longer sit in cards. The **Their profile, trade link, or ID** box now shows the placeholder "Leave empty to find dupes or paste steamID, vanity ID or trade link". Userscript updated to `2.10.18`.
+
 ## [4.2.15] — 2026-12-29
 
 ### Changed

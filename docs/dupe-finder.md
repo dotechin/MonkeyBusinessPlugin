@@ -1,6 +1,6 @@
 # Find dupes (Dupe finder)
 
-The **Find dupes** scan in the **Card Scanner** card of the **Card trades** tab scans ASF STM bots and, if you want, members of a Steam group and your own Steam friends. To run it, leave **Their profile, trade link, or ID** empty and click **Scan**. The **Stop** button shows during the scan. The panel reads each user's public inventory and looks for a trade that helps both sides: cards and foils you miss for your badges, cards they hold as duplicates, and duplicate backgrounds and emoticons on both sides.
+The **Find dupes** scan in the **Card Scanner** section of the **Card trades** tab scans ASF STM bots and, if you want, members of a Steam group and your own Steam friends. To run it, leave **Their profile, trade link, or ID** empty and click **Scan**. The **Stop** button shows during the scan. The panel reads each user's public inventory and looks for a trade that helps both sides: cards and foils you miss for your badges, cards they hold as duplicates, and duplicate backgrounds and emoticons on both sides.
 
 ## Before you scan
 
@@ -26,4 +26,4 @@ These options are in the **Settings** card. Click **Settings** in the top bar to
 
 ## Offers
 
-Results show the items you can give on the left and receive on the right, with up to 256 items ticked per side. The titles show the account names: your name with `(you give)` on the left and the other account name with `(you receive)` on the right. The same **Card Scanner** card holds the **Review and send offer** form for **Find dupes**. You review and send the offer from your account. Bots already have a trade token. For group members and friends without a token, paste their trade link in the offer form.
+Results show the items you can give on the left and receive on the right, with up to 256 items ticked per side. The titles show the account names: your name with `(you give)` on the left and the other account name with `(you receive)` on the right. The same **Card Scanner** section holds the **Review and send offer** form for **Find dupes**. You review and send the offer from your account. Bots already have a trade token. For group members and friends without a token, paste their trade link in the offer form.
