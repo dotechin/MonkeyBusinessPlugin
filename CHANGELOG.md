@@ -2,6 +2,11 @@
 
 All notable changes to Monkey Business Plugin will be documented here.
 
+## [4.2.17] — 2026-12-29
+
+### Changed
+- Panel: the **Card trades** tab now has only one scan box and one **Scan** button on the same line. The **Card Scanner** heading, the text below it, the box label, the notes, and the tooltips are gone. The placeholder text in the box explains the scan. Userscript updated to `2.10.19`.
+
 ## [4.2.16] — 2026-12-29
 
 ### Changed

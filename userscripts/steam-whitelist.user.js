@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.10.18
+// @version      2.10.19
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -623,18 +623,13 @@
     '</div>',
     '</section>',
     '<section class="mb-trades-card">',
-    '<h2>Card Scanner</h2>',
-    '<p class="muted note">Find tradable cards for your badges in one user\'s inventory, or find trades that help both sides.<span class="mb-help" tabindex="0" data-tip="Scans public inventories. Load your inventory in Whitelist first.">?</span></p>',
-    '<form id="mb-cards-form" class="mb-command-form">',
-    '<label class="wide"><span>Their profile, trade link, or ID (optional) <span class="mb-help" tabindex="0" data-tip="Leave empty to find dupes with the sources in Settings. A trade link is needed for users who are not your Steam friends.">?</span></span><input id="mb-cards-partner" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" maxlength="500" data-lpignore="true" data-bwignore="true" data-1p-ignore="true" data-form-type="other" aria-label="Their profile link, inventory link, trade link or ID" placeholder="Leave empty to find dupes or paste steamID, vanity ID or trade link"></label>',
-    '<div class="wide mb-footer-row">',
+    '<form id="mb-cards-form" class="mb-key-row">',
+    '<input id="mb-cards-partner" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" maxlength="500" data-lpignore="true" data-bwignore="true" data-1p-ignore="true" data-form-type="other" aria-label="Their profile link, inventory link, trade link or ID" placeholder="Leave empty to find dupes or paste steamID, vanity ID or trade link">',
     '<button type="submit" class="primary" id="mb-cards-scan">Scan</button>',
     '<button type="button" id="mb-dupes-stop" class="hide" disabled>Stop</button>',
     '<span id="mb-cards-info" class="muted note" role="status"></span>',
     '<span id="mb-dupes-info" class="muted note" role="status"></span>',
-    '</div>',
     '</form>',
-    '<p class="muted note">Inventories are saved in this browser for 1 hour.<span class="mb-help" tabindex="0" data-tip="Shared by all panel tabs.">?</span></p>',
     '<div id="mb-cards-results" class="hide">',
     '<p id="mb-cards-partner-info" class="muted note"></p>',
     '<div class="mb-cards-cols">',

@@ -1,6 +1,6 @@
 # Card trades
 
-The **Card trades** tab is one card. It has a **Settings** section and a **Card Scanner** section. The **Card Scanner** section has one box for a user link and one **Scan** button. A filled box scans that one user. An empty box runs **Find dupes** with the sources and item types in **Settings**. Both scans use the same Steam Web API key, offer message, and trade rules in **Settings**.
+The **Card trades** tab is one card. It has a **Settings** section and one scan box with a **Scan** button on the same line. A filled box scans that one user. An empty box runs **Find dupes** with the sources and item types in **Settings**. Both scans use the same Steam Web API key, offer message, and trade rules in **Settings**.
 
 The **Settings** section is hidden at the top of the tab. Click **Settings** in the top bar to open it, and click **Done** to close it. The same button opens the **Whitelist** settings card when you are on the **Whitelist** tab.
 
@@ -13,9 +13,9 @@ The **Settings** section is hidden at the top of the tab. Click **Settings** in 
 
 When you change a trade rule after a scan, the panel redraws the current results right away. It does not need a new scan.
 
-## Card Scanner (one user)
+## Scan one user
 
-The **Card Scanner** section finds tradable trading cards that complete your Steam badges in another user's inventory. Then it builds a trade offer that you review and send from your own account. To run it, paste a profile link or trade link in **Their profile, trade link, or ID**, then click **Scan**. Leave the box empty to run **Find dupes** instead (see [Dupe finder](dupe-finder.md)).
+The scan box finds tradable trading cards that complete your Steam badges in another user's inventory. Then it builds a trade offer that you review and send from your own account. To run it, paste a profile link or trade link in the box, then click **Scan**. Leave the box empty to run **Find dupes** instead (see [Dupe finder](dupe-finder.md)).
 
 Input can be a profile link, an inventory link, a trade link, a SteamID64, an account ID, a Steam2 or Steam3 ID, or a vanity ID. The panel shows all ID forms of that user.
 

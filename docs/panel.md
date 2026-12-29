@@ -18,7 +18,7 @@ The userscript manager menu shows the same monkey-head icon as the button.
 | Transfer | Send unique items from one bot to another. Shows a summary before it creates trade offers. | [Main commands](main-commands.md) |
 | Maxed transfer | Send spare non-foil cards from level 5 badges. Event cards are skipped by default. | [Maxed transfer](maxedtransfer.md) |
 | Boosters | Read gems and packs, and craft packs. | [Booster manager](booster-manager.md) |
-| Card trades | **Settings** and **Card Scanner**. | [Card finder](card-finder.md), [Dupe finder](dupe-finder.md) |
+| Card trades | **Settings** and one scan box with **Scan**. | [Card finder](card-finder.md), [Dupe finder](dupe-finder.md) |
 | Message watches | Create keyword or recurring numeric watches. List and cancel them. | [Steam message watches](message-watches.md) |
 | Aliases | Create, list, remove, and run command shortcuts. | [Command aliases](command-aliases.md) |
 | Steam Guard | Live 2FA codes for ASF bots with ASF 2FA active. Tall cards in two columns when they fit, drag to reorder, copy button, and 30-second timer. | |

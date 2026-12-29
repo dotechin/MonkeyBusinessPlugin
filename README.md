@@ -35,7 +35,7 @@ Install the [Monkey Business userscript](https://raw.githubusercontent.com/dotec
 | Transfer | Send unique items from one bot to another. Shows a summary before it creates trade offers. |
 | Maxed transfer | Send spare non-foil cards from level 5 badges. Event cards are skipped by default. |
 | Boosters | Read gems and packs, and craft packs. |
-| Card trades | **Settings** and **Card Scanner**. |
+| Card trades | **Settings** and one scan box with **Scan**. |
 | Message watches | Create keyword or recurring numeric watches. List and cancel them. |
 | Aliases | Create, list, remove, and run command shortcuts. |
 | Steam Guard | Live 2FA codes for ASF bots with ASF 2FA active. Two-column cards, drag to reorder, copy button, and 30-second timer. |
@@ -84,8 +84,8 @@ Whitelist entries are still enforced during transfers, but are managed with the 
 
 | Component | Version | Version metadata |
 |---|---:|---|
-| Monkey Business Plugin | `4.2.16` | [`MonkeyBusinessPlugin.csproj`](MonkeyBusinessPlugin.csproj) |
-| Monkey Business userscript | `2.10.18` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
+| Monkey Business Plugin | `4.2.17` | [`MonkeyBusinessPlugin.csproj`](MonkeyBusinessPlugin.csproj) |
+| Monkey Business userscript | `2.10.19` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
 
 ## Documentation
 
