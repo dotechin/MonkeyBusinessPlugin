@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.10.19
+// @version      2.10.20
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -400,6 +400,9 @@
     '#swm-shell .guard-left{flex:none;width:30px;text-align:right;font-size:12px;color:#93a4b3}',
     '#swm-shell .guard-copy{flex:none;padding:9px 12px;font-size:13px;min-width:68px}',
     '#swm-shell .mb-trades-card{margin-top:12px}',
+    '#swm-shell .mb-scan-status{margin-top:2px}',
+    '#swm-shell .mb-scan-status .note{display:block;margin:6px 0 0;overflow-wrap:anywhere}',
+    '#swm-shell .mb-scan-status .note:empty{display:none}',
     '#swm-shell #mb-trades-settings{border-bottom:1px solid #2c3d4d;padding-bottom:12px;margin-bottom:12px}',
     '#swm-shell .mb-cards-cols{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(10,auto);gap:10px 12px;margin-top:12px}',
     '@media (min-width:760px){#swm-shell .mb-cards-cols{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,auto)}}',
@@ -627,9 +630,11 @@
     '<input id="mb-cards-partner" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" maxlength="500" data-lpignore="true" data-bwignore="true" data-1p-ignore="true" data-form-type="other" aria-label="Their profile link, inventory link, trade link or ID" placeholder="Leave empty to find dupes or paste steamID, vanity ID or trade link">',
     '<button type="submit" class="primary" id="mb-cards-scan">Scan</button>',
     '<button type="button" id="mb-dupes-stop" class="hide" disabled>Stop</button>',
+    '</form>',
+    '<div class="mb-scan-status">',
     '<span id="mb-cards-info" class="muted note" role="status"></span>',
     '<span id="mb-dupes-info" class="muted note" role="status"></span>',
-    '</form>',
+    '</div>',
     '<div id="mb-cards-results" class="hide">',
     '<p id="mb-cards-partner-info" class="muted note"></p>',
     '<div class="mb-cards-cols">',

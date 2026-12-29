@@ -1,6 +1,6 @@
 # Find dupes (Dupe finder)
 
-The **Find dupes** scan in the scan box of the **Card trades** tab scans ASF STM bots and, if you want, members of a Steam group and your own Steam friends. To run it, leave the scan box empty and click **Scan**. The **Stop** button shows during the scan. The panel reads each user's public inventory and looks for a trade that helps both sides: cards and foils you miss for your badges, cards they hold as duplicates, and duplicate backgrounds and emoticons on both sides.
+The **Find dupes** scan in the scan box of the **Card trades** tab scans ASF STM bots and, if you want, members of a Steam group and your own Steam friends. To run it, leave the scan box empty and click **Scan**. Progress messages show on their own line below the scan row. The **Stop** button shows during the scan. The panel reads each user's public inventory and looks for a trade that helps both sides: cards and foils you miss for your badges, cards they hold as duplicates, and duplicate backgrounds and emoticons on both sides.
 
 ## Before you scan
 

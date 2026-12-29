@@ -2,6 +2,11 @@
 
 All notable changes to Monkey Business Plugin will be documented here.
 
+## [4.2.18] — 2026-12-29
+
+### Changed
+- Panel: in the **Card trades** tab, the scan status and progress messages now show on their own line below the scan row, not next to the **Scan** button. Userscript updated to `2.10.20`.
+
 ## [4.2.17] — 2026-12-29
 
 ### Changed
