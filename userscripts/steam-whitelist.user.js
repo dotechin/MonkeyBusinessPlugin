@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.10.16
+// @version      2.10.17
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -594,7 +594,7 @@
     '<h2>Settings</h2>',
     '<button type="button" id="mb-trades-settings-done">Done</button>',
     '</div>',
-    '<p class="muted note">Both scans use the key, message, and trade rules. Find dupes also uses its sources and item types here.<span class="mb-help" tabindex="0" data-tip="The key stays in this browser tab.">?</span></p>',
+    '<p class="muted note">The scan uses the key, message, and trade rules here. Find dupes also uses its sources and item types.<span class="mb-help" tabindex="0" data-tip="The key stays in this browser tab.">?</span></p>',
     '<div class="mb-command-form">',
     '<div class="wide"><label for="mb-cards-key"><span>Steam Web API key <span class="mb-help" tabindex="0" data-tip="Free key from steamcommunity.com/dev/apikey.">?</span></span></label>',
     '<div class="mb-key-row"><input id="mb-cards-key" type="password" class="mb-secret" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" name="mb-card-key" maxlength="64" data-lpignore="true" data-lpignore64="true" data-bwignore="true" data-1p-ignore="true" data-form-type="other" aria-label="Steam Web API key" placeholder="Key from steamcommunity.com/dev/apikey"><button type="button" id="mb-cards-getkey">Get key</button></div></div>',
@@ -622,15 +622,18 @@
     '</div>',
     '</section>',
     '<section class="card mb-trades-card">',
-    '<h2>One user</h2>',
-    '<p class="muted note">Find tradable cards for your badges in one user\'s inventory.<span class="mb-help" tabindex="0" data-tip="Public inventories. Load your inventory in Whitelist first.">?</span></p>',
+    '<h2>Card Scanner</h2>',
+    '<p class="muted note">Find tradable cards for your badges in one user\'s inventory, or find trades that help both sides.<span class="mb-help" tabindex="0" data-tip="Scans public inventories. Load your inventory in Whitelist first.">?</span></p>',
     '<form id="mb-cards-form" class="mb-command-form">',
-    '<label class="wide"><span>Their profile, trade link, or ID <span class="mb-help" tabindex="0" data-tip="A trade link is needed for users who are not your Steam friends.">?</span></span><input id="mb-cards-partner" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" maxlength="500" data-lpignore="true" data-bwignore="true" data-1p-ignore="true" data-form-type="other" aria-label="Their profile link, inventory link, trade link or ID" placeholder="dotechin, 76561197960287930, or https://steamcommunity.com/tradeoffer/new/?partner=...&amp;token=..."></label>',
+    '<label class="wide"><span>Their profile, trade link, or ID (optional) <span class="mb-help" tabindex="0" data-tip="Leave empty to find dupes with the sources in Settings. A trade link is needed for users who are not your Steam friends.">?</span></span><input id="mb-cards-partner" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" maxlength="500" data-lpignore="true" data-bwignore="true" data-1p-ignore="true" data-form-type="other" aria-label="Their profile link, inventory link, trade link or ID" placeholder="Leave empty to find dupes, or paste dotechin, 76561197960287930, or a trade link"></label>',
     '<div class="wide mb-footer-row">',
-    '<button type="submit" class="primary" id="mb-cards-scan">Scan for cards</button>',
+    '<button type="submit" class="primary" id="mb-cards-scan">Scan</button>',
+    '<button type="button" id="mb-dupes-stop" class="hide" disabled>Stop</button>',
     '<span id="mb-cards-info" class="muted note" role="status"></span>',
+    '<span id="mb-dupes-info" class="muted note" role="status"></span>',
     '</div>',
     '</form>',
+    '<p class="muted note">Inventories are saved in this browser for 1 hour.<span class="mb-help" tabindex="0" data-tip="Shared by all panel tabs.">?</span></p>',
     '<div id="mb-cards-results" class="hide">',
     '<p id="mb-cards-partner-info" class="muted note"></p>',
     '<div class="mb-cards-cols">',
@@ -656,18 +659,6 @@
     '</form>',
     '<pre id="mb-cards-output" class="mb-output hide" aria-live="polite"></pre>',
     '</div>',
-    '</section>',
-    '<section class="card mb-trades-card">',
-    '<h2>Find dupes</h2>',
-    '<p class="muted note">Find trades that help both sides.<span class="mb-help" tabindex="0" data-tip="Scans public inventories. Load your inventory in Whitelist first.">?</span></p>',
-    '<form id="mb-dupes-form" class="mb-command-form">',
-    '<div class="wide mb-footer-row">',
-    '<button type="submit" class="primary" id="mb-dupes-scan">Scan for dupes</button>',
-    '<button type="button" id="mb-dupes-stop" disabled>Stop</button>',
-    '<span id="mb-dupes-info" class="muted note" role="status"></span>',
-    '</div>',
-    '</form>',
-    '<p class="muted note">Inventories are saved in this browser for 1 hour.<span class="mb-help" tabindex="0" data-tip="Shared by all panel tabs.">?</span></p>',
     '<div id="mb-dupes-results" class="hide">',
     '<p id="mb-dupes-summary" class="muted note"></p>',
     '<div id="mb-dupes-list" class="mb-dupe-list"></div>',
@@ -4054,6 +4045,16 @@
       }).then(function () { saveNames(); });
     }
 
+    /* One Scan button: scan one user when the box has a profile or trade
+       link, else run Find dupes with the sources from the Settings card. */
+    function runTradeScan(event) {
+      event.preventDefault();
+      if (document.getElementById("mb-cards-scan").disabled) return;
+      var partnerBox = document.getElementById("mb-cards-partner");
+      if (String(partnerBox.value || "").trim()) return runCardScan(event);
+      return runDupeScan(event);
+    }
+
     function runCardScan(event) {
       event.preventDefault();
       var seq = ++cardScanSeq;
@@ -4070,7 +4071,9 @@
       }
       var button = document.getElementById("mb-cards-scan");
       button.disabled = true;
+      setDupesInfo("", false);
       document.getElementById("mb-cards-results").classList.add("hide");
+      document.getElementById("mb-dupes-results").classList.add("hide");
       setCardsInfo("Reading your account and inventory...", false);
       var partnerResolve = readProfile(parsed.steamid || parsed.vanity).then(function (p) {
         if (!p || !p.steamid) throw new Error("Could not read the Steam profile of that ID. Check the ID, then try again.");
@@ -4977,7 +4980,7 @@
       if (dupeState.scanning) return;
       var keyBox = document.getElementById("mb-cards-key");
       var key = String((keyBox && keyBox.value ? keyBox.value : "") || readCardApiKey()).trim();
-      if (!key) return setDupesInfo("Paste your Steam Web API key in the Settings card first. The Dupe finder uses that key.", true);
+      if (!key) return setDupesInfo("Paste your Steam Web API key in the Settings card first. The scan uses that key.", true);
       if (/\s/.test(key)) return setDupesInfo("The Steam Web API key must not contain spaces.", true);
       storeCardApiKey(key);
       var useBots = document.getElementById("mb-dupes-asf").checked;
@@ -5007,10 +5010,13 @@
       dupeState.candidates = [];
       dupeState.allCandidates = [];
       dupeState.current = null;
-      var scanButton = document.getElementById("mb-dupes-scan");
+      setCardsInfo("", false);
+      document.getElementById("mb-cards-results").classList.add("hide");
+      var scanButton = document.getElementById("mb-cards-scan");
       var stopButton = document.getElementById("mb-dupes-stop");
       scanButton.disabled = true;
       stopButton.disabled = false;
+      stopButton.classList.remove("hide");
       document.getElementById("mb-dupes-results").classList.add("hide");
       document.getElementById("mb-dupes-detail").classList.add("hide");
       document.getElementById("mb-dupes-list").textContent = "";
@@ -5276,6 +5282,7 @@
         dupeState.scanning = false;
         scanButton.disabled = false;
         stopButton.disabled = true;
+        stopButton.classList.add("hide");
         dupeCacheClean();
         document.getElementById("mb-dupes-results").classList.remove("hide");
         document.getElementById("mb-dupes-summary").textContent = dupeState.candidates.length
@@ -5287,6 +5294,7 @@
         dupeState.scanning = false;
         scanButton.disabled = false;
         stopButton.disabled = true;
+        stopButton.classList.add("hide");
         setDupesInfo(error && error.message ? error.message : "The scan failed.", true);
       });
     }
@@ -5390,10 +5398,9 @@
       refreshDupeResultsForRules();
     });
     document.getElementById("mb-cards-getkey").addEventListener("click", getCardApiKey);
-    document.getElementById("mb-cards-form").addEventListener("submit", runCardScan);
+    document.getElementById("mb-cards-form").addEventListener("submit", runTradeScan);
     document.getElementById("mb-cards-offer-form").addEventListener("submit", sendCardOffer);
     document.getElementById("mb-cards-give-filter").addEventListener("input", filterCardGive);
-    document.getElementById("mb-dupes-form").addEventListener("submit", runDupeScan);
     document.getElementById("mb-dupes-stop").addEventListener("click", stopDupeScan);
     document.getElementById("mb-dupes-offer-form").addEventListener("submit", sendDupeOffer);
     document.getElementById("mb-dupes-need").addEventListener("change", updateDupeOfferInfo);

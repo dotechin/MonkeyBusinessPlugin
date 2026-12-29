@@ -1,6 +1,6 @@
 # Card trades
 
-The **Card trades** tab has one shared **Settings** card and two scan cards: **One user** and **Find dupes**. Both scans use the same Steam Web API key, offer message, and trade rules in the Settings card. The Settings card also holds the **Find dupes** sources, limits, and item types.
+The **Card trades** tab has one shared **Settings** card and one **Card Scanner** card. The **Card Scanner** card has one box for a user link and one **Scan** button. A filled box scans that one user. An empty box runs **Find dupes** with the sources and item types in the Settings card. Both scans use the same Steam Web API key, offer message, and trade rules in the Settings card.
 
 The **Settings** card is hidden at the top of the tab. Click **Settings** in the top bar to open it, and click **Done** to close it. The same button opens the **Whitelist** settings card when you are on the **Whitelist** tab.
 
@@ -13,9 +13,9 @@ The **Settings** card is hidden at the top of the tab. Click **Settings** in the
 
 When you change a trade rule after a scan, the panel redraws the current results right away. It does not need a new scan.
 
-## One user (Card finder)
+## Card Scanner (one user)
 
-The **One user** card finds tradable trading cards that complete your Steam badges in another user's inventory. Then it builds a trade offer that you review and send from your own account.
+The **Card Scanner** card finds tradable trading cards that complete your Steam badges in another user's inventory. Then it builds a trade offer that you review and send from your own account. To run it, paste a profile link or trade link in **Their profile, trade link, or ID**, then click **Scan**. Leave the box empty to run **Find dupes** instead (see [Dupe finder](dupe-finder.md)).
 
 Input can be a profile link, an inventory link, a trade link, a SteamID64, an account ID, a Steam2 or Steam3 ID, or a vanity ID. The panel shows all ID forms of that user.
 

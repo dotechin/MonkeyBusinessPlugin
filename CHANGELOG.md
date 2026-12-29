@@ -2,6 +2,11 @@
 
 All notable changes to Monkey Business Plugin will be documented here.
 
+## [4.2.15] — 2026-12-29
+
+### Changed
+- Panel: the **One user** and **Find dupes** cards in the **Card trades** tab are now one **Card Scanner** card with one **Scan** button. A filled **Their profile, trade link, or ID** box scans that one user. An empty box runs **Find dupes** with the sources and item types in **Settings**. The **Stop** button shows only during a **Find dupes** scan. Userscript updated to `2.10.17`.
+
 ## [4.2.14] — 2026-12-29
 
 ### Changed
