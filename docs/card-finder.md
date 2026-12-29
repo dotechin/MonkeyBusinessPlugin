@@ -2,6 +2,8 @@
 
 The **Card trades** tab has one shared **Settings** card and two scan cards: **One user** and **Find dupes**. Both scans use the same Steam Web API key and offer message in the Settings card.
 
+The **Settings** card is hidden at the top of the tab. Click **Settings** in the top bar to open it, and click **Done** to close it. The same button opens the **Whitelist** settings card when you are on the **Whitelist** tab.
+
 ## Settings
 
 - **Steam Web API key:** a free key can be made at steamcommunity.com/dev/apikey. The **Get key** button reads the key of the account that is signed in to this browser. The key stays only in this browser tab. It is not saved to disk.

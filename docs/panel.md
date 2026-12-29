@@ -32,6 +32,7 @@ The bot cards are tall, with equal heights. They sit in two columns when the pan
 ## Panel behavior
 
 - **Load bots** fills the bot selectors and loads saved aliases and active watches.
+- **Settings:** the top-bar **Settings** button opens the settings card for the active tab. The **Whitelist** and **Card trades** tabs each have a hidden settings card at the top of the tab. On the other tabs, the button is greyed out and shows "No settings for this tab" on hover.
 - **IPC password:** read from the `?password=` URL when present, or type it in the panel. Masked. Kept only in this browser tab.
 - **API key:** masked. Kept only in this browser tab. Cleared when the panel closes. A trade link is replaced by the plain SteamID after a scan starts.
 - **Saved data:** settings, game names, and the last inventory are saved with the plugin in `panel-data.json` in the ASF plugin folder. Secrets are not saved.

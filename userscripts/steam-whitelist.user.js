@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.10.12
+// @version      2.10.15
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -283,6 +283,8 @@
     '#swm-shell button.primary:hover{background:#8ad0f7;color:#0b1620}',
     '#swm-shell button.danger:hover{border-color:#e06c6c;color:#e06c6c}',
     '#swm-shell button:disabled{opacity:.6;cursor:default}',
+    '#swm-shell button[aria-disabled="true"]{opacity:.45;cursor:default;border-color:#2c3d4d;color:#93a4b3}',
+    '#swm-shell button[aria-disabled="true"]:hover{border-color:#2c3d4d;color:#93a4b3}',
     '#swm-shell .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}',
     '#swm-shell .actions button{flex:1 1 130px;width:auto}',
     '#swm-shell .error{color:#e06c6c;margin:10px 0 0;font-size:13px}',
@@ -587,8 +589,11 @@
     '<section class="card hide" role="tabpanel" id="mb-panel-trades" aria-labelledby="mb-tab-trades">',
     '<h2>Card trades</h2>',
     '<p class="muted note">Find cards for your badges, or scan many users for trades that help both sides.<span class="mb-help" tabindex="0" data-tip="Load your inventory in the Whitelist tab first.">?</span></p>',
-    '<section class="card mb-trades-card">',
+    '<section class="card hide mb-trades-card" id="mb-trades-settings">',
+    '<div class="row">',
     '<h2>Settings</h2>',
+    '<button type="button" id="mb-trades-settings-done">Done</button>',
+    '</div>',
     '<p class="muted note">Shared by both scans.<span class="mb-help" tabindex="0" data-tip="The key stays in this browser tab.">?</span></p>',
     '<div class="mb-command-form">',
     '<div class="wide"><label for="mb-cards-key"><span>Steam Web API key <span class="mb-help" tabindex="0" data-tip="Free key from steamcommunity.com/dev/apikey.">?</span></span></label>',
@@ -697,6 +702,37 @@
     '</section>',
 
     '<section role="tabpanel" id="mb-panel-whitelist" aria-labelledby="mb-tab-whitelist">',
+    '<section class="card hide" id="swm-settings">',
+    '<div class="row">',
+    '<h2>Settings</h2>',
+    '<button type="button" id="swm-settings-done">Done</button>',
+    '</div>',
+    '<div class="settings-grid">',
+    '<div>',
+    '<span class="settings-title">What to load</span>',
+    '<label class="inline-check"><input type="checkbox" id="swm-set-cards"> Cards</label>',
+    '<label class="inline-check"><input type="checkbox" id="swm-set-backgrounds"> Backgrounds</label>',
+    '<label class="inline-check"><input type="checkbox" id="swm-set-emoticons"> Emoticons</label>',
+    '</div>',
+    '<div>',
+    '<span class="settings-title">Show</span>',
+    '<div class="mb-tick-grid">',
+    '<label class="inline-check"><input type="checkbox" id="swm-set-untradable"> Not tradable items</label>',
+    '<label class="inline-check"><input type="checkbox" id="swm-set-listed"> Whitelist only</label>',
+    '<label class="inline-check"><input type="checkbox" id="swm-set-whitelist-first"> Whitelist first</label>',
+    '<label class="inline-check"><input type="checkbox" id="swm-set-whitelist-last"> Whitelist last</label>',
+    '</div>',
+    '</div>',
+    '<label>Show first<select id="swm-set-order">',
+    '<option value="cards-first">Cards</option>',
+    '<option value="backgrounds-first">Background</option>',
+    '<option value="emoticons-first">Emoticons</option>',
+    '</select></label>',
+    '<label>Items per page<input id="swm-set-page" type="number" min="12" max="200" step="12"></label>',
+    '</div>',
+    '<p class="muted note">These choices stay in this browser.</p>',
+    '</section>',
+
     '<section class="card">',
     '<h2>Your Steam inventory</h2>',
 
@@ -741,37 +777,6 @@
     '<p id="swm-picker-empty" class="muted hide" style="margin-top:12px">No item matches.</p>',
     '<div id="swm-picker-pager" class="pager hide"></div>',
     '</div>',
-    '</section>',
-
-    '<section class="card hide" id="swm-settings">',
-    '<div class="row">',
-    '<h2>Settings</h2>',
-    '<button type="button" id="swm-settings-done">Done</button>',
-    '</div>',
-    '<div class="settings-grid">',
-    '<div>',
-    '<span class="settings-title">What to load</span>',
-    '<label class="inline-check"><input type="checkbox" id="swm-set-cards"> Cards</label>',
-    '<label class="inline-check"><input type="checkbox" id="swm-set-backgrounds"> Backgrounds</label>',
-    '<label class="inline-check"><input type="checkbox" id="swm-set-emoticons"> Emoticons</label>',
-    '</div>',
-    '<div>',
-    '<span class="settings-title">Show</span>',
-    '<div class="mb-tick-grid">',
-    '<label class="inline-check"><input type="checkbox" id="swm-set-untradable"> Not tradable items</label>',
-    '<label class="inline-check"><input type="checkbox" id="swm-set-listed"> Whitelist only</label>',
-    '<label class="inline-check"><input type="checkbox" id="swm-set-whitelist-first"> Whitelist first</label>',
-    '<label class="inline-check"><input type="checkbox" id="swm-set-whitelist-last"> Whitelist last</label>',
-    '</div>',
-    '</div>',
-    '<label>Show first<select id="swm-set-order">',
-    '<option value="cards-first">Cards</option>',
-    '<option value="backgrounds-first">Background</option>',
-    '<option value="emoticons-first">Emoticons</option>',
-    '</select></label>',
-    '<label>Items per page<input id="swm-set-page" type="number" min="12" max="200" step="12"></label>',
-    '</div>',
-    '<p class="muted note">These choices stay in this browser.</p>',
     '</section>',
 
     '<section class="card">',
@@ -1205,6 +1210,8 @@
       settingsBtn: document.getElementById("swm-settings-btn"),
       settingsCard: document.getElementById("swm-settings"),
       settingsDone: document.getElementById("swm-settings-done"),
+      tradesSettingsCard: document.getElementById("mb-trades-settings"),
+      tradesSettingsDone: document.getElementById("mb-trades-settings-done"),
       setCards: document.getElementById("swm-set-cards"),
       setBackgrounds: document.getElementById("swm-set-backgrounds"),
       setEmoticons: document.getElementById("swm-set-emoticons"),
@@ -3054,6 +3061,29 @@
       if (open) {
         fillSettingsBoxes();
         el.settingsCard.scrollIntoView({ block: "start" });
+      }
+    }
+
+    function toggleTradesSettings(show) {
+      var open = show === undefined ? el.tradesSettingsCard.classList.contains("hide") : show;
+      el.tradesSettingsCard.classList.toggle("hide", !open);
+      el.settingsBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) el.tradesSettingsCard.scrollIntoView({ block: "start" });
+    }
+
+    /* The top-bar Settings button works only on tabs with a settings card. */
+    function syncSettingsButton(tabId) {
+      var card = tabId === "mb-tab-whitelist" ? el.settingsCard : tabId === "mb-tab-trades" ? el.tradesSettingsCard : null;
+      if (card) {
+        el.settingsBtn.removeAttribute("aria-disabled");
+        el.settingsBtn.title = "Settings";
+        el.settingsBtn.setAttribute("aria-label", "Settings");
+        el.settingsBtn.setAttribute("aria-expanded", card.classList.contains("hide") ? "false" : "true");
+      } else {
+        el.settingsBtn.setAttribute("aria-disabled", "true");
+        el.settingsBtn.title = "No settings for this tab";
+        el.settingsBtn.setAttribute("aria-label", "No settings for this tab");
+        el.settingsBtn.setAttribute("aria-expanded", "false");
       }
     }
 
@@ -5382,6 +5412,7 @@
         if (tab.id === "mb-tab-boosters") refreshBoosterInfo();
         if (tab.id === "mb-tab-guard") openGuardTab();
         else closeGuardTab();
+        syncSettingsButton(tab.id);
       });
     });
 
@@ -5689,10 +5720,15 @@
     });
 
     el.settingsBtn.addEventListener("click", function () {
-      document.getElementById("mb-tab-whitelist").click();
+      if (el.settingsBtn.getAttribute("aria-disabled") === "true") return;
+      if (document.getElementById("mb-tab-trades").getAttribute("aria-selected") === "true") {
+        toggleTradesSettings();
+        return;
+      }
       toggleSettings();
     });
     el.settingsDone.addEventListener("click", function () { toggleSettings(false); });
+    el.tradesSettingsDone.addEventListener("click", function () { toggleTradesSettings(false); });
 
     [el.setCards, el.setBackgrounds, el.setEmoticons].forEach(function (box) {
       box.addEventListener("change", function () {

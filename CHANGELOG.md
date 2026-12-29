@@ -2,6 +2,21 @@
 
 All notable changes to Monkey Business Plugin will be documented here.
 
+## [4.2.13] — 2026-12-29
+
+### Changed
+- Panel: the top-bar **Settings** button now works only on the **Whitelist** and **Card trades** tabs. On the other tabs it is greyed out and shows the note "No settings for this tab" on hover. It no longer opens the **Whitelist** tab from those tabs. Userscript updated to `2.10.15`.
+
+## [4.2.12] — 2026-12-29
+
+### Changed
+- Panel: the **Card trades** tab now uses the same **Settings** card design as the **Whitelist** tab. The card is hidden at the top of the tab. Click **Settings** in the top bar to open it, and click **Done** to close it. On other tabs, **Settings** still opens the **Whitelist** tab and its settings card. Userscript updated to `2.10.14`.
+
+## [4.2.11] — 2026-12-29
+
+### Changed
+- Panel: in the **Whitelist** tab, the **Settings** card now sits above the inventory card. When you click **Settings** in the top bar, the card opens at the top of the tab, so you do not need to scroll past your inventory. Userscript updated to `2.10.13`.
+
 ## [4.2.10] — 2026-12-28
 
 ### Changed
