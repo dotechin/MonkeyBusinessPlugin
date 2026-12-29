@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.10.15
+// @version      2.10.16
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -594,7 +594,7 @@
     '<h2>Settings</h2>',
     '<button type="button" id="mb-trades-settings-done">Done</button>',
     '</div>',
-    '<p class="muted note">Shared by both scans.<span class="mb-help" tabindex="0" data-tip="The key stays in this browser tab.">?</span></p>',
+    '<p class="muted note">Both scans use the key, message, and trade rules. Find dupes also uses its sources and item types here.<span class="mb-help" tabindex="0" data-tip="The key stays in this browser tab.">?</span></p>',
     '<div class="mb-command-form">',
     '<div class="wide"><label for="mb-cards-key"><span>Steam Web API key <span class="mb-help" tabindex="0" data-tip="Free key from steamcommunity.com/dev/apikey.">?</span></span></label>',
     '<div class="mb-key-row"><input id="mb-cards-key" type="password" class="mb-secret" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" name="mb-card-key" maxlength="64" data-lpignore="true" data-lpignore64="true" data-bwignore="true" data-1p-ignore="true" data-form-type="other" aria-label="Steam Web API key" placeholder="Key from steamcommunity.com/dev/apikey"><button type="button" id="mb-cards-getkey">Get key</button></div></div>',
@@ -602,6 +602,22 @@
     '<div class="wide"><span class="settings-title">Trade rules</span><div class="mb-mode-options">',
     '<label><input type="checkbox" id="mb-cards-exclude-events" checked> Exclude event items<span class="mb-help" tabindex="0" data-tip="Skips Steam Event cards, such as sale cards.">?</span></label>',
     '<label><input type="checkbox" id="mb-cards-perfect"> Same-game 1:1 swaps only<span class="mb-help" tabindex="0" data-tip="Find dupes only. One card for one card from the same game.">?</span></label>',
+    '</div></div>',
+    '<div class="wide"><span class="settings-title">Find dupes sources</span><div class="mb-mode-options">',
+    '<label><input type="checkbox" id="mb-dupes-asf" checked> ASF STM bots</label>',
+    '<label><input type="checkbox" id="mb-dupes-group-on"> Steam group members<span class="mb-help" tabindex="0" data-tip="One read per member. Most have no trade link.">?</span></label>',
+    '<label><input type="checkbox" id="mb-dupes-friends-on"> Steam friends<span class="mb-help" tabindex="0" data-tip="Uses your API key and public friends list.">?</span></label>',
+    '</div></div>',
+    '<label>Steam group link or name<input id="mb-dupes-group" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" maxlength="300" placeholder="https://steamcommunity.com/groups/..."></label>',
+    '<label>Max group members<input id="mb-dupes-group-max" type="number" min="1" max="500" step="1" value="100" autocomplete="off"></label>',
+    '<label>Max ASF bots<input id="mb-dupes-bot-max" type="number" min="1" max="500" step="1" value="50" autocomplete="off"></label>',
+    '<label><span>Max friends (0 = all) <span class="mb-help" tabindex="0" data-tip="0 scans all friends. Max 5000.">?</span></span><input id="mb-dupes-friends-max" type="number" min="0" max="5000" step="1" value="100" autocomplete="off"></label>',
+    '<label><span>Skip users with more than (items) <span class="mb-help" tabindex="0" data-tip="Skips private, too large, and failed inventories.">?</span></span><input id="mb-dupes-item-max" type="number" min="100" max="500000" step="100" value="20000" autocomplete="off"></label>',
+    '<div class="wide"><span class="settings-title">Item types</span><div class="mb-mode-options">',
+    '<label><input type="checkbox" name="mb-dupe-type" value="cards" checked> Cards</label>',
+    '<label><input type="checkbox" name="mb-dupe-type" value="foils" checked> Foil cards</label>',
+    '<label><input type="checkbox" name="mb-dupe-type" value="backgrounds" checked> Backgrounds</label>',
+    '<label><input type="checkbox" name="mb-dupe-type" value="emoticons" checked> Emoticons</label>',
     '</div></div>',
     '</div>',
     '</section>',
@@ -645,22 +661,6 @@
     '<h2>Find dupes</h2>',
     '<p class="muted note">Find trades that help both sides.<span class="mb-help" tabindex="0" data-tip="Scans public inventories. Load your inventory in Whitelist first.">?</span></p>',
     '<form id="mb-dupes-form" class="mb-command-form">',
-    '<div class="wide"><span class="settings-title">Sources</span><div class="mb-mode-options">',
-    '<label><input type="checkbox" id="mb-dupes-asf" checked> ASF STM bots</label>',
-    '<label><input type="checkbox" id="mb-dupes-group-on"> Steam group members<span class="mb-help" tabindex="0" data-tip="One read per member. Most have no trade link.">?</span></label>',
-    '<label><input type="checkbox" id="mb-dupes-friends-on"> Steam friends<span class="mb-help" tabindex="0" data-tip="Uses your API key and public friends list.">?</span></label>',
-    '</div></div>',
-    '<label>Steam group link or name<input id="mb-dupes-group" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" maxlength="300" placeholder="https://steamcommunity.com/groups/..."></label>',
-    '<label>Max group members<input id="mb-dupes-group-max" type="number" min="1" max="500" step="1" value="100" autocomplete="off"></label>',
-    '<label>Max ASF bots<input id="mb-dupes-bot-max" type="number" min="1" max="500" step="1" value="50" autocomplete="off"></label>',
-    '<label><span>Max friends (0 = all) <span class="mb-help" tabindex="0" data-tip="0 scans all friends. Max 5000.">?</span></span><input id="mb-dupes-friends-max" type="number" min="0" max="5000" step="1" value="100" autocomplete="off"></label>',
-    '<label><span>Skip users with more than (items) <span class="mb-help" tabindex="0" data-tip="Skips private, too large, and failed inventories.">?</span></span><input id="mb-dupes-item-max" type="number" min="100" max="500000" step="100" value="20000" autocomplete="off"></label>',
-    '<div class="wide"><span class="settings-title">Item types</span><div class="mb-mode-options">',
-    '<label><input type="checkbox" name="mb-dupe-type" value="cards" checked> Cards</label>',
-    '<label><input type="checkbox" name="mb-dupe-type" value="foils" checked> Foil cards</label>',
-    '<label><input type="checkbox" name="mb-dupe-type" value="backgrounds" checked> Backgrounds</label>',
-    '<label><input type="checkbox" name="mb-dupe-type" value="emoticons" checked> Emoticons</label>',
-    '</div></div>',
     '<div class="wide mb-footer-row">',
     '<button type="submit" class="primary" id="mb-dupes-scan">Scan for dupes</button>',
     '<button type="button" id="mb-dupes-stop" disabled>Stop</button>',

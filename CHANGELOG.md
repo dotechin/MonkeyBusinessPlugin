@@ -2,6 +2,11 @@
 
 All notable changes to Monkey Business Plugin will be documented here.
 
+## [4.2.14] — 2026-12-29
+
+### Changed
+- Panel: the **Find dupes** sources, limits, and item types moved from the **Find dupes** card into the **Card trades** **Settings** card. Click **Settings** in the top bar to change them. The **Find dupes** card now holds only the **Scan for dupes** and **Stop** buttons. Userscript updated to `2.10.16`.
+
 ## [4.2.13] — 2026-12-29
 
 ### Changed

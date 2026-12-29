@@ -4,13 +4,14 @@ The **Find dupes** card in the **Card trades** tab scans ASF STM bots and, if yo
 
 ## Before you scan
 
-- It uses the shared Steam Web API key, offer message, and trade rules in the **Settings** card. **Exclude event items** (on by default) skips items with the Steam `Event` tag, such as Winter Sale 2026 cards. **Same-game 1:1 swaps only** keeps only trades where one card you give matches one card you receive from the same game; foil cards pair only with foil cards. When you change a trade rule after a scan, the panel redraws the current results right away, without a new scan.
+- It uses the shared Steam Web API key, offer message, and trade rules in the **Settings** card. The **Find dupes** sources, limits, and item types are also in the **Settings** card. **Exclude event items** (on by default) skips items with the Steam `Event` tag, such as Winter Sale 2026 cards. **Same-game 1:1 swaps only** keeps only trades where one card you give matches one card you receive from the same game; foil cards pair only with foil cards. When you change a trade rule after a scan, the panel redraws the current results right away, without a new scan.
 - Both inventories must be public.
 - Load your inventory in the **Whitelist** tab one time first, so the panel knows your Steam account.
 - Tick at least one source and one item type. ASF bots, group members, and friends go into one combined list, so no user is scanned twice.
 
 ## Sources and limits
 
+These options are in the **Settings** card. Click **Settings** in the top bar to open it.
 - **ASF STM bots:** fills from the public ASF bot list. You can set the maximum number of bots.
 - **Steam group members:** paste a Steam group link, group name, or group ID, then set the maximum number of members. A Steam group adds one inventory read per member, and group members rarely show a trade link, so they often cannot receive an offer from a non-friend.
 - **Steam friends:** reads your own friends list with the same API key. The key must belong to your account, and your friends list must be public. **Max friends** takes values from 0 to 5000; `0` scans all of your Steam friends.

@@ -1,6 +1,6 @@
 # Card trades
 
-The **Card trades** tab has one shared **Settings** card and two scan cards: **One user** and **Find dupes**. Both scans use the same Steam Web API key and offer message in the Settings card.
+The **Card trades** tab has one shared **Settings** card and two scan cards: **One user** and **Find dupes**. Both scans use the same Steam Web API key, offer message, and trade rules in the Settings card. The Settings card also holds the **Find dupes** sources, limits, and item types.
 
 The **Settings** card is hidden at the top of the tab. Click **Settings** in the top bar to open it, and click **Done** to close it. The same button opens the **Whitelist** settings card when you are on the **Whitelist** tab.
 
