@@ -27,12 +27,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           TREE=$(git write-tree)
-          PARENT=95a72b7b9bc6f7d90c0776ecc930fe6c56cba3f0
-          git fetch --depth=1 origin "$PARENT"
-          git cat-file -e "$PARENT"
-          NEW=$(git commit-tree "$TREE" -p "$PARENT" -m "Update to plugin 4.2.19 and userscript 2.10.21 [skip version bump]")
+          NEW=$(git commit-tree "$TREE" -p HEAD -m "Update to plugin 4.2.19 and userscript 2.10.21 [skip version bump]")
           echo "new commit $NEW"
-          git push --force origin "$NEW:refs/heads/main"
+          git push origin "$NEW:refs/heads/main"
           git tag 4.2.19 "$NEW"
           git push origin refs/tags/4.2.19
           gh workflow run publish.yml --ref 4.2.19 -f tag=4.2.19
