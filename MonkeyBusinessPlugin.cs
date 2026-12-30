@@ -22,6 +22,7 @@ public sealed class MonkeyBusinessPlugin : IPlugin, IBotCommand, IBotSteamClient
 		ASF.ArchiLogger.LogGenericInfo($"{Name} v{Version} loaded.");
 		TransferService.Instance.StartWatchScheduler();
 		BoosterService.Instance.StartAutoCraftScheduler();
+		InventoryScanService.Instance.StartBackgroundRefresh();
 
 		return Task.CompletedTask;
 	}

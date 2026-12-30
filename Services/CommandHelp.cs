@@ -99,6 +99,18 @@ internal static class CommandHelp {
 				Usage: mktpanelsave <base64-json>
 				Replace the saved panel data. Used by the Monkey Business panel.
 				""",
+			"mbinvread" => """
+				Usage: mbinvread <steamid64> [maxItems] [maxAgeSeconds]
+				Read one public inventory through a connected ASF bot and return the matchable items. The result is saved in the plugin folder.
+				""",
+			"mbinvauto" => """
+				Usage: mbinvauto [on|off]
+				Show or set the background refresh of old saved inventories. On by default.
+				""",
+			"mbprofiles" => """
+				Usage: mbprofiles <steamid64,steamid64,...>
+				Read the profile XML of up to 25 users: privacy, trade ban, limited account, VAC.
+				""",
 			_ => throw new ArgumentOutOfRangeException(nameof(command), command, "Unknown plugin command.")
 		};
 
@@ -127,6 +139,9 @@ internal static class CommandHelp {
 			mktwhitelistsave | Save whitelist
 			mktpanelload | Load panel data
 			mktpanelsave | Save panel data
+			mbinvread | Read inventory via ASF
+			mbinvauto | Background refresh
+			mbprofiles | Check profiles
 
 			Use <command> --help for details.
 			""";

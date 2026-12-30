@@ -10,6 +10,7 @@ The **Settings** section is hidden at the top of the tab. Click **Settings** in 
 - **Offer message:** the message added to trade offers from both scan cards.
 - **Exclude event items:** on by default. Both scans skip items with the Steam `Event` tag, such as Winter Sale 2026 cards. Untick it to include event items.
 - **Same-game 1:1 swaps only:** for **Find dupes** only. Keeps only trades where one card you give matches one card you receive from the same game. Foil cards pair only with foil cards. Other cards are hidden from the results.
+- **Keep saved inventories fresh in the background:** for **Find dupes** only, on by default. While ASF runs with a logged-on bot, the plugin reads old saved inventories again so the next scan is fast. See [Dupe finder](dupe-finder.md).
 
 When you change a trade rule after a scan, the panel redraws the current results right away. It does not need a new scan.
 

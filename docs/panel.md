@@ -35,8 +35,9 @@ The bot cards are tall, with equal heights. They sit in two columns when the pan
 - **Settings:** the top-bar **Settings** button opens the settings card for the active tab. The **Whitelist** and **Card trades** tabs each have a hidden settings card at the top of the tab. On the other tabs, the button is greyed out and shows "No settings for this tab" on hover.
 - **IPC password:** read from the `?password=` URL when present, or type it in the panel. Masked. Kept only in this browser tab.
 - **API key:** masked. Kept only in this browser tab. Cleared when the panel closes. A trade link is replaced by the plain SteamID after a scan starts.
-- **Saved data:** settings, game names, and the last inventory are saved with the plugin in `panel-data.json` in the ASF plugin folder. Secrets are not saved.
+- **Saved data:** settings, game names, and the last inventory are saved with the plugin in `panel-data.json` in the ASF plugin folder. Secrets are not saved. Find dupes also saves inventory reads in `inventory-cache` in the same folder.
 - **Notifications:** need the plugin DLL with the `monkeywatchnotifications` command. Restart ASF after a plugin update.
+- **Find dupes fast scan:** needs the plugin DLL with the `mbinvread`, `mbinvauto`, and `mbprofiles` commands. With an older plugin, the panel uses the browser read.
 - If ASF rejects the IPC password, use the original password rather than a stored hash. Avoid repeated attempts.
 - **Cards:** the card trades rules are in [Card finder](card-finder.md) and [Dupe finder](dupe-finder.md).
 - **Game names** come from your badge sets, names saved in this browser, and for other games the Steam store catalog (up to 50 games per request), the Steam store page, or the Steam Community page. Names are saved in this browser, so later scans do not ask Steam again.

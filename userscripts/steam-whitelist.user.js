@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.10.20
+// @version      2.10.21
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -617,6 +617,7 @@
     '<label>Max ASF bots<input id="mb-dupes-bot-max" type="number" min="1" max="500" step="1" value="50" autocomplete="off"></label>',
     '<label><span>Max friends (0 = all) <span class="mb-help" tabindex="0" data-tip="0 scans all friends. Max 5000.">?</span></span><input id="mb-dupes-friends-max" type="number" min="0" max="5000" step="1" value="100" autocomplete="off"></label>',
     '<label><span>Skip users with more than (items) <span class="mb-help" tabindex="0" data-tip="Skips private, too large, and failed inventories.">?</span></span><input id="mb-dupes-item-max" type="number" min="100" max="500000" step="100" value="20000" autocomplete="off"></label>',
+    '<label><input type="checkbox" id="mb-dupes-auto" checked> Keep saved inventories fresh in the background<span class="mb-help" tabindex="0" data-tip="The ASF bot reads old saved inventories again, a few seconds apart. Off = a scan reads them again when older than 1 hour.">?</span></label>',
     '<div class="wide"><span class="settings-title">Item types</span><div class="mb-mode-options">',
     '<label><input type="checkbox" name="mb-dupe-type" value="cards" checked> Cards</label>',
     '<label><input type="checkbox" name="mb-dupe-type" value="foils" checked> Foil cards</label>',
@@ -1443,6 +1444,7 @@
         refreshPluginConfiguration();
         loadWhitelistFromPlugin();
         loadPanelDataFromPlugin();
+        refreshAutoRefreshSetting();
         refreshMaxedInfo();
         pollWatchNotifications();
         if (guardVisible) {
@@ -4360,6 +4362,12 @@
     var DUPE_INV_CACHE_MS = 60 * 60 * 1000;
     var DUPE_INV_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
     var DUPE_INV_STORE = "inventories";
+    /* Profile skim results are kept in this browser for 30 minutes. */
+    var PROFILE_CACHE_KEY = "mb-profile-skim-v1";
+    var PROFILE_CACHE_MS = 30 * 60 * 1000;
+    var PLUGIN_SCAN_PAUSE_MS = 120;
+    var PROFILES_PER_CALL = 25;
+    var pluginInventorySupport = null;
     /* Item type numbers from the ASF bot list (ASF item type values). */
     var DUPE_ASF_TYPES = { cards: 5, foils: 3, backgrounds: 4, emoticons: 2 };
     var dupeState = { scanning: false, stop: false, seq: 0, me: "", meName: "", candidates: [], allCandidates: [], current: null };
@@ -4371,6 +4379,140 @@
       info.textContent = message || "";
       info.classList.toggle("error", Boolean(isError));
       info.classList.toggle("muted", !isError);
+    }
+
+    function pluginPayload(result, marker) {
+      var text = String(result || "");
+      var match = new RegExp(marker + ":\\s*([A-Za-z0-9+/=]+)").exec(text);
+      if (!match) {
+        if (isUnknownCommandText(text)) return { unsupported: true };
+        return null;
+      }
+      try { return JSON.parse(decodeBase64Text(match[1])); } catch (error) { return null; }
+    }
+
+    function pluginInventoryUsable() {
+      return Boolean(botNames.length && !ipcAuthenticationRejected && pluginInventorySupport !== false);
+    }
+
+    function profileCacheLoad() {
+      try {
+        var raw = JSON.parse(localStorage.getItem(PROFILE_CACHE_KEY) || "{}");
+        return raw && typeof raw === "object" ? raw : {};
+      } catch (error) { return {}; }
+    }
+
+    function profileCacheSave(map) {
+      try { localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(map)); } catch (error) { /* ignored */ }
+    }
+
+    function profileCacheEntry(map, id, now) {
+      var entry = map && map[id];
+      if (!entry || typeof entry.time !== "number" || !entry.info) return null;
+      if (now - entry.time > PROFILE_CACHE_MS) return null;
+      return entry;
+    }
+
+    function profileSkipReason(entry) {
+      if (!entry) return "";
+      var info = entry.info || {};
+      var bans = entry.bans || {};
+      var privacy = String(info.privacy || "").toLowerCase();
+      if (privacy && privacy !== "public") return "profilePrivate";
+      var tradeBan = String(info.tradeBan || "").toLowerCase();
+      if (tradeBan && tradeBan !== "none" && tradeBan !== "false") return "tradeBanned";
+      if (Number(info.limited) === 1) return "limited";
+      if (bans.CommunityBanned === true) return "banned";
+      var economy = String(bans.EconomyBan || "none").toLowerCase();
+      if (economy && economy !== "none") return "banned";
+      return "";
+    }
+
+    /* Steam Web API bans in batches of 100. VAC bans do not block card trades. */
+    function readPlayerBans(apiKey, ids) {
+      var out = {};
+      var queue = ids.slice();
+      function batch() {
+        if (!queue.length || !apiKey || dupeState.stop) return Promise.resolve(out);
+        var chunk = queue.splice(0, 100);
+        var url = "https://api.steampowered.com/ISteamUser/GetPlayerBans/v1/?key=" + encodeURIComponent(apiKey) +
+          "&steamids=" + chunk.join(",");
+        return steamGet(url).then(function (reply) {
+          if (reply.status === 200) {
+            var data = null;
+            try { data = JSON.parse(reply.text); } catch (error) { data = null; }
+            ((data && data.players) || []).forEach(function (player) {
+              if (player && player.SteamId) out[String(player.SteamId)] = player;
+            });
+          }
+          return waitMs(150).then(batch);
+        }).catch(function () { return batch(); });
+      }
+      return batch();
+    }
+
+    /* Profile XML through the ASF plugin, 25 IDs per call. */
+    function readPluginProfiles(ids) {
+      var out = {};
+      var queue = ids.slice();
+      function batch() {
+        if (!queue.length || dupeState.stop) return Promise.resolve(out);
+        var chunk = queue.splice(0, PROFILES_PER_CALL);
+        return callPluginCommand(botNames[0], "mbprofiles " + chunk.join(",")).then(function (result) {
+          var data = pluginPayload(result, "MBPROFILES");
+          if (data && data.unsupported) { pluginInventorySupport = false; return out; }
+          if (data && typeof data === "object") {
+            Object.keys(data).forEach(function (id) { out[id] = data[id]; });
+          }
+          return waitMs(120).then(batch);
+        }).catch(function (error) {
+          if (pluginInventorySupport === false) throw error;
+          return out;
+        });
+      }
+      return batch();
+    }
+
+    function pluginReadInventory(steamid, itemMax, maxAge) {
+      return callPluginCommand(botNames[0], "mbinvread " + steamid + " " + itemMax + " " + maxAge).then(function (result) {
+        var data = pluginPayload(result, "MBINV");
+        if (data && data.unsupported) {
+          pluginInventorySupport = false;
+          throw new Error("PLUGIN_UNSUPPORTED");
+        }
+        if (!data || typeof data !== "object") throw new Error("The plugin gave a bad inventory answer.");
+        return data;
+      });
+    }
+
+    function pluginAssets(assets) {
+      return (Array.isArray(assets) ? assets : []).map(function (a) {
+        var name = String(a.name || "");
+        return {
+          assetid: String(a.id || ""), appid: "753", name: name, norm: normalizeCardName(name),
+          type: String(a.type || ""), realAppId: String(a.realAppId || ""),
+          tradable: Boolean(a.tradable), event: Boolean(a.event), icon: String(a.icon || "")
+        };
+      });
+    }
+
+    function refreshAutoRefreshSetting() {
+      var box = document.getElementById("mb-dupes-auto");
+      if (!box || !botNames.length) return Promise.resolve();
+      return callPluginCommand(botNames[0], "mbinvauto").then(function (result) {
+        var data = pluginPayload(result, "MBAUTO");
+        if (!data) {
+          if (isUnknownCommandText(String(result || ""))) {
+            box.disabled = true;
+            box.checked = false;
+            box.title = "Needs the plugin DLL with the mbinvauto command. Restart ASF after a plugin update.";
+          }
+          return;
+        }
+        box.disabled = false;
+        box.checked = Boolean(data.auto);
+        box.title = "";
+      }).catch(function () { /* ignored */ });
     }
 
     function dupeNumber(value, min, max, fallback) {
@@ -5023,15 +5165,25 @@
       document.getElementById("mb-dupes-list").textContent = "";
       document.getElementById("mb-dupes-output").classList.add("hide");
       var startedAt = Date.now();
-      var skipped = { private: 0, large: 0, empty: 0, failed: 0 };
+      var skipped = { private: 0, large: 0, empty: 0, failed: 0, ratelimited: 0, busy: 0, timeout: 0, noanswer: 0, profilePrivate: 0, tradeBanned: 0, limited: 0, banned: 0 };
+      var lastError = "";
       var done = 0;
       var total = 0;
       var cachedUsed = 0;
+      var stateNotes = [];
+
+      function skippedTotal() {
+        return skipped.private + skipped.large + skipped.empty + skipped.failed + skipped.ratelimited + skipped.busy +
+          skipped.timeout + skipped.noanswer + skipped.profilePrivate + skipped.tradeBanned + skipped.limited + skipped.banned;
+      }
+
       function report(extra) {
         if (seq !== dupeState.seq) return;
         var text = "Scanning... " + done + " of " + total + " | matches: " + dupeState.candidates.length;
-        var skips = skipped.private + skipped.large + skipped.empty + skipped.failed;
+        if (cachedUsed) text += " | from cache: " + cachedUsed;
+        var skips = skippedTotal();
         if (skips) text += " | skipped: " + skips;
+        if (lastError) text += " | last error: " + String(lastError).replace(/\s+/g, " ").slice(0, 90);
         if (extra) text += " | " + extra;
         setDupesInfo(text, false);
       }
@@ -5039,6 +5191,187 @@
       var meId = "";
       var mineIndex = null;
       var myMissing = {};
+
+      function acceptInventory(c, assets) {
+        var theirsIndex = matchableIndex({ assets: assets });
+        if (!Object.keys(theirsIndex.counts).length) { skipped.empty++; return; }
+        /* Keep the full match, then apply the current trade rules.
+           A rule change can redraw the results without a new scan. */
+        var match = matchDupeInventory(mineIndex, myMissing, theirsIndex, types, { excludeEvents: false, perfectMatches: false });
+        if (!match.receive.length || !match.give.length) return;
+        c.fullReceive = match.receive;
+        c.fullGive = match.give;
+        dupeState.allCandidates.push(c);
+        applyDupeRulesToMatch(c);
+        if (!c.receive.length || !c.give.length) return;
+        dupeState.candidates.push(c);
+        if (dupeState.current === null) selectDupeCandidate(c);
+        else renderDupeList();
+      }
+
+      /* Browser fallback: the old public inventory read, used when the plugin
+         has no inventory command or no ASF bot is logged on. */
+      function runBrowserInventoryPhase(cached) {
+        setDupesInfo("Checking availability... 0 of " + total + " | " + stateNotes.join(" | "), false);
+        var ready = [];
+        var probed = 0;
+        var probeIndex = 0;
+        function noteBrowserError(error) {
+          var msg = String(error && error.message || "");
+          if (/public/i.test(msg)) skipped.private++;
+          else if (/slow down|rate/i.test(msg)) { skipped.ratelimited++; lastError = msg; }
+          else if (/busy|error 5\d\d/i.test(msg)) { skipped.busy++; lastError = msg; }
+          else if (/in time|timed out|timeout/i.test(msg)) { skipped.timeout++; lastError = msg; }
+          else if (/no answer/i.test(msg)) { skipped.noanswer++; lastError = msg; }
+          else { skipped.failed++; lastError = msg; }
+        }
+        function probeOne(c) {
+          if (dupeState.stop || seq !== dupeState.seq) return Promise.resolve();
+          var entry = dupeCacheEntry(cached, c.steamid);
+          function probeDone() {
+            probed++;
+            if (seq !== dupeState.seq) return;
+            var skips = skippedTotal();
+            setDupesInfo("Checking availability... " + probed + " of " + total +
+              " | available: " + ready.length + (skips ? " | skipped: " + skips : ""), false);
+          }
+          if (dupeCacheFresh(entry, Date.now())) {
+            if (itemMax && entry.total > itemMax) skipped.large++;
+            else {
+              c.cache = entry;
+              ready.push(c);
+            }
+            return Promise.resolve().then(probeDone);
+          }
+          return readInventory(c.steamid, "753", "6", null, { maxTotal: itemMax, probe: true }).then(function (data) {
+            if (data.stopped === "large") { skipped.large++; return; }
+            if (data.partial && data.stopped !== "probe") { skipped.failed++; return; }
+            if (data.firstData) c.probeData = data.firstData;
+            ready.push(c);
+          }).catch(function (error) {
+            noteBrowserError(error);
+          }).then(probeDone);
+        }
+        function probeWorker() {
+          if (dupeState.stop || seq !== dupeState.seq || probeIndex >= list.length) return Promise.resolve();
+          var c = list[probeIndex++];
+          return probeOne(c).then(function () { return waitMs(60).then(probeWorker); });
+        }
+        var probeJobs = [];
+        for (var pw = 0; pw < Math.min(DUPE_WORKERS, list.length); pw++) probeJobs.push(probeWorker());
+        return Promise.all(probeJobs).then(function () {
+          if (seq !== dupeState.seq || dupeState.stop) return false;
+          done = total - ready.length;
+          if (!ready.length) return true;
+          report();
+
+          var nextIndex = 0;
+          function scanOne(c) {
+            if (dupeState.stop || seq !== dupeState.seq) return Promise.resolve();
+            if (c.cache) {
+              cachedUsed++;
+              acceptInventory(c, c.cache.assets);
+              done++;
+              report();
+              return Promise.resolve();
+            }
+            var readOptions = { maxTotal: itemMax };
+            if (c.probeData) readOptions.firstPage = c.probeData;
+            return readInventory(c.steamid, "753", "6", null, readOptions).then(function (data) {
+              if (data.stopped === "large") { skipped.large++; return; }
+              if (data.partial) { skipped.failed++; return; }
+              var parsed = collectMatchableAssets(data);
+              dupeCachePut(c.steamid, parsed.assets, data.total);
+              acceptInventory(c, parsed.assets);
+            }).catch(function (error) {
+              noteBrowserError(error);
+            }).then(function () {
+              done++;
+              report();
+            });
+          }
+          function worker() {
+            if (dupeState.stop || seq !== dupeState.seq || nextIndex >= ready.length) return Promise.resolve();
+            var c = ready[nextIndex++];
+            return scanOne(c).then(function () { return waitMs(60).then(worker); });
+          }
+          var jobs = [];
+          for (var w = 0; w < Math.min(DUPE_WORKERS, ready.length); w++) jobs.push(worker());
+          return Promise.all(jobs).then(function () { return true; });
+        });
+      }
+
+      /* ASF plugin path: profiles first, then inventories through the ASF bot
+         session. Saved inventories younger than 1 hour come from the plugin
+         cache on disk. */
+      function runPluginInventoryPhase() {
+        var now = Date.now();
+        var profCache = profileCacheLoad();
+        var missingIds = [];
+        list.forEach(function (c) {
+          if (!profileCacheEntry(profCache, c.steamid, now)) missingIds.push(c.steamid);
+        });
+        setDupesInfo("Checking profiles... " + (total - missingIds.length) + " of " + total + " saved", false);
+        var bansStep = missingIds.length ? readPlayerBans(key, missingIds) : Promise.resolve({});
+        var profStep = missingIds.length ? readPluginProfiles(missingIds) : Promise.resolve({});
+        return Promise.all([bansStep, profStep]).then(function (results) {
+          if (seq !== dupeState.seq) return false;
+          var bans = results[0] || {};
+          var infos = results[1] || {};
+          missingIds.forEach(function (id) {
+            profCache[id] = { time: Date.now(), info: infos[id] || { error: "no answer" }, bans: bans[id] || {} };
+          });
+          Object.keys(profCache).forEach(function (id) {
+            var entry = profCache[id];
+            if (!entry || typeof entry.time !== "number" || Date.now() - entry.time > 7 * 24 * 60 * 60 * 1000) delete profCache[id];
+          });
+          profileCacheSave(profCache);
+          if (dupeState.stop || seq !== dupeState.seq) { setDupesInfo("Scan stopped.", false); return false; }
+
+          var ready = [];
+          list.forEach(function (c) {
+            var entry = profileCacheEntry(profCache, c.steamid, Date.now());
+            var reason = profileSkipReason(entry);
+            if (reason === "profilePrivate") { skipped.profilePrivate++; done++; return; }
+            if (reason === "tradeBanned") { skipped.tradeBanned++; done++; return; }
+            if (reason === "limited") { skipped.limited++; done++; return; }
+            if (reason === "banned") { skipped.banned++; done++; return; }
+            ready.push(c);
+          });
+          if (!ready.length) return true;
+
+          var index = 0;
+          function nextOne() {
+            if (dupeState.stop || seq !== dupeState.seq || index >= ready.length) return Promise.resolve();
+            var c = ready[index++];
+            return pluginReadInventory(c.steamid, itemMax, 3600).then(function (data) {
+              if (seq !== dupeState.seq) return;
+              if (data.cached) cachedUsed++;
+              var status = String(data.status || "error");
+              if (status === "ok") acceptInventory(c, pluginAssets(data.assets));
+              else if (status === "large") skipped.large++;
+              else if (status === "private") skipped.private++;
+              else if (status === "ratelimited") { skipped.ratelimited++; lastError = data.message || "Steam asked to slow down."; }
+              else if (status === "busy") { skipped.busy++; lastError = data.message || "Steam is busy right now."; }
+              else if (status === "timeout") { skipped.timeout++; lastError = data.message || "Steam did not answer in time."; }
+              else if (status === "nobot") { skipped.failed++; lastError = data.message || "No ASF bot is connected and logged on."; }
+              else { skipped.failed++; lastError = data.message || ("The plugin could not read " + c.steamid + "."); }
+            }).catch(function (error) {
+              if (pluginInventorySupport === false) throw new Error("PLUGIN_UNSUPPORTED");
+              skipped.failed++;
+              lastError = (error && error.message) || "The plugin read failed.";
+            }).then(function () {
+              if (seq !== dupeState.seq) return;
+              done++;
+              report();
+              return waitMs(PLUGIN_SCAN_PAUSE_MS).then(nextOne);
+            });
+          }
+          report();
+          return nextOne().then(function () { return true; });
+        });
+      }
+
       setDupesInfo("Reading your account and inventory...", false);
       getMySteamId().then(function (me) {
         meId = me;
@@ -5139,111 +5472,22 @@
           setDupesInfo("No users to scan. " + notes.join("; "), true);
           return null;
         }
-        setDupesInfo("Reading cached inventories...", false);
-        return dupeCacheGetMany(list.map(function (c) { return c.steamid; })).then(function (map) {
-          var cached = map || {};
-          setDupesInfo("Checking availability... 0 of " + total + " | " + notes.join(" | "), false);
-
-          /* First pass: read one page of every inventory and drop the sources
-             that cannot be scanned: private, over the item limit, or failed.
-             An inventory with a fresh copy in the cache goes straight through. */
-          var ready = [];
-          var probed = 0;
-          var probeIndex = 0;
-          function probeOne(c) {
-            if (dupeState.stop || seq !== dupeState.seq) return Promise.resolve();
-            var entry = dupeCacheEntry(cached, c.steamid);
-            function probeDone() {
-              probed++;
-              if (seq !== dupeState.seq) return;
-              var skips = skipped.private + skipped.large + skipped.failed;
-              setDupesInfo("Checking availability... " + probed + " of " + total +
-                " | available: " + ready.length + (skips ? " | skipped: " + skips : ""), false);
-            }
-            if (dupeCacheFresh(entry, Date.now())) {
-              if (itemMax && entry.total > itemMax) skipped.large++;
-              else {
-                c.cache = entry;
-                ready.push(c);
-              }
-              return Promise.resolve().then(probeDone);
-            }
-            return readInventory(c.steamid, "753", "6", null, { maxTotal: itemMax, probe: true }).then(function (data) {
-              if (data.stopped === "large") { skipped.large++; return; }
-              if (data.partial && data.stopped !== "probe") { skipped.failed++; return; }
-              if (data.firstData) c.probeData = data.firstData;
-              ready.push(c);
-            }).catch(function (error) {
-              var msg = String(error && error.message || "");
-              if (/public/i.test(msg)) skipped.private++;
-              else skipped.failed++;
-            }).then(probeDone);
-          }
-          function probeWorker() {
-            if (dupeState.stop || seq !== dupeState.seq || probeIndex >= list.length) return Promise.resolve();
-            var c = list[probeIndex++];
-            return probeOne(c).then(function () { return waitMs(60).then(probeWorker); });
-          }
-          var probeJobs = [];
-          for (var pw = 0; pw < Math.min(DUPE_WORKERS, list.length); pw++) probeJobs.push(probeWorker());
-          return Promise.all(probeJobs).then(function () {
-            if (seq !== dupeState.seq || dupeState.stop) return false;
-            done = total - ready.length;
-            if (!ready.length) return true;
-            report();
-
-            var nextIndex = 0;
-            function scanOne(c) {
-              if (dupeState.stop || seq !== dupeState.seq) return Promise.resolve();
-              function useInventory(parsed) {
-                var theirsIndex = matchableIndex(parsed);
-                if (!Object.keys(theirsIndex.counts).length) { skipped.empty++; return; }
-                /* Keep the full match, then apply the current trade rules.
-                   A rule change can redraw the results without a new scan. */
-                var match = matchDupeInventory(mineIndex, myMissing, theirsIndex, types, { excludeEvents: false, perfectMatches: false });
-                if (!match.receive.length || !match.give.length) return;
-                c.fullReceive = match.receive;
-                c.fullGive = match.give;
-                dupeState.allCandidates.push(c);
-                applyDupeRulesToMatch(c);
-                if (!c.receive.length || !c.give.length) return;
-                dupeState.candidates.push(c);
-                if (dupeState.current === null) selectDupeCandidate(c);
-                else renderDupeList();
-              }
-              if (c.cache) {
-                cachedUsed++;
-                useInventory({ assets: c.cache.assets });
-                done++;
-                report();
-                return Promise.resolve();
-              }
-              var readOptions = { maxTotal: itemMax };
-              if (c.probeData) readOptions.firstPage = c.probeData;
-              return readInventory(c.steamid, "753", "6", null, readOptions).then(function (data) {
-                if (data.stopped === "large") { skipped.large++; return; }
-                if (data.partial) { skipped.failed++; return; }
-                var parsed = collectMatchableAssets(data);
-                dupeCachePut(c.steamid, parsed.assets, data.total);
-                useInventory(parsed);
-              }).catch(function (error) {
-                var msg = String(error && error.message || "");
-                if (/public/i.test(msg)) skipped.private++;
-                else skipped.failed++;
-              }).then(function () {
-                done++;
-                report();
-              });
-            }
-            function worker() {
-              if (dupeState.stop || seq !== dupeState.seq || nextIndex >= ready.length) return Promise.resolve();
-              var c = ready[nextIndex++];
-              return scanOne(c).then(function () { return waitMs(60).then(worker); });
-            }
-            var jobs = [];
-            for (var w = 0; w < Math.min(DUPE_WORKERS, ready.length); w++) jobs.push(worker());
-            return Promise.all(jobs).then(function () { return true; });
+        stateNotes = notes;
+        function browserStart() {
+          return dupeCacheGetMany(list.map(function (c) { return c.steamid; })).then(function (map) {
+            return runBrowserInventoryPhase(map || {});
           });
+        }
+        if (!pluginInventoryUsable()) {
+          setDupesInfo("Checking availability... 0 of " + total, false);
+          return browserStart();
+        }
+        setDupesInfo("Reading cached inventories...", false);
+        return runPluginInventoryPhase().catch(function (error) {
+          var unsupported = error && (error.message === "PLUGIN_UNSUPPORTED" || pluginInventorySupport === false);
+          if (!unsupported) throw error;
+          setDupesInfo("The installed plugin has no inventory scan command. Using the browser read instead. Update the plugin DLL and restart ASF for the faster ASF scan.", false);
+          return browserStart();
         });
       }).then(function (ran) {
         if (!ran || seq !== dupeState.seq) return;
@@ -5273,11 +5517,20 @@
           dupeState.candidates.length + " possible trade(s) from " + done + " of " + total + " inventories.";
         if (cachedUsed) text += " " + cachedUsed + " inventor" + (cachedUsed === 1 ? "y" : "ies") + " from cache.";
         var skips = [];
-        if (skipped.private) skips.push(skipped.private + " private");
+        if (skipped.profilePrivate) skips.push(skipped.profilePrivate + " profile private");
+        if (skipped.banned) skips.push(skipped.banned + " banned");
+        if (skipped.tradeBanned) skips.push(skipped.tradeBanned + " trade banned");
+        if (skipped.limited) skips.push(skipped.limited + " limited account");
+        if (skipped.private) skips.push(skipped.private + " private inventory");
         if (skipped.large) skips.push(skipped.large + " over item limit");
         if (skipped.empty) skips.push(skipped.empty + " without matchable items");
-        if (skipped.failed) skips.push(skipped.failed + " failed or busy");
+        if (skipped.ratelimited) skips.push(skipped.ratelimited + " rate limited by Steam");
+        if (skipped.busy) skips.push(skipped.busy + " Steam busy");
+        if (skipped.timeout) skips.push(skipped.timeout + " timed out");
+        if (skipped.noanswer) skips.push(skipped.noanswer + " no answer");
+        if (skipped.failed) skips.push(skipped.failed + " failed");
         if (skips.length) text += " Skipped: " + skips.join(", ") + ".";
+        if (lastError) text += " Last error: " + String(lastError).replace(/\s+/g, " ").slice(0, 160);
         setDupesInfo(text, false);
         sortDupeCandidates(dupeState.candidates);
         dupeState.scanning = false;
@@ -5299,6 +5552,7 @@
         setDupesInfo(error && error.message ? error.message : "The scan failed.", true);
       });
     }
+
 
     function sendDupeOffer(event) {
       event.preventDefault();
@@ -5400,6 +5654,13 @@
     });
     document.getElementById("mb-cards-getkey").addEventListener("click", getCardApiKey);
     document.getElementById("mb-cards-form").addEventListener("submit", runTradeScan);
+    document.getElementById("mb-dupes-auto").addEventListener("change", function (event) {
+      var on = event.target.checked;
+      if (!botNames.length) { setDupesInfo("Load ASF bots first.", true); return; }
+      callPluginCommand(botNames[0], "mbinvauto " + (on ? "on" : "off")).catch(function (error) {
+        setDupesInfo(error && error.message ? error.message : "Could not save the background refresh setting.", true);
+      });
+    });
     document.getElementById("mb-cards-offer-form").addEventListener("submit", sendCardOffer);
     document.getElementById("mb-cards-give-filter").addEventListener("input", filterCardGive);
     document.getElementById("mb-dupes-stop").addEventListener("click", stopDupeScan);

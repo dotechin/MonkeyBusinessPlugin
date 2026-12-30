@@ -2,6 +2,16 @@
 
 All notable changes to Monkey Business Plugin will be documented here.
 
+## [4.2.19] — 2026-12-30
+
+### Added
+- Plugin: new `mbinvread`, `mbinvauto`, and `mbprofiles` commands for the Card trades scan. `mbinvread` reads one public inventory through a connected ASF bot session instead of the browser, returns only matchable items, and saves the result in `inventory-cache` in the ASF plugin folder. `mbinvauto` turns the background refresh of old saved inventories on or off (on by default, one read every 4 seconds when a bot is logged on). `mbprofiles` reads the small profile XML pages for up to 25 users: privacy, trade ban, limited account, and VAC.
+- Panel: Find dupes now uses the ASF bot path when the plugin has the new commands. Saved inventories younger than 1 hour come from the plugin cache on disk, shared by all browsers. The browser read stays as a fallback for an older plugin or no logged-on bot.
+- Panel: Find dupes checks profiles first and skips private or friends-only profiles, trade-banned accounts, limited accounts, community-banned accounts, and economy-banned accounts before any inventory read. Profile results are kept for 30 minutes.
+- Panel: the final scan line now shows real skip reasons: profile private, banned, trade banned, limited account, private inventory, over item limit, without matchable items, rate limited by Steam, Steam busy, timed out, no answer, and failed. The status line shows the last real error text.
+- Panel Settings: new box **Keep saved inventories fresh in the background**.
+- Userscript updated to `2.10.21`.
+
 ## [4.2.18] — 2026-12-29
 
 ### Changed

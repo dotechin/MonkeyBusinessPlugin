@@ -33,7 +33,7 @@ try {
 		"mkt", "maxedtransfer",
 		"mktaliasadd", "mktaliaslist", "mktaliasremove", "monkeywatch", "monkeywatchrepeat",
 		"monkeywatchlist", "monkeywatchcancel", "monkeywatchnotifications", "mktwhitelist", "mktwhitelistsave",
-		"mktpanelload", "mktpanelsave"
+		"mktpanelload", "mktpanelsave", "mbinvread", "mbinvauto", "mbprofiles"
 	];
 	foreach (string pluginCommand in pluginCommands) {
 		string help = CommandHelp.BuildMessage(pluginCommand.ToUpperInvariant());
@@ -45,6 +45,12 @@ try {
 	foreach (string removedWhitelistCommand in new[] { "mktwladd", "mktwlist", "mktwlremove", "mktwlclear" }) {
 		Expect<ArgumentOutOfRangeException>(() => CommandHelp.BuildMessage(removedWhitelistCommand));
 	}
+	Check(CommandHelp.BuildMessage("mbinvread").StartsWith("Usage: mbinvread <steamid64> [maxItems] [maxAgeSeconds]", StringComparison.Ordinal),
+		"Inventory read help should show the SteamID, item limit and age arguments.");
+	Check(CommandHelp.BuildMessage("mbinvauto").StartsWith("Usage: mbinvauto [on|off]", StringComparison.Ordinal),
+		"Inventory auto refresh help should show the on and off options.");
+	Check(CommandHelp.BuildMessage("mbprofiles").StartsWith("Usage: mbprofiles <steamid64,steamid64,...>", StringComparison.Ordinal),
+		"Profile check help should show the SteamID list.");
 	Check(CommandHelp.BuildMessage("mkt").Contains("[gameID] [modes] [--force|-f]", StringComparison.Ordinal),
 		"mkt help should document game ID filtering and the short force flag.");
 	Check(CommandHelp.BuildMessage("maxedtransfer").StartsWith("Usage: maxedtransfer BotA BotB [--include-events] or maxedtransfer BotB [--include-events]", StringComparison.Ordinal),

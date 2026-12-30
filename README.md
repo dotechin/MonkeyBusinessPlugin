@@ -22,6 +22,7 @@ Monkey Business is an ArchiSteamFarm plugin (package: `MonkeyBusinessPlugin`) th
 - Sends an exact gem amount between bots with `mkt <bot1> <bot2> ... gems:<amount>`; gem stacks can be split
 - Logs inventory and transfer failures through ASF logging
 - Booster manager tab: craft booster packs with gems, view owned booster packs, and opt in to share the missing gems for one pack from another bot
+- Find dupes scan reads inventories through a connected ASF bot, keeps a saved copy in the plugin folder, and checks profiles for private, banned, trade-banned, and limited accounts first
 
 ## Monkey Business panel
 
@@ -75,6 +76,9 @@ All plugin commands require **Master** access.
 | Whitelist | `mktwhitelistsave <base64-json>` | Replace the saved whitelist. Used by the Monkey Business panel. |
 | Panel data | `mktpanelload` | Return the saved panel data (settings, game names, last inventory) for the Monkey Business panel. |
 | Panel data | `mktpanelsave <base64-json>` | Replace the saved panel data. Used by the Monkey Business panel. |
+| Card trades | `mbinvread <steamid64> [maxItems] [maxAgeSeconds]` | Read one public inventory through a connected ASF bot and return the matchable items. The result is saved in `inventory-cache` in the ASF plugin folder. |
+| Card trades | `mbinvauto [on\|off]` | Show or set the background refresh of old saved inventories. On by default. |
+| Card trades | `mbprofiles <steamid64,steamid64,...>` | Read the profile XML of up to 25 users: privacy, trade ban, limited account, VAC. |
 
 Use `<command> --help` (or `-h`) for command-specific usage and a compact overview. Help flags are recognized only immediately after the command. See the documentation below for behavior, examples, and constraints.
 
@@ -84,8 +88,8 @@ Whitelist entries are still enforced during transfers, but are managed with the 
 
 | Component | Version | Version metadata |
 |---|---:|---|
-| Monkey Business Plugin | `4.2.18` | [`MonkeyBusinessPlugin.csproj`](MonkeyBusinessPlugin.csproj) |
-| Monkey Business userscript | `2.10.20` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
+| Monkey Business Plugin | `4.2.19` | [`MonkeyBusinessPlugin.csproj`](MonkeyBusinessPlugin.csproj) |
+| Monkey Business userscript | `2.10.21` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
 
 ## Documentation
 
