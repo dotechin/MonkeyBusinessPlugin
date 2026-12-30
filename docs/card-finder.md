@@ -2,7 +2,7 @@
 
 The **Card trades** tab is one card. It has a **Settings** section and one scan box with a **Scan** button on the same line. Scan status and progress messages show on their own line below the scan row. A filled box scans that one user. An empty box runs **Find dupes** with the sources and item types in **Settings**. Both scans use the same Steam Web API key, offer message, and trade rules in **Settings**.
 
-The **Settings** section is hidden at the top of the tab. Click **Settings** in the top bar to open it, and click **Done** to close it. The same button opens the **Whitelist** settings card when you are on the **Whitelist** tab.
+The **Settings** section is hidden at the top of the tab. Click **Settings** in the top bar to open it, and click **Done** to close it. **Done** also saves the values in this card: the offer message, scan sources, group link, limits, and item types stay in this browser. The API key stays in this browser tab. The same button opens the **Whitelist** settings card when you are on the **Whitelist** tab.
 
 ## Settings
 

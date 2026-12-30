@@ -2,6 +2,14 @@
 
 All notable changes to Monkey Business Plugin will be documented here.
 
+## [4.2.20] — 2026-12-30
+
+### Changed
+- Panel: the **Card trades** **Settings** card now saves its values when you click **Done**. The offer message, scan sources, group link, limits, and item types stay in this browser. The API key stays in this browser tab.
+
+### Fixed
+- Panel: Find dupes no longer fails with the error `list is not defined` after it reads the users to scan. Userscript updated to `2.10.23`.
+
 ## [4.2.19] — 2026-12-30
 
 ### Added

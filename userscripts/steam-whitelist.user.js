@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.10.21
+// @version      2.10.23
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -120,6 +120,57 @@
 
   function saveTradeRules() {
     try { localStorage.setItem(TRADE_RULES_KEY, JSON.stringify(tradeRules)); } catch (error) { /* ignored */ }
+  }
+
+  /* Values in the Card trades Settings card. They stay in this browser.
+     The panel saves them when the user clicks Done. The API key stays in
+     the tab session only, not here. */
+  var TRADES_SETTINGS_KEY = "mb-trades-settings-v1";
+  var TRADES_CHECK_IDS = ["mb-dupes-asf", "mb-dupes-group-on", "mb-dupes-friends-on"];
+  var TRADES_TEXT_IDS = ["mb-cards-message", "mb-dupes-group", "mb-dupes-group-max", "mb-dupes-bot-max", "mb-dupes-friends-max", "mb-dupes-item-max"];
+
+  function readTradesSettings() {
+    try {
+      var saved = JSON.parse(localStorage.getItem(TRADES_SETTINGS_KEY) || "null");
+      return saved && typeof saved === "object" ? saved : {};
+    } catch (error) { return {}; }
+  }
+
+  function saveTradesSettings() {
+    var saved = {};
+    TRADES_CHECK_IDS.forEach(function (id) {
+      var box = document.getElementById(id);
+      if (box) saved[id] = box.checked;
+    });
+    TRADES_TEXT_IDS.forEach(function (id) {
+      var box = document.getElementById(id);
+      if (box) saved[id] = box.value;
+    });
+    var types = [];
+    document.querySelectorAll("input[name='mb-dupe-type']").forEach(function (box) {
+      if (box.checked) types.push(box.value);
+    });
+    saved["mb-dupe-types"] = types;
+    try { localStorage.setItem(TRADES_SETTINGS_KEY, JSON.stringify(saved)); } catch (error) { /* ignored */ }
+  }
+
+  function restoreTradesSettingsBoxes() {
+    var saved = readTradesSettings();
+    TRADES_CHECK_IDS.forEach(function (id) {
+      if (typeof saved[id] !== "boolean") return;
+      var box = document.getElementById(id);
+      if (box) box.checked = saved[id];
+    });
+    TRADES_TEXT_IDS.forEach(function (id) {
+      if (typeof saved[id] !== "string") return;
+      var box = document.getElementById(id);
+      if (box) box.value = saved[id];
+    });
+    if (Array.isArray(saved["mb-dupe-types"])) {
+      document.querySelectorAll("input[name='mb-dupe-type']").forEach(function (box) {
+        box.checked = saved["mb-dupe-types"].indexOf(box.value) >= 0;
+      });
+    }
   }
 
   /* The tool remembers its own sign-out. The Steam sign-in in the browser stays. */
@@ -822,6 +873,7 @@
     overlay.classList.remove("hide");
     document.documentElement.style.overflow = "hidden";
     restoreSecretBoxes();
+    restoreTradesSettingsBoxes();
     var whitelistTab = document.getElementById("mb-tab-whitelist");
     if (whitelistTab) whitelistTab.click();
     var close = document.getElementById("swm-close");
@@ -5189,6 +5241,7 @@
       }
 
       var meId = "";
+      var list = [];
       var mineIndex = null;
       var myMissing = {};
 
@@ -5400,7 +5453,7 @@
            also a group member or a friend is scanned once, as a bot. */
         var seen = {};
         seen[meId] = true;
-        var list = [];
+        list = [];
         function addCandidate(id, name, token, source, items) {
           if (!/^\d{17}$/.test(id) || seen[id]) return false;
           seen[id] = true;
@@ -5997,7 +6050,13 @@
       toggleSettings();
     });
     el.settingsDone.addEventListener("click", function () { toggleSettings(false); });
-    el.tradesSettingsDone.addEventListener("click", function () { toggleTradesSettings(false); });
+    el.tradesSettingsDone.addEventListener("click", function () {
+      /* Save the Card trades Settings card values when it closes. */
+      saveTradesSettings();
+      saveTradeRules();
+      if (cardKeyInput.value.trim()) storeCardApiKey(cardKeyInput.value.trim());
+      toggleTradesSettings(false);
+    });
 
     [el.setCards, el.setBackgrounds, el.setEmoticons].forEach(function (box) {
       box.addEventListener("change", function () {
