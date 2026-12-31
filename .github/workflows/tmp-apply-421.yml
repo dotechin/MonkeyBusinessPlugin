@@ -1,0 +1,30 @@
+name: tmp apply 4.2.21
+
+on:
+  push:
+    paths:
+      - .github/workflows/tmp-apply-421.yml
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply delta patch and commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          base64 -d delta.b64 > /tmp/delta.patch
+          git apply -p1 --ignore-whitespace --recount /tmp/delta.patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "chore: release 4.2.21 (plugin 4.2.21, userscript 2.10.23) [skip version bump]"
+          git push
+          for f in .github/workflows/tmp-apply-421.yml delta.b64; do
+            SHA=$(gh api "repos/dotechin/MonkeyBusinessPlugin/contents/$f?ref=main" --jq .sha)
+            gh api -X DELETE "repos/dotechin/MonkeyBusinessPlugin/contents/$f" -f message="chore: remove temp files [skip version bump]" -f sha="$SHA" -f branch=main
+          done
