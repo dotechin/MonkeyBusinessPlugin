@@ -2,6 +2,11 @@
 
 All notable changes to Monkey Business Plugin will be documented here.
 
+## [4.2.21] — 2026-12-31
+
+### Changed
+- Release: the release page now has the userscript file `steam-whitelist-2.10.23.user.js` next to the plugin zip, so one release page has both downloads. GitHub locked the `4.2.20` tag after the release was deleted, so this release uses the new version `4.2.21`. Code changes are the same as `4.2.20`.
+
 ## [4.2.20] — 2026-12-30
 
 ### Changed
