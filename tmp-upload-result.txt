@@ -1,0 +1,3 @@
+upload_url=https://uploads.github.com/repos/dotechin/MonkeyBusinessPlugin/releases/504114541/assets
+{"message":"Cannot upload assets to an immutable release.","request_id":"A420:1EE99C:E5E6E4:10D8ADC:6B35F1B5","documentation_url":"https://docs.github.com/rest"}
+HTTP:422
