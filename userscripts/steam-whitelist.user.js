@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.10.27
+// @version      2.10.28
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -43,7 +43,7 @@
     showUntradable: false,
     whitelistFirst: false,
     whitelistLast: false,
-    showWhitelist: true
+    showInventory: true
   };
   var settings = {
     cards: DEFAULT_SETTINGS.cards,
@@ -54,7 +54,7 @@
     showUntradable: DEFAULT_SETTINGS.showUntradable,
     whitelistFirst: DEFAULT_SETTINGS.whitelistFirst,
     whitelistLast: DEFAULT_SETTINGS.whitelistLast,
-    showWhitelist: DEFAULT_SETTINGS.showWhitelist
+    showInventory: DEFAULT_SETTINGS.showInventory
   };
   var GROUP_ORDER = {
     "backgrounds-first": ["backgrounds", "emoticons", "cards"],
@@ -98,7 +98,8 @@
     else if (typeof saved.wishlistFirst === "boolean") settings.whitelistFirst = saved.wishlistFirst;
     if (typeof saved.whitelistLast === "boolean") settings.whitelistLast = saved.whitelistLast;
     if (settings.whitelistFirst && settings.whitelistLast) settings.whitelistLast = false;
-    if (typeof saved.showWhitelist === "boolean") settings.showWhitelist = saved.showWhitelist;
+    if (typeof saved.showInventory === "boolean") settings.showInventory = saved.showInventory;
+    else if (typeof saved.showWhitelist === "boolean") settings.showInventory = saved.showWhitelist;
     var size = Number(saved.pageSize);
     if (size >= 12 && size <= 200) settings.pageSize = Math.round(size);
   }
@@ -802,7 +803,7 @@
     '<label class="inline-check"><input type="checkbox" id="swm-set-listed"> Whitelist only</label>',
     '<label class="inline-check"><input type="checkbox" id="swm-set-whitelist-first"> Whitelist first</label>',
     '<label class="inline-check"><input type="checkbox" id="swm-set-whitelist-last"> Whitelist last</label>',
-    '<label class="inline-check"><input type="checkbox" id="swm-set-show-whitelist"> Show whitelist</label>',
+    '<label class="inline-check"><input type="checkbox" id="swm-set-show-inventory"> Show inventory</label>',
     '</div>',
     '</div>',
     '<label>Show first<select id="swm-set-order">',
@@ -1304,7 +1305,7 @@
       setUntradable: document.getElementById("swm-set-untradable"),
       setWhitelistFirst: document.getElementById("swm-set-whitelist-first"),
       setWhitelistLast: document.getElementById("swm-set-whitelist-last"),
-      setShowWhitelist: document.getElementById("swm-set-show-whitelist"),
+      setShowInventory: document.getElementById("swm-set-show-inventory"),
       setOrder: document.getElementById("swm-set-order"),
       setPage: document.getElementById("swm-set-page"),
       fileState: document.getElementById("swm-file-state"),
@@ -2859,6 +2860,13 @@
         picker.wrap.classList.add("hide");
         return;
       }
+      if (!settings.showInventory) {
+        picker.wrap.classList.add("hide");
+        picker.grid.textContent = "";
+        picker.pager.classList.add("hide");
+        picker.pager.textContent = "";
+        return;
+      }
       picker.wrap.classList.remove("hide");
 
       var type = picker.type.value;
@@ -2869,7 +2877,6 @@
         if (!settings.showUntradable && item.Tradable === false) return false;
         if (type && item.Group !== type) return false;
         if (listedOnly && !inWhitelist(item)) return false;
-        if (!settings.showWhitelist && inWhitelist(item)) return false;
         return true;
       });
 
@@ -3000,9 +3007,10 @@
     /* Whitelist and inventory together: show the whitelisted items ticked. */
     function focusWhitelisted() {
       if (!loaded.length) return 0;
-      var found = settings.showWhitelist ? loaded.filter(inWhitelist).length : 0;
+      var found = loaded.filter(inWhitelist).length;
       page = 1;
       renderPicker();
+      if (!settings.showInventory) return 0;
       if (found) {
         var note = found === 1
           ? "Your 1 whitelisted item is ticked in the inventory."
@@ -3084,7 +3092,7 @@
         else hidden.push(text);
       });
       if (other) hidden.push(other + " other items");
-      if (!settings.showWhitelist && entries.length) hidden.push(itemLabel(entries.length) + " whitelist");
+      if (!settings.showInventory) hidden.push("inventory");
       if (!settings.showUntradable) {
         var noTrade = 0;
         loaded.forEach(function (item) {
@@ -3097,6 +3105,7 @@
       }
       var note = "Loaded " + shown.join(", ") + " from Steam.";
       if (hidden.length) note += " Hidden by Settings: " + hidden.join(", ") + ".";
+      if (!settings.showInventory) return note + " Turn on Show inventory in Settings to see the list.";
       return note + " Tick what you want, then press Save.";
     }
 
@@ -3187,7 +3196,7 @@
       el.setUntradable.checked = settings.showUntradable;
       el.setWhitelistFirst.checked = settings.whitelistFirst;
       el.setWhitelistLast.checked = settings.whitelistLast;
-      el.setShowWhitelist.checked = settings.showWhitelist;
+      el.setShowInventory.checked = settings.showInventory;
       picker.listed.checked = listedOnly;
       el.setOrder.value = settings.order;
       el.setPage.value = String(settings.pageSize);
@@ -6249,10 +6258,9 @@
       applySettings();
     });
 
-    el.setShowWhitelist.addEventListener("change", function () {
-      settings.showWhitelist = el.setShowWhitelist.checked;
+    el.setShowInventory.addEventListener("change", function () {
+      settings.showInventory = el.setShowInventory.checked;
       applySettings();
-      if (loaded.length) focusWhitelisted();
     });
 
     el.setOrder.addEventListener("change", function () {

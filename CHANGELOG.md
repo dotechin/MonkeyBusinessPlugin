@@ -2,6 +2,12 @@
 
 All notable changes to Monkey Business Plugin will be documented here.
 
+## [4.2.25] — 2026-12-31
+
+### Fixed
+- Panel: the new **Whitelist** **Settings** box was named **Show whitelist** by mistake. It is now **Show inventory** and shows or hides the loaded inventory list, also after the panel loads the saved inventory on open. The old saved value is read as the new one. The choice still saves in this browser and in `panel-data.json` in the ASF plugin folder.
+- Userscript updated to `2.10.28`.
+
 ## [4.2.24] — 2026-12-31
 
 ### Added

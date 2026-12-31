@@ -17,7 +17,7 @@ The userscript writes the plugin's lower-camel-case JSON format and accepts exis
 3. Make sure your inventory is public in Steam privacy settings.
 4. Click **Load my inventory**.
 
-Cards, backgrounds, and emoticons are all in your Steam inventory (app 753, context 6). The **Settings** card is at the top of the tab; click **Settings** in the top bar to open it. The choices under **Settings** only change what the panel shows in this browser. They do not change `item-whitelist.json`. **Show whitelist** shows or hides the whitelisted items in the inventory list, including after the panel loads the saved inventory on open. Press **Connect Whitelist** one time and pick `item-whitelist.json` in your ASF plugins folder; after that the panel saves changes by itself.
+Cards, backgrounds, and emoticons are all in your Steam inventory (app 753, context 6). The **Settings** card is at the top of the tab; click **Settings** in the top bar to open it. The choices under **Settings** only change what the panel shows in this browser. They do not change `item-whitelist.json`. **Show inventory** shows or hides the loaded inventory list, including after the panel loads the saved inventory on open. Turn it off to keep the tab short; the whitelist stays. Press **Connect Whitelist** one time and pick `item-whitelist.json` in your ASF plugins folder; after that the panel saves changes by itself.
 
 ## Save your settings and use more than one PC
 
