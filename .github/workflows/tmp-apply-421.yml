@@ -1,3 +1,4 @@
+# retry 2
 name: tmp apply 4.2.21
 
 on:
@@ -18,7 +19,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           base64 -d delta.b64 > /tmp/delta.patch
-          git apply -p1 --ignore-whitespace --recount /tmp/delta.patch
+          git apply -p1 --ignore-whitespace /tmp/delta.patch
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
