@@ -2,6 +2,13 @@
 
 All notable changes to Monkey Business Plugin will be documented here.
 
+## [4.2.23] — 2026-12-31
+
+### Changed
+- Panel: the **Card trades** scan of one user now reads both inventories through a connected ASF bot when the plugin has the `mbinvread` command, the same fast path as **Find dupes**. It uses the saved copy in `inventory-cache` for 1 hour, so a new scan of the same user does not read the inventory again. The browser read stays as a fallback for an older plugin or no logged-on ASF bot.
+- Panel: badge card set pages are kept in this browser tab for 30 minutes, so a new scan skips the sets it already read. This covers both the scan of one user and **Find dupes**. When Steam says "slow down" or fails, the panel now waits 1, 2, or 3 seconds and tries the set page again, up to 4 tries.
+- Userscript updated to `2.10.24`.
+
 ## [4.2.22] — 2026-12-31
 
 ### Fixed

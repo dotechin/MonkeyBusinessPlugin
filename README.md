@@ -22,7 +22,7 @@ Monkey Business is an ArchiSteamFarm plugin (package: `MonkeyBusinessPlugin`) th
 - Sends an exact gem amount between bots with `mkt <bot1> <bot2> ... gems:<amount>`; gem stacks can be split
 - Logs inventory and transfer failures through ASF logging
 - Booster manager tab: craft booster packs with gems, view owned booster packs, and opt in to share the missing gems for one pack from another bot
-- Find dupes scan reads inventories through a connected ASF bot, keeps a saved copy in the plugin folder, and checks profiles for private, banned, trade-banned, and limited accounts first
+- Card trades scans read inventories through a connected ASF bot, keep a saved copy in the plugin folder, and check profiles for private, banned, trade-banned, and limited accounts first
 
 ## Monkey Business panel
 
@@ -88,8 +88,8 @@ Whitelist entries are still enforced during transfers, but are managed with the 
 
 | Component | Version | Version metadata |
 |---|---:|---|
-| Monkey Business Plugin | `4.2.22` | [`MonkeyBusinessPlugin.csproj`](MonkeyBusinessPlugin.csproj) |
-| Monkey Business userscript | `2.10.23` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
+| Monkey Business Plugin | `4.2.23` | [`MonkeyBusinessPlugin.csproj`](MonkeyBusinessPlugin.csproj) |
+| Monkey Business userscript | `2.10.24` | [`steam-whitelist.user.js`](userscripts/steam-whitelist.user.js) |
 
 ## Documentation
 

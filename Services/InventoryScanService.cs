@@ -50,7 +50,7 @@ public sealed class InventoryScanService {
 		profileClient = new HttpClient(new SocketsHttpHandler { AutomaticDecompression = System.Net.DecompressionMethods.All }) {
 			Timeout = TimeSpan.FromSeconds(30)
 		};
-		profileClient.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; MonkeyBusinessPlugin/4.2.22)");
+		profileClient.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; MonkeyBusinessPlugin/4.2.23)");
 	}
 
 	public void StartBackgroundRefresh() => _ = BackgroundLoopAsync();

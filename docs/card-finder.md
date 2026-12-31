@@ -22,6 +22,8 @@ Input can be a profile link, an inventory link, a trade link, a SteamID64, an ac
 
 The scan reads the other public inventory and the cards missing from your badges. It checks only badge sets where the other user has a tradable card. It also reads the other user's badges and ticks the cards they need from your inventory.
 
+When the plugin has the `mbinvread` command (plugin 4.2.19 or newer) and an ASF bot is logged on, the scan reads both inventories through that bot instead of the browser. The plugin keeps a saved copy in `inventory-cache` for 1 hour, so a new scan of the same user does not read the inventory again. The browser read stays as a fallback for an older plugin or no logged-on bot. Badge card set pages are kept in this browser tab for 30 minutes, so a new scan skips the sets it already read.
+
 Before you scan:
 
 - Both inventories must be public in Steam privacy settings.

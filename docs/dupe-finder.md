@@ -28,6 +28,7 @@ These options are in the **Settings** card. Click **Settings** in the top bar to
 5. **Browser fallback.** With an older plugin or no logged-on ASF bot, the panel uses the old browser read: one page first, then the rest 6 at a time. That read is limited by Steam for each IP, so it can fail with many rate limited or failed entries.
 
 - Your own inventory and badge cards are kept in this browser tab for 5 minutes.
+- Badge card set pages are kept in this browser tab for 30 minutes, so a new scan skips the sets it already read.
 - The browser fallback still saves inventories in this browser for 1 hour.
 
 ## Offers

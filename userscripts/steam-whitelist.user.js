@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.10.23
+// @version      2.10.24
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -3669,8 +3669,8 @@
       var url = STEAM + "/profiles/" + encodeURIComponent(steamid) + "/gamecards/" +
         encodeURIComponent(appid) + "/?l=english";
       return steamGet(url).then(function (reply) {
-        if ((reply.status === 429 || reply.status >= 500) && attempt < 2) {
-          return waitMs(3000 * (attempt + 1)).then(function () {
+        if ((reply.status === 429 || reply.status >= 500) && attempt < 3) {
+          return waitMs(1000 * (attempt + 1)).then(function () {
             return readBadgeSetPage(steamid, appid, attempt + 1);
           });
         }
@@ -3696,21 +3696,43 @@
       return candidates;
     }
 
+    /* Parsed badge card set pages kept in this browser tab for 30 minutes,
+       so a new scan of the same user does not read them again. */
+    var CARD_SET_CACHE_MS = 30 * 60 * 1000;
+    var cardSetCache = {};
+
+    /* The missing cards of one set page, for a given owned-cards map. */
+    function missingFromSet(set, ownedMap) {
+      if (set.unowned.length) return set.unowned;
+      return set.all.filter(function (name) { return !ownedMap[normalizeCardName(name)]; });
+    }
+
     /* Read card set pages 5 at a time and return the missing cards for each app. */
     function readMissingSets(steamid, candidates, ownedMap, onDone) {
       var needs = {};
       var total = candidates.length;
       var nextIndex = 0;
+      function useSet(appid, set) {
+        var missing = missingFromSet(set, ownedMap[appid] || {});
+        if (missing.length) needs[appid] = { appid: appid, appName: set.appName, missing: missing };
+      }
       function readCardSet() {
         if (nextIndex >= total) return Promise.resolve();
         var appid = candidates[nextIndex++];
-        return readBadgeSetPage(steamid, appid, 0).then(function (reply) {
+        var key = steamid + "|" + appid;
+        var cached = cardSetCache[key];
+        var fresh = Boolean(cached) && Date.now() - cached.time < CARD_SET_CACHE_MS;
+        var load = fresh ? Promise.resolve(cached.set) : readBadgeSetPage(steamid, appid, 0).then(function (reply) {
           if (!reply || reply.status !== 200) return null;
-          return parseBadgeSet(reply.text, appid, ownedMap[appid] || {});
+          return parseBadgeSet(reply.text, appid);
         }).catch(function () { return null; }).then(function (set) {
-          if (set && set.missing.length) needs[appid] = set;
+          if (set) cardSetCache[key] = { time: Date.now(), set: set };
+          return set;
+        });
+        return load.then(function (set) {
+          if (set) useSet(appid, set);
           if (onDone) onDone();
-          return waitMs(80).then(readCardSet);
+          return waitMs(fresh ? 0 : 80).then(readCardSet);
         });
       }
       var workers = [];
@@ -3740,7 +3762,43 @@
       return { assets: assets, owned: owned };
     }
 
-    function parseBadgeSet(html, appid, ownedMap) {
+    /* Card assets from one plugin inventory answer (mbinvread), in the same
+       shape as collectCardAssets. */
+    function collectPluginCardAssets(assets) {
+      var owned = {};
+      var cards = [];
+      pluginAssets(assets).forEach(function (a) {
+        if (!a.name || !a.realAppId || a.realAppId === "753") return;
+        if (a.type !== "TradingCard") return;
+        owned[a.realAppId] = owned[a.realAppId] || {};
+        owned[a.realAppId][a.norm] = true;
+        cards.push({ assetid: a.assetid, appid: "753", name: a.name, realAppId: a.realAppId, tradable: a.tradable, event: a.event, icon: a.icon });
+      });
+      return { assets: cards, owned: owned };
+    }
+
+    /* One inventory for the Card finder scan. It uses the ASF bot read and its
+       saved copy when the plugin has the mbinvread command, so the scan does
+       not wait for many browser pages. The browser read stays as a fallback. */
+    function readCardInventory(steamid) {
+      function browser() {
+        return readInventory(steamid, "753", "6").then(collectCardAssets);
+      }
+      if (!pluginInventoryUsable()) return browser();
+      return pluginReadInventory(steamid, 0, 3600).then(function (data) {
+        var status = String(data.status || "error");
+        if (status === "ok") return collectPluginCardAssets(data.assets);
+        /* No logged-on bot, a very large inventory, or one the bot cannot see:
+           use the browser read. */
+        if (status === "nobot" || status === "large" || status === "private") return browser();
+        throw new Error(data.message || "The plugin could not read the inventory.");
+      }).catch(function (error) {
+        if (error && error.message === "PLUGIN_UNSUPPORTED") return browser();
+        throw error;
+      });
+    }
+
+    function parseBadgeSet(html, appid) {
       var doc = new DOMParser().parseFromString(String(html || ""), "text/html");
       var cards = doc.querySelectorAll(".badge_card_set_card");
       var all = [];
@@ -3761,11 +3819,8 @@
         if (cards[i].classList.contains("unowned")) unowned.push(name);
       }
       if (!all.length) return null;
-      var missing = unowned.length ? unowned : all.filter(function (name) {
-        return !ownedMap[normalizeCardName(name)];
-      });
       var appName = String(doc.title || "").split("::").pop().trim();
-      return { appid: appid, appName: appName || ("App " + appid), missing: missing };
+      return { appid: appid, appName: appName || ("App " + appid), all: all, unowned: unowned };
     }
 
     function cardTile(name, appName, icon, checked, suggested) {
@@ -4141,8 +4196,8 @@
           cardState = { me: me, meName: "", partner: partner, needs: {}, targets: [], give: [], giveAll: [], allTargets: [], theirLookup: {}, setNames: {}, theirNeedsKnown: false };
           setCardsInfo("Reading both inventories and your badge levels...", false);
           return Promise.all([
-            readInventory(me, "753", "6"),
-            readInventory(partner.steamid, "753", "6"),
+            readCardInventory(me),
+            readCardInventory(partner.steamid),
             readBadges(key, me),
             partner.name ? Promise.resolve({ name: partner.name, vanity: partner.vanity || "" })
               : readProfile(partner.steamid).catch(function () { return { name: "", vanity: partner.vanity || "" }; }),
@@ -4152,8 +4207,8 @@
         });
       }).then(function (all) {
         if (!all) return null;
-        var mine = collectCardAssets(all[0]);
-        var theirs = collectCardAssets(all[1]);
+        var mine = all[0];
+        var theirs = all[1];
         var badges = all[2];
         var theirProfile = all[3];
         var theirBadges = all[4];
