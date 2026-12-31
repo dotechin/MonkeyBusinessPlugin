@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Monkey Business
 // @namespace    steam-whitelist-manager
-// @version      2.10.24
+// @version      2.10.27
 // @description  Manage transfers, message watches, command aliases, and the Steam item whitelist from the ASF IPC Commands page.
 // @match        http://localhost:1242/*
 // @match        http://127.0.0.1:1242/*
@@ -30,6 +30,7 @@
   var SETTINGS_KEY = "swm-settings-v1";
   var SIGNED_OUT_KEY = "swm-signed-out-v1";
   var IPC_PASSWORD_SESSION_KEY = "swm-ipc-password-v1";
+  var panelSaveRequest = null;
   var signedOutHere = false;
 
   /* What the panel loads, what it shows first, and how many items go on a page. */
@@ -41,7 +42,8 @@
     pageSize: 60,
     showUntradable: false,
     whitelistFirst: false,
-    whitelistLast: false
+    whitelistLast: false,
+    showWhitelist: true
   };
   var settings = {
     cards: DEFAULT_SETTINGS.cards,
@@ -51,7 +53,8 @@
     pageSize: DEFAULT_SETTINGS.pageSize,
     showUntradable: DEFAULT_SETTINGS.showUntradable,
     whitelistFirst: DEFAULT_SETTINGS.whitelistFirst,
-    whitelistLast: DEFAULT_SETTINGS.whitelistLast
+    whitelistLast: DEFAULT_SETTINGS.whitelistLast,
+    showWhitelist: DEFAULT_SETTINGS.showWhitelist
   };
   var GROUP_ORDER = {
     "backgrounds-first": ["backgrounds", "emoticons", "cards"],
@@ -95,6 +98,7 @@
     else if (typeof saved.wishlistFirst === "boolean") settings.whitelistFirst = saved.wishlistFirst;
     if (typeof saved.whitelistLast === "boolean") settings.whitelistLast = saved.whitelistLast;
     if (settings.whitelistFirst && settings.whitelistLast) settings.whitelistLast = false;
+    if (typeof saved.showWhitelist === "boolean") settings.showWhitelist = saved.showWhitelist;
     var size = Number(saved.pageSize);
     if (size >= 12 && size <= 200) settings.pageSize = Math.round(size);
   }
@@ -120,6 +124,7 @@
 
   function saveTradeRules() {
     try { localStorage.setItem(TRADE_RULES_KEY, JSON.stringify(tradeRules)); } catch (error) { /* ignored */ }
+    if (panelSaveRequest) panelSaveRequest();
   }
 
   /* Values in the Card trades Settings card. They stay in this browser.
@@ -152,6 +157,7 @@
     });
     saved["mb-dupe-types"] = types;
     try { localStorage.setItem(TRADES_SETTINGS_KEY, JSON.stringify(saved)); } catch (error) { /* ignored */ }
+    if (panelSaveRequest) panelSaveRequest();
   }
 
   function restoreTradesSettingsBoxes() {
@@ -171,6 +177,37 @@
         box.checked = saved["mb-dupe-types"].indexOf(box.value) >= 0;
       });
     }
+  }
+
+  /* Copy saved Card trades rules and values into this browser. They come from
+     panel-data.json in the ASF plugin folder, so another PC has the same ones. */
+  function applyTradeRulesData(saved) {
+    if (!saved || typeof saved !== "object") return;
+    if (typeof saved.excludeEvents === "boolean") tradeRules.excludeEvents = saved.excludeEvents;
+    if (typeof saved.perfectMatches === "boolean") tradeRules.perfectMatches = saved.perfectMatches;
+    try { localStorage.setItem(TRADE_RULES_KEY, JSON.stringify(tradeRules)); } catch (error) { /* ignored */ }
+    var excludeBox = document.getElementById("mb-cards-exclude-events");
+    var perfectBox = document.getElementById("mb-cards-perfect");
+    if (excludeBox) excludeBox.checked = tradeRules.excludeEvents;
+    if (perfectBox) perfectBox.checked = tradeRules.perfectMatches;
+  }
+
+  function applyTradesSettingsData(saved) {
+    if (!saved || typeof saved !== "object") return;
+    var clean = {};
+    TRADES_CHECK_IDS.forEach(function (id) {
+      if (typeof saved[id] === "boolean") clean[id] = saved[id];
+    });
+    TRADES_TEXT_IDS.forEach(function (id) {
+      if (typeof saved[id] === "string") clean[id] = saved[id];
+    });
+    if (Array.isArray(saved["mb-dupe-types"])) {
+      clean["mb-dupe-types"] = saved["mb-dupe-types"].filter(function (value) {
+        return typeof value === "string";
+      });
+    }
+    try { localStorage.setItem(TRADES_SETTINGS_KEY, JSON.stringify(clean)); } catch (error) { /* ignored */ }
+    restoreTradesSettingsBoxes();
   }
 
   /* The tool remembers its own sign-out. The Steam sign-in in the browser stays. */
@@ -765,6 +802,7 @@
     '<label class="inline-check"><input type="checkbox" id="swm-set-listed"> Whitelist only</label>',
     '<label class="inline-check"><input type="checkbox" id="swm-set-whitelist-first"> Whitelist first</label>',
     '<label class="inline-check"><input type="checkbox" id="swm-set-whitelist-last"> Whitelist last</label>',
+    '<label class="inline-check"><input type="checkbox" id="swm-set-show-whitelist"> Show whitelist</label>',
     '</div>',
     '</div>',
     '<label>Show first<select id="swm-set-order">',
@@ -838,6 +876,9 @@
     '<button id="swm-load-btn">Load</button>',
     '<button id="swm-download">Download</button>',
     '<input id="swm-load-file" type="file" accept=".json,application/json" class="hide">',
+    '<button id="swm-backup-download" title="Download the whitelist and all settings in one file">Download backup</button>',
+    '<button id="swm-backup-load" title="Load the whitelist and all settings from one file">Load backup</button>',
+    '<input id="swm-backup-file" type="file" accept=".json,application/json" class="hide">',
     '<button id="swm-copy">Copy</button>',
     '<button class="danger" id="swm-clear">Clear all</button>',
     '</div>',
@@ -1263,6 +1304,7 @@
       setUntradable: document.getElementById("swm-set-untradable"),
       setWhitelistFirst: document.getElementById("swm-set-whitelist-first"),
       setWhitelistLast: document.getElementById("swm-set-whitelist-last"),
+      setShowWhitelist: document.getElementById("swm-set-show-whitelist"),
       setOrder: document.getElementById("swm-set-order"),
       setPage: document.getElementById("swm-set-page"),
       fileState: document.getElementById("swm-file-state"),
@@ -1282,6 +1324,9 @@
       count: document.getElementById("swm-count"),
       loadBtn: document.getElementById("swm-load-btn"),
       loadFile: document.getElementById("swm-load-file"),
+      backupDownload: document.getElementById("swm-backup-download"),
+      backupLoad: document.getElementById("swm-backup-load"),
+      backupFile: document.getElementById("swm-backup-file"),
       copy: document.getElementById("swm-copy"),
       clear: document.getElementById("swm-clear"),
       fileError: document.getElementById("swm-file-error"),
@@ -2120,6 +2165,53 @@
       return { entries: parsed };
     }
 
+    /* One backup file holds the whitelist and all settings: the Whitelist
+       settings, the Card trades settings and rules, and saved game names.
+       Load it on another PC to copy all of them at once. */
+    function buildBackupJson() {
+      return JSON.stringify({
+        format: "monkey-business-backup",
+        version: 1,
+        whitelist: entries.map(function (entry) {
+          return {
+            realAppID: entry.RealAppID,
+            type: entry.Type,
+            classID: entry.ClassID,
+            name: entry.Name || ""
+          };
+        }),
+        settings: settings,
+        trades: {
+          rules: { excludeEvents: tradeRules.excludeEvents, perfectMatches: tradeRules.perfectMatches },
+          settings: readTradesSettings()
+        },
+        appNames: appNames
+      }, null, 2);
+    }
+
+    function parseBackup(text) {
+      var data;
+      try {
+        data = JSON.parse(text);
+      } catch (error) {
+        return { error: "That backup file is not valid JSON." };
+      }
+      if (!data || typeof data !== "object" || data.format !== "monkey-business-backup") {
+        return { error: "That file is not a Monkey Business backup. Use Download backup to make one." };
+      }
+      if (!Array.isArray(data.whitelist)) {
+        return { error: "The backup file has no whitelist list." };
+      }
+      var parsed = parseWhitelist(JSON.stringify({ entries: data.whitelist }));
+      if (parsed.error) return { error: parsed.error };
+      return {
+        entries: parsed.entries,
+        settings: data.settings,
+        trades: data.trades,
+        appNames: data.appNames
+      };
+    }
+
     /* ---------- small helpers ---------- */
 
     function showStatus(message) {
@@ -2278,6 +2370,10 @@
       return {
         version: 1,
         settings: settings,
+        trades: {
+          rules: { excludeEvents: tradeRules.excludeEvents, perfectMatches: tradeRules.perfectMatches },
+          settings: readTradesSettings()
+        },
         appNames: appNames,
         inventory: {
           link: savedLink(),
@@ -2291,6 +2387,8 @@
       clearTimeout(panelSaveTimer);
       panelSaveTimer = setTimeout(savePanelDataToPlugin, 600);
     }
+
+    panelSaveRequest = schedulePanelSave;
 
     function savePanelDataToPlugin() {
       if (pluginPanelAvailable !== true || !botNames.length) return Promise.resolve(false);
@@ -2314,6 +2412,10 @@
         applySettingsData(data.settings);
         saveSettings();
         fillSettingsBoxes();
+      }
+      if (data.trades && typeof data.trades === "object") {
+        if (data.trades.rules) applyTradeRulesData(data.trades.rules);
+        if (data.trades.settings) applyTradesSettingsData(data.trades.settings);
       }
       if (data.appNames && typeof data.appNames === "object") {
         Object.keys(data.appNames).forEach(function (id) {
@@ -2767,6 +2869,7 @@
         if (!settings.showUntradable && item.Tradable === false) return false;
         if (type && item.Group !== type) return false;
         if (listedOnly && !inWhitelist(item)) return false;
+        if (!settings.showWhitelist && inWhitelist(item)) return false;
         return true;
       });
 
@@ -2897,7 +3000,7 @@
     /* Whitelist and inventory together: show the whitelisted items ticked. */
     function focusWhitelisted() {
       if (!loaded.length) return 0;
-      var found = loaded.filter(inWhitelist).length;
+      var found = settings.showWhitelist ? loaded.filter(inWhitelist).length : 0;
       page = 1;
       renderPicker();
       if (found) {
@@ -2981,6 +3084,7 @@
         else hidden.push(text);
       });
       if (other) hidden.push(other + " other items");
+      if (!settings.showWhitelist && entries.length) hidden.push(itemLabel(entries.length) + " whitelist");
       if (!settings.showUntradable) {
         var noTrade = 0;
         loaded.forEach(function (item) {
@@ -3083,6 +3187,7 @@
       el.setUntradable.checked = settings.showUntradable;
       el.setWhitelistFirst.checked = settings.whitelistFirst;
       el.setWhitelistLast.checked = settings.whitelistLast;
+      el.setShowWhitelist.checked = settings.showWhitelist;
       picker.listed.checked = listedOnly;
       el.setOrder.value = settings.order;
       el.setPage.value = String(settings.pageSize);
@@ -6144,6 +6249,12 @@
       applySettings();
     });
 
+    el.setShowWhitelist.addEventListener("change", function () {
+      settings.showWhitelist = el.setShowWhitelist.checked;
+      applySettings();
+      if (loaded.length) focusWhitelisted();
+    });
+
     el.setOrder.addEventListener("change", function () {
       if (!GROUP_ORDER[el.setOrder.value]) return;
       settings.order = el.setOrder.value;
@@ -6209,6 +6320,65 @@
           }
         }
         el.loadFile.value = "";
+      };
+      reader.readAsText(file);
+    });
+
+    el.backupDownload.addEventListener("click", function () {
+      var blob = new Blob([buildBackupJson()], { type: "application/json" });
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement("a");
+      link.href = url;
+      link.download = "monkey-business-backup.json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      showStatus("Downloaded monkey-business-backup.json with " + itemLabel(entries.length) + " and all settings.");
+    });
+
+    el.backupLoad.addEventListener("click", function () {
+      el.backupFile.click();
+    });
+
+    el.backupFile.addEventListener("change", function () {
+      var file = el.backupFile.files && el.backupFile.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        hideError(el.fileError);
+        var result = parseBackup(String(reader.result));
+        if (result.error) {
+          showError(el.fileError, result.error);
+        } else {
+          entries = result.entries;
+          tickedKeys = {};
+          removeKeys = {};
+          save();
+          if (result.settings && typeof result.settings === "object") {
+            applySettingsData(result.settings);
+            saveSettings();
+            fillSettingsBoxes();
+          }
+          if (result.trades && typeof result.trades === "object") {
+            if (result.trades.rules) applyTradeRulesData(result.trades.rules);
+            if (result.trades.settings) applyTradesSettingsData(result.trades.settings);
+          }
+          if (result.appNames && typeof result.appNames === "object") {
+            Object.keys(result.appNames).forEach(function (id) {
+              if (/^\d+$/.test(id) && typeof result.appNames[id] === "string" && result.appNames[id]) {
+                appNames[id] = result.appNames[id];
+              }
+            });
+            saveNames();
+          }
+          /* Save the same data to panel-data.json in the ASF plugin folder. */
+          schedulePanelSave();
+          render();
+          if (loaded.length) focusWhitelisted();
+          showStatus("Loaded " + itemLabel(entries.length) + " and all settings from " + file.name + ".");
+        }
+        el.backupFile.value = "";
       };
       reader.readAsText(file);
     });

@@ -17,7 +17,17 @@ The userscript writes the plugin's lower-camel-case JSON format and accepts exis
 3. Make sure your inventory is public in Steam privacy settings.
 4. Click **Load my inventory**.
 
-Cards, backgrounds, and emoticons are all in your Steam inventory (app 753, context 6). The **Settings** card is at the top of the tab; click **Settings** in the top bar to open it. The choices under **Settings** only change what the panel shows in this browser. They do not change `item-whitelist.json`. Press **Connect Whitelist** one time and pick `item-whitelist.json` in your ASF plugins folder; after that the panel saves changes by itself.
+Cards, backgrounds, and emoticons are all in your Steam inventory (app 753, context 6). The **Settings** card is at the top of the tab; click **Settings** in the top bar to open it. The choices under **Settings** only change what the panel shows in this browser. They do not change `item-whitelist.json`. **Show whitelist** shows or hides the whitelisted items in the inventory list, including after the panel loads the saved inventory on open. Press **Connect Whitelist** one time and pick `item-whitelist.json` in your ASF plugins folder; after that the panel saves changes by itself.
+
+## Save your settings and use more than one PC
+
+The panel saves the **Whitelist** settings in this browser at once. It also saves them with your **Card trades** settings, app names, and last inventory in `panel-data.json` in the ASF plugin folder. The **Card trades** settings save when you click **Done**. The Steam Web API key stays in this browser tab and is not saved. Open the panel from another browser or another PC and it reads `panel-data.json` and `item-whitelist.json` from the ASF plugin folder.
+
+To share the same whitelist and settings between PCs, share the ASF plugin folder between them, for example with a cloud-synced folder (OneDrive, Dropbox, Google Drive) or a network folder. Run ASF from only one PC at a time, so two copies do not write the files together. **Download** and **Load** remain as a backup for `item-whitelist.json` only.
+
+## Move your whitelist and settings to another PC
+
+The **Whitelist** card has **Download backup** and **Load backup** buttons. **Download backup** saves one file, `monkey-business-backup.json`, with your whitelist, **Whitelist** settings, **Card trades** settings and trade rules, and saved game names. Copy that file to the other PC, open the panel there, and click **Load backup**. The panel loads the file and saves it in that browser and in the ASF plugin folder. The Steam Web API key is not in the backup file.
 
 ```json
 {

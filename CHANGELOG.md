@@ -2,6 +2,14 @@
 
 All notable changes to Monkey Business Plugin will be documented here.
 
+## [4.2.24] — 2026-12-31
+
+### Added
+- Panel: the **Whitelist** **Settings** card has a new **Show whitelist** box. When it is off, items in the whitelist are hidden in the inventory list, also after the panel loads the saved inventory on open. The choice saves in this browser and in `panel-data.json` in the ASF plugin folder.
+- Panel: the **Card trades** settings now save in `panel-data.json` in the ASF plugin folder too, the same way as the **Whitelist** settings. The offer message, trade rules, scan sources, group link, limits, and item types sync between browsers and PCs that use the same ASF plugin folder. The Steam Web API key stays in this browser tab and is not saved.
+- Panel: the **Whitelist** card has new **Download backup** and **Load backup** buttons. They save and load one file (`monkey-business-backup.json`) with the whitelist, **Whitelist** settings, **Card trades** settings and trade rules, and saved game names. Use it to move your setup to another PC without sharing the ASF plugin folder. Load backup also saves the data to this PC's browser and ASF plugin folder.
+- Userscript updated to `2.10.27`.
+
 ## [4.2.23] — 2026-12-31
 
 ### Changed
