@@ -2,10 +2,13 @@
 
 All notable changes to Monkey Business Plugin will be documented here.
 
-## [Unreleased]
+## [4.2.22] — 2026-12-31
 
 ### Fixed
 - Plugin: the startup log line now shows the real plugin version, for example `Monkey Business Plugin v4.2.22 loaded.` It used to show only the assembly version, for example `4.2.0.0`.
+
+### Changed
+- Release: the release page has the userscript file `steam-whitelist-2.10.23.user.js` next to the plugin zip. The userscript did not change in this release.
 
 ## [4.2.21] — 2026-12-31
 
