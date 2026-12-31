@@ -1,0 +1,27 @@
+name: tmp upload userscript
+
+on:
+  push:
+    paths:
+      - .github/workflows/tmp-upload-userscript.yml
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload asset to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp userscripts/steam-whitelist.user.js steam-whitelist-2.10.23.user.js
+          gh release upload 4.2.20 steam-whitelist-2.10.23.user.js --clobber
+      - name: Remove temp workflow
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          SHA=$(gh api repos/dotechin/MonkeyBusinessPlugin/contents/.github/workflows/tmp-upload-userscript.yml?ref=main --jq .sha)
+          gh api -X DELETE repos/dotechin/MonkeyBusinessPlugin/contents/.github/workflows/tmp-upload-userscript.yml -f message='chore: remove temp upload workflow [skip version bump]' -f sha="$SHA" -f branch=main
