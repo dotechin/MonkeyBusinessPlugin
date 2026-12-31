@@ -24,6 +24,7 @@ jobs:
           INPUT_TAG: ${{ inputs.tag }}
         run: |
           VERSION=$(grep -oP '<Version>\K[^<]+' MonkeyBusinessPlugin.csproj)
+          USERSCRIPT=$(grep -oP '@version\s+\K[0-9.]+' userscripts/steam-whitelist.user.js | head -1)
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
             TAG=$(printf '%s' "${INPUT_TAG}" | tr -d '[:space:]')
             TAG="${TAG#v}"
@@ -44,6 +45,7 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "zip=MonkeyBusinessPlugin-v${VERSION}-V7.zip" >> "$GITHUB_OUTPUT"
+          echo "userscript=steam-whitelist-${USERSCRIPT}.user.js" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 11.0.x
@@ -61,7 +63,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: MonkeyBusinessPlugin-v${{ steps.version.outputs.version }}
-          path: ${{ steps.version.outputs.zip }}
+          path: |
+            ${{ steps.version.outputs.zip }}
+            userscripts/steam-whitelist.user.js
       - name: Prepare draft release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -76,11 +80,13 @@ jobs:
           else
             gh release create "$TAG" --draft --title "$TAG" --generate-notes
           fi
-      - name: Upload asset to draft release
+      - name: Upload assets to draft release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
-        run: gh release upload "$TAG" "${{ steps.version.outputs.zip }}" --clobber
+        run: |
+          cp userscripts/steam-whitelist.user.js "${{ steps.version.outputs.userscript }}"
+          gh release upload "$TAG" "${{ steps.version.outputs.zip }}" "${{ steps.version.outputs.userscript }}" --clobber
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
