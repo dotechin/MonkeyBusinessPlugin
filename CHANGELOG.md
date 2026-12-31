@@ -2,6 +2,11 @@
 
 All notable changes to Monkey Business Plugin will be documented here.
 
+## [Unreleased]
+
+### Fixed
+- Plugin: the startup log line now shows the real plugin version, for example `Monkey Business Plugin v4.2.22 loaded.` It used to show only the assembly version, for example `4.2.0.0`.
+
 ## [4.2.21] — 2026-12-31
 
 ### Changed

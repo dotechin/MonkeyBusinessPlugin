@@ -1,5 +1,7 @@
 using System.ComponentModel;
 using System.Composition;
+using System.Globalization;
+using System.Reflection;
 using System.Text.Json.Serialization;
 using ArchiSteamFarm.Core;
 using ArchiSteamFarm.Plugins.Interfaces;
@@ -16,10 +18,20 @@ public sealed class MonkeyBusinessPlugin : IPlugin, IBotCommand, IBotSteamClient
 	public string Name => "Monkey Business Plugin";
 
 	[JsonInclude]
-	public Version Version => typeof(MonkeyBusinessPlugin).Assembly.GetName().Version ?? new Version(0, 0, 0, 9);
+	public Version Version {
+		get {
+			string? informationalVersion = typeof(MonkeyBusinessPlugin).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+			string? versionText = informationalVersion?.Split('+')[0];
+			if (Version.TryParse(versionText, out Version? version)) {
+				return version;
+			}
+
+			return typeof(MonkeyBusinessPlugin).Assembly.GetName().Version ?? new Version(0, 0, 0, 9);
+		}
+	}
 
 	public Task OnLoaded(CancellationToken cancellationToken = default) {
-		ASF.ArchiLogger.LogGenericInfo($"{Name} v{Version} loaded.");
+		ASF.ArchiLogger.LogGenericInfo($"{Name} v{Version.ToString(3)} loaded.");
 		TransferService.Instance.StartWatchScheduler();
 		BoosterService.Instance.StartAutoCraftScheduler();
 		InventoryScanService.Instance.StartBackgroundRefresh();
